@@ -32,7 +32,7 @@ window.I18N = {
     disclaimer: 'منصة تعليمية مستقلة، غير تابعة رسميًا للجهة المنظِّمة لاختبار CSCA.', officialSite: 'الموقع الرسمي لـ CSCA',
     syllabusNote: 'المحتوى مرتب حسب منهج CSCA الذي أقرّته الجهات الصينية المختصة (مجلس المنح الصيني CSC).',
     pinyin: 'بينيين', listen: 'استمع', flip: 'اقلب البطاقة', vocab: 'المفردات', track_h: 'صيني إنساني', track_s: 'صيني علمي',
-    weekly: 'هذا الأسبوع', minutesShort: 'د', of: 'من', back: 'رجوع', allSubjects: 'كل المواد', recommended: 'موصى لك الآن',
+    weekly: 'هذا الأسبوع', minutesShort: 'د', hoursShort: 'س', of: 'من', back: 'رجوع', allSubjects: 'كل المواد', recommended: 'موصى لك الآن',
     exportPlan: 'طباعة الخطة', go: 'انطلق', tryAgain: 'حاول مرة أخرى', yourAnswer: 'إجابتك', explanation: 'الشرح', stepByStep: 'خطوة بخطوة',
     contact: 'تواصل', founder: 'المؤسس', poweredBy: 'بُنيت بمساعدة Claude من Anthropic', randomPractice: 'تدريب عشوائي', daysLeft: 'يوم متبقٍ',
     level1: 'مبتدئ', level2: 'متقدّم', level3: 'متمكّن', level4: 'خبير', level5: 'جاهز للاختبار', xp: 'نقاط', questionsToday: 'أسئلة اليوم'
@@ -69,7 +69,7 @@ window.I18N = {
     disclaimer: 'An independent learning platform, not officially affiliated with the CSCA organizer.', officialSite: 'Official CSCA website',
     syllabusNote: 'Content follows the CSCA syllabus approved by the Chinese authorities (China Scholarship Council).',
     pinyin: 'Pinyin', listen: 'Listen', flip: 'Flip card', vocab: 'Vocabulary', track_h: 'Humanities Chinese', track_s: 'Science Chinese',
-    weekly: 'This week', minutesShort: 'm', of: 'of', back: 'Back', allSubjects: 'All subjects', recommended: 'Recommended now',
+    weekly: 'This week', minutesShort: 'm', hoursShort: 'h', of: 'of', back: 'Back', allSubjects: 'All subjects', recommended: 'Recommended now',
     exportPlan: 'Print plan', go: 'Go', tryAgain: 'Try again', yourAnswer: 'Your answer', explanation: 'Explanation', stepByStep: 'Step by step',
     contact: 'Contact', founder: 'Founder', poweredBy: 'Built with Claude by Anthropic', randomPractice: 'Random practice', daysLeft: 'days left',
     level1: 'Beginner', level2: 'Developing', level3: 'Proficient', level4: 'Expert', level5: 'Exam‑ready', xp: 'XP', questionsToday: 'Questions today'
@@ -106,7 +106,7 @@ window.I18N = {
     disclaimer: '独立学习平台，与 CSCA 主办方无官方关联。', officialSite: 'CSCA 官方网站',
     syllabusNote: '内容依据中国国家留学基金管理委员会（CSC）发布的 CSCA 考试大纲编排。',
     pinyin: '拼音', listen: '朗读', flip: '翻转卡片', vocab: '词汇', track_h: '文科中文', track_s: '理科中文',
-    weekly: '本周', minutesShort: '分', of: '/', back: '返回', allSubjects: '全部科目', recommended: '推荐学习',
+    weekly: '本周', minutesShort: '分', hoursShort: '小时', of: '/', back: '返回', allSubjects: '全部科目', recommended: '推荐学习',
     exportPlan: '打印计划', go: '出发', tryAgain: '再试一次', yourAnswer: '你的答案', explanation: '解析', stepByStep: '分步讲解',
     contact: '联系', founder: '创始人', poweredBy: '由 Anthropic 的 Claude 协助构建', randomPractice: '随机练习', daysLeft: '天',
     level1: '入门', level2: '进阶', level3: '熟练', level4: '精通', level5: '可以应考', xp: '积分', questionsToday: '今日题数'

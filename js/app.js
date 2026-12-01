@@ -377,7 +377,7 @@
         <div class="card kpi"><span class="l">${t('level')} ${N(lv.lv)}</span><span class="v">${lv.name}</span><div class="bar"><i style="width:${lv.pct * 100}%"></i></div><span class="l">${N(lv.xp)} ${t('xp')}</span></div>
         <div class="card kpi"><span class="l">${t('solved')}</span><span class="v">${N(solved)}</span><span class="l">${t('accuracy')}: ${solved ? N(Math.round(correct / solved * 100)) + '%' : '—'}</span></div>
         <div class="card kpi"><span class="l">${t('streak')}</span><span class="v">🔥 ${N(st)}</span><span class="l">${t('questionsToday')}: ${N((D.act[today()] || {}).q || 0)}</span></div>
-        <div class="card kpi"><span class="l">${t('studyTime')}</span><span class="v">${N(Math.floor(mins / 60))}h ${N(mins % 60)}${t('minutesShort')}</span><span class="l">${t('lessonsDone')}: ${N(Object.keys(D.les).length)}</span></div>
+        <div class="card kpi"><span class="l">${t('studyTime')}</span><span class="v">${N(Math.floor(mins / 60))}${t('hoursShort')} ${N(mins % 60)}${t('minutesShort')}</span><span class="l">${t('lessonsDone')}: ${N(Object.keys(D.les).length)}</span></div>
       </div>
       <div class="sec-h"><h2>${t('subjects')}</h2><span class="muted">${t('syllabusNote')}</span></div>
       <div class="grid g4">${CUR.subjects.map(subjCard).join('')}</div>
