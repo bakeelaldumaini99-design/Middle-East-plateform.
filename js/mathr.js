@@ -23,8 +23,8 @@
     I: 'ت', q: 'ش', Q: 'كح', r: 'نق', l: 'ل', L: 'ل', c: 'س', i: 'ز', h0: 'هـ', K: 'طح', U: 'جـ', B: 'غ', A: 'م', C: 'س', e: 'هـ', w: 'ω'
   });
   const AR_ELEC = Object.assign({}, AR_PHYS, { V: 'جـ', U: 'جـ', I: 'ت', R: 'م', P: 'قد', E: 'ق', C: 'س', q: 'ش', Q: 'ش', B: 'غ', t: 'ز' });
-  const AR_THERMO = Object.assign({}, AR_PHYS, { P: 'ض', p: 'ض', V: 'حـ', T: 'د', n: 'ن', R: 'ر', Q: 'كح', W: 'شغ', U: 'طد', N: 'ن' });
-  const AR_OPTICS = Object.assign({}, AR_PHYS, { f: 'ع', u: 'س', v: 'ص', n: 'ن', c: 'س', d: 'ف', L: 'ل', h: 'هـ', E: 'طا', W: 'شغ', K: 'طح', U: 'جـ', e: 'ش' });
+  const AR_THERMO = Object.assign({}, AR_PHYS, { t: 'ت', P: 'ض', p: 'ض', V: 'حـ', T: 'د', n: 'ن', R: 'ر', Q: 'كح', W: 'شغ', U: 'طد', N: 'ن' });
+  const AR_OPTICS = Object.assign({}, AR_PHYS, { f: 'ع', u: 'س', v: 'ص', n: 'ن', c: 'c', d: 'ف', L: 'ل', h: 'هـ', E: 'طا', W: 'شغ', K: 'طح', U: 'جـ', e: 'ش' });
   const AR_CHEM = {}; // chemistry formulas stay Latin (international convention in Arabic textbooks)
 
   const MAPS = { math: AR_BASE, phys: AR_PHYS, elec: AR_ELEC, thermo: AR_THERMO, optics: AR_OPTICS, chem: AR_CHEM, none: {} };
@@ -235,7 +235,7 @@
         }
         case 'num': return '<span class="m-n">' + num(n.v) + '</span>';
         case 'var': {
-          if (ar && map[n.v]) return '<span class="m-v ar">' + map[n.v] + '</span>';
+          if (ar && map[n.v] && !(inSub && /[A-Z]/.test(n.v))) return '<span class="m-v ar">' + map[n.v] + '</span>';
           return '<span class="m-v">' + esc(n.v) + '</span>';
         }
         case 'greek': {
