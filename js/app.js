@@ -826,7 +826,7 @@
       <div class="grid g2" style="margin-top:18px">
         <div class="card"><h3>${t('designerRole')}</h3><div class="row"><span class="qnum" style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--crimson),var(--gold));font-size:22px">ب</span><div><b style="font-size:18px">${t('designerName')}</b><div class="muted">${t('designer')}</div></div></div>
           <p class="muted" style="margin-top:12px">${t('founder')} · ${t('contact')}: <a href="tel:${CFG.founderPhone.replace(/\s/g, '')}" dir="ltr">${CFG.founderPhone}</a> · <a href="${CFG.founderWhatsApp}" target="_blank" rel="noopener">WhatsApp ↗</a></p>
-          <p class="muted" style="font-size:13px">✦ ${t('poweredBy')}</p></div>
+</div>
         <div class="card"><h3>❖ ${t('bank')}</h3><p><b>${N(c.total)}</b> ${t('totalQ')} — <b>${N(c.exam)}</b> ${t('examSourced')} · <b>${N(c.trial)}</b> ${t('trialMade')}</p>
           <ul style="padding-inline-start:18px">${ex.map(x => '<li>' + esc(L(x.e.name)) + ' — ' + N(x.n) + ' ' + t('questions') + (x.e.note ? '<br><small class="muted">' + esc(L(x.e.note)) + '</small>' : '') + '</li>').join('')}</ul>
           <p class="muted" style="font-size:13px">${t('trialNote')}</p></div>
