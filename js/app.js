@@ -321,11 +321,12 @@
     const L8 = 'ABCDEFGH';
     const el = document.createElement('div');
     el.className = 'qcard';
-    el.innerHTML = `<div class="qhead"><span class="qnum">${N(o.num || '•')}</span>${srcPill(q)}${topicPill(q)}${diffPill(q)}</div>
+    el.innerHTML = `<div class="qhead"><span class="qnum">${N(o.num || '•')}</span>${srcPill(q)}${topicPill(q)}${diffPill(q)}${o.mock ? '' : '<button type="button" class="pill asst-ask">🤖 ' + t('askAssistant') + '</button>'}</div>
       <div class="qtext">${qStem(q)}</div>
       <div class="opts">${q.o.map((op, i) => '<button class="opt" data-i="' + i + '"><span class="L">' + L8[i] + '</span><span class="' + (q.s === 'chinese' ? 'zh' : '') + '">' + optText(op, q) + '</span></button>').join('')}</div>
       <div class="qfoot"></div>`;
     const opts = $$('.opt', el), foot = $('.qfoot', el);
+    const ab = $('.asst-ask', el); if (ab) ab.onclick = () => window.Assistant && Assistant.openFor(q);
     if (o.mock) {
       if (o.mock.sel != null) opts[o.mock.sel].classList.add('sel');
       opts.forEach(b => b.onclick = () => { opts.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); o.mock.onSelect(+b.dataset.i); });
@@ -523,8 +524,10 @@
           </div>
           <div style="margin-top:14px">${ring(lessonStats(lid).acc, s.color)}</div>
           <a class="btn sm" style="margin-top:10px" href="#/practice?s=${s.id}&l=${lid}&n=${Math.min(15, qs.length)}">${t('practiceThese')}</a>
+          <button type="button" class="btn ghost sm" id="asstLesson" style="margin-top:8px;width:100%;justify-content:center">🤖 ${t('askAssistant')}</button>
         </aside>
       </div>`;
+    $('#asstLesson', v).onclick = () => window.Assistant && Assistant.openForLesson(lid);
     $$('[data-go]', v).forEach(a => a.onclick = e => { e.preventDefault(); const el = document.getElementById(a.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     if (l.sim && window.SIMS && SIMS[l.sim]) { const m = $('#simMount'); const api = { lang: prefs.lang, t, R: (x, c2) => R(x, c2 || ctx), N, L }; cleanup = SIMS[l.sim].mount(m, api) || null; }
     // quiz: first 5 (prefer exam questions first)
@@ -834,12 +837,15 @@
   /* ----------------------------------------------------------------------- boot */
   function boot() {
     applyPrefs();
+    if (window.Assistant) Assistant.unmount();
     if (!user) { renderGate(); return; }
     loadData();
     renderShell();
     route();
+    if (window.Assistant) Assistant.mount();
   }
   window.addEventListener('hashchange', route);
-  window.MEEP = { BANK, QBY, CUR, R, L, t, N, questionCard };
+  const weak = () => Object.values(CUR.lessonById).map(l => ({ l, st: lessonStats(l.id) })).filter(x => x.st.attempted >= 2).map(x => ({ l: x.l, acc: x.st.acc })).filter(x => x.acc < 0.7).sort((a, b) => a.acc - b.acc);
+  window.MEEP = { BANK, QBY, CUR, R, L, t, N, questionCard, weak };
   boot();
 })();

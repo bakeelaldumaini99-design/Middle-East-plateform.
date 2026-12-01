@@ -1,7 +1,7 @@
 /* UI strings — Arabic / English / Chinese */
 window.I18N = {
   ar: {
-    brand: 'منصة الشرق الأوسط التعليمية', brandSub: 'أكاديمية CSCA', brandEn: 'Middle East Educational Platform',
+    brand: 'منصة الشرق الأوسط التعليمية', askAssistant: 'اسأل المساعد', brandSub: 'أكاديمية CSCA', brandEn: 'Middle East Educational Platform',
     tagline: 'بوابتك المنهجية لاختبار CSCA — رياضيات · فيزياء · كيمياء · لغة صينية',
     designer: 'تصميم وتطوير: بكيل شاجع الدميني', designerName: 'بكيل شاجع الدميني', designerRole: 'المصمم والمطوّر',
     signInGoogle: 'الدخول بحساب Google', signInNote: 'تسجيل الدخول إجراء روتيني لحفظ تقدّمك وخطتك الدراسية على هذا الجهاز.',
@@ -38,7 +38,7 @@ window.I18N = {
     level1: 'مبتدئ', level2: 'متقدّم', level3: 'متمكّن', level4: 'خبير', level5: 'جاهز للاختبار', xp: 'نقاط', questionsToday: 'أسئلة اليوم'
   },
   en: {
-    brand: 'Middle East Educational Platform', brandSub: 'CSCA Academy', brandEn: 'Middle East Educational Platform',
+    brand: 'Middle East Educational Platform', askAssistant: 'Ask the assistant', brandSub: 'CSCA Academy', brandEn: 'Middle East Educational Platform',
     tagline: 'Your syllabus‑based gateway to the CSCA — Mathematics · Physics · Chemistry · Chinese',
     designer: 'Designed & developed by Bakeel Shajea Al‑Dumaini', designerName: 'Bakeel Shajea Al‑Dumaini', designerRole: 'Designer & Developer',
     signInGoogle: 'Sign in with Google', signInNote: 'Signing in is a quick routine step that keeps your progress and study plan on this device.',
@@ -75,7 +75,7 @@ window.I18N = {
     level1: 'Beginner', level2: 'Developing', level3: 'Proficient', level4: 'Expert', level5: 'Exam‑ready', xp: 'XP', questionsToday: 'Questions today'
   },
   zh: {
-    brand: '中东教育平台', brandSub: 'CSCA 学院', brandEn: 'Middle East Educational Platform',
+    brand: '中东教育平台', askAssistant: '问助手', brandSub: 'CSCA 学院', brandEn: 'Middle East Educational Platform',
     tagline: '按大纲备考 CSCA —— 数学 · 物理 · 化学 · 中文',
     designer: '设计与开发：巴基勒·沙杰·杜迈尼', designerName: '巴基勒·沙杰·杜迈尼 (Bakeel Al‑Dumaini)', designerRole: '设计与开发',
     signInGoogle: '使用 Google 登录', signInNote: '登录只是一个简单步骤，用于在本设备保存你的学习进度和计划。',
