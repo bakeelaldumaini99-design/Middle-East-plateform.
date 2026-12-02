@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>التحقق من الشهادة | منصة الشرق الأوسط التعليمية</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=Tajawal:wght@400;500;700&family=Noto+Sans+SC:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root { --wine: #7a0d1e; --navy: #14204a; --gold: #c39a3c; --bg: #f6f4fa; --card: #fff; --line: #e7e2ee; --muted: #6f6880; --ink: #2a2430; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #13141b; --card: #1d1f2a; --line: #2c2f3d; --muted: #a39db3; --ink: #ece9f3; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Tajawal, Tahoma, sans-serif; background: var(--bg); color: var(--ink); }
+    header { background: linear-gradient(120deg, var(--navy), var(--wine)); color: #fff; padding: 26px 16px; text-align: center; }
+    header img { width: 64px; height: 64px; border-radius: 50%; background: #fff; }
+    h1 { font-family: Cairo, sans-serif; margin: 8px 0 2px; font-size: 1.4rem; }
+    main { max-width: 760px; margin: 22px auto; padding: 0 16px 40px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: 0 8px 24px rgba(20,20,60,.07); }
+    input { font: inherit; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); flex: 1; min-width: 220px; text-transform: uppercase; }
+    button { font: 700 .95rem Tajawal, sans-serif; border: 0; border-radius: 10px; padding: 11px 20px; background: linear-gradient(90deg, var(--wine), #2b3a8f); color: #fff; cursor: pointer; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .ok { border: 2px solid #1f9d55; } .bad { border: 2px solid #d64545; }
+    .res h2 { margin: 0 0 8px; font-family: Cairo, sans-serif; }
+    .res dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; }
+    .res dt { color: var(--muted); } .res dd { margin: 0; font-weight: 700; }
+    .res img { width: 100%; border-radius: 10px; margin-top: 10px; border: 1px solid var(--line); }
+    .muted { color: var(--muted); font-size: .88rem; }
+  </style>
+</head>
+<body>
+  <header><img src="assets/logo.svg" alt=""><h1>التحقق من شهادة · Verify a certificate · 证书核验</h1><div style="opacity:.85">منصة الشرق الأوسط التعليمية — أكاديمية CSCA</div></header>
+  <main>
+    <div class="card">
+      <label for="id"><b>رقم الشهادة · Certificate No. · 证书编号</b></label>
+      <div class="row" style="margin-top:8px"><input id="id" dir="ltr" placeholder="MEP-MAT-XXXXXXX"><button id="go">تحقق · Verify</button></div>
+    </div>
+    <div id="res" style="margin-top:16px"></div>
+  </main>
+  <script src="js/config.js"></script>
+  <script>
+  (function () {
+    var EP = (window.MEEP_CONFIG || {}).certEndpoint, $ = function (s) { return document.querySelector(s); };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function check() {
+      var id = $('#id').value.trim().toUpperCase(); if (!id) return;
+      history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+      if (!EP) { $('#res').innerHTML = '<div class="card muted">خدمة التحقق غير مفعّلة بعد · Verification is not enabled yet.</div>'; return; }
+      $('#res').innerHTML = '<div class="card muted">⏳ …</div>';
+      fetch(EP + '?action=verify&id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { $('#res').innerHTML = '<div class="card bad res"><h2>❌ غير موجودة · Not found · 未找到</h2><p class="muted">تأكد من كتابة الرقم كما هو على الشهادة. · Check the number as printed on the certificate.</p></div>'; return; }
+        var c = j.cert;
+        $('#res').innerHTML = '<div class="card ok res"><h2>✅ شهادة صحيحة · Valid certificate · 证书有效</h2><dl>' +
+          '<dt>الاسم · Name</dt><dd>' + esc(c.nameAr) + '<br>' + esc(c.nameEn) + (c.nameZh ? ' · ' + esc(c.nameZh) : '') + '</dd>' +
+          '<dt>المادة · Subject</dt><dd>' + esc(c.subjectAr) + '<br>' + esc(c.subjectEn) + ' · <span style="font-family:Noto Sans SC">' + esc(c.subjectZh) + '</span></dd>' +
+          '<dt>نسبة الصواب · Accuracy</dt><dd>' + esc(c.accuracy) + '%</dd>' +
+          '<dt>تاريخ الإصدار · Issued</dt><dd dir="ltr" style="text-align:right">' + esc(String(c.issuedAt).slice(0, 10)) + '</dd>' +
+          '<dt>الرقم · No.</dt><dd dir="ltr" style="text-align:right">' + esc(c.certId) + '</dd></dl>' +
+          (c.certFileId ? '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(c.certFileId) + '&sz=w1200" alt="certificate">' : '') + '</div>';
+      }).catch(function () { $('#res').innerHTML = '<div class="card bad muted">تعذر الاتصال · Connection failed.</div>'; });
+    }
+    $('#go').onclick = check; $('#id').onkeydown = function (e) { if (e.key === 'Enter') check(); };
+    var q = new URLSearchParams(location.search).get('id'); if (q) { $('#id').value = q; check(); }
+  })();
+  </script>
+</body>
+</html>

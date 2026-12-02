@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>سجل الشهادات | منصة الشرق الأوسط التعليمية</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --wine: #7a0d1e; --navy: #14204a; --gold: #c39a3c; --bg: #f6f4fa; --card: #fff; --line: #e7e2ee; --muted: #6f6880; --ink: #2a2430; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #13141b; --card: #1d1f2a; --line: #2c2f3d; --muted: #a39db3; --ink: #ece9f3; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Tajawal, Tahoma, sans-serif; background: var(--bg); color: var(--ink); }
+    header { background: linear-gradient(120deg, var(--navy), var(--wine)); color: #fff; padding: 18px 16px; }
+    header .w, main { max-width: 1200px; margin: auto; }
+    header .w { display: flex; align-items: center; gap: 12px; }
+    header img { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
+    h1 { font-family: Cairo, sans-serif; margin: 0; font-size: 1.35rem; }
+    main { padding: 18px 16px 40px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 8px 24px rgba(20,20,60,.07); }
+    input, select { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); }
+    button, .btn { font: 700 .92rem Tajawal, sans-serif; border: 0; border-radius: 10px; padding: 10px 18px; background: linear-gradient(90deg, var(--wine), #2b3a8f); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+    .ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+    .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+    .stats b { display: block; font: 800 1.6rem Cairo, sans-serif; color: var(--wine); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    .cert { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .cert .img { aspect-ratio: 2000/1414; background: #eee center/cover no-repeat; display: block; }
+    .cert .b { padding: 12px 14px; display: grid; gap: 4px; font-size: .9rem; }
+    .cert .who { display: flex; gap: 10px; align-items: center; }
+    .cert .who img { width: 54px; height: 68px; object-fit: cover; border-radius: 8px; border: 2px solid var(--gold); background: #eee; }
+    .cert h3 { margin: 0; font-family: Cairo, sans-serif; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: .84rem; }
+    .id { font-family: monospace; color: var(--wine); font-weight: 700; }
+    .msg { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header><div class="w"><img src="assets/logo.svg" alt=""><div><h1>سجل الشهادات الصادرة</h1><div style="opacity:.85;font-size:.85rem">لوحة المالك — منصة الشرق الأوسط التعليمية</div></div></div></header>
+  <main>
+    <div class="card" id="login">
+      <b>كلمة سر المالك</b>
+      <p class="muted">الكلمة التي وضعتها في إعدادات Google Apps Script باسم ADMIN_KEY. لا تُحفظ إلا في هذه الجلسة.</p>
+      <div class="row"><input id="key" type="password" placeholder="ADMIN_KEY" style="flex:1;min-width:220px"><button id="go">عرض الشهادات</button></div>
+      <div class="msg muted" id="msg"></div>
+    </div>
+    <div id="app" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="row" style="margin-bottom:14px">
+        <input id="q" placeholder="ابحث بالاسم أو البريد أو الهاتف أو رقم الشهادة" style="flex:1;min-width:240px">
+        <select id="kind"><option value="">كل المواد</option><option value="math">الرياضيات</option><option value="physics">الفيزياء</option><option value="chemistry">الكيمياء</option><option value="chinese">اللغة الصينية</option><option value="all">البرنامج الكامل</option></select>
+        <button class="ghost" id="csv">⬇️ تصدير CSV</button>
+        <button class="ghost" id="out">خروج</button>
+      </div>
+      <div class="grid" id="list"></div>
+    </div>
+  </main>
+  <script src="js/config.js"></script>
+  <script>
+  (function () {
+    var EP = (window.MEEP_CONFIG || {}).certEndpoint, data = [];
+    var $ = function (s) { return document.querySelector(s); };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function img(id, w) { return id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (w || 800) : ''; }
+    function fmt(d) { try { return new Date(d).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return d; } }
+    if (!EP) { $('#msg').innerHTML = '⚠️ لم يُضبط رابط السجل بعد: ضع رابط Google Apps Script في <code>csca/js/config.js</code> (certEndpoint). راجع <code>csca/certificates/SETUP-AR.md</code>.'; $('#go').disabled = true; return; }
+    function load(key) {
+      $('#msg').textContent = '⏳ جارٍ التحميل…';
+      fetch(EP + '?action=list&key=' + encodeURIComponent(key)).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { $('#msg').textContent = '❌ كلمة السر غير صحيحة.'; return; }
+        try { sessionStorage.setItem('mep-admin', key); } catch (e) { }
+        data = j.certs || []; $('#login').hidden = true; $('#app').hidden = false; draw();
+      }).catch(function () { $('#msg').textContent = '❌ تعذر الاتصال بالسجل. تحقق من الرابط ومن نشر السكربت (Anyone).'; });
+    }
+    function draw() {
+      var q = $('#q').value.trim().toLowerCase(), k = $('#kind').value;
+      var list = data.filter(function (c) { return (!k || c.kind === k) && (!q || [c.nameAr, c.nameEn, c.nameZh, c.email, c.phone, c.certId, c.nationality].join(' ').toLowerCase().indexOf(q) !== -1); });
+      var students = {}; data.forEach(function (c) { students[c.account || c.email || c.nameEn] = 1; });
+      $('#stats').innerHTML = '<div><b>' + data.length + '</b>شهادة صادرة</div><div><b>' + Object.keys(students).length + '</b>طالب</div><div><b>' + data.filter(function (c) { return c.kind === 'all'; }).length + '</b>البرنامج الكامل</div><div><b>' + list.length + '</b>نتيجة معروضة</div>';
+      $('#list').innerHTML = list.length ? list.map(function (c) {
+        return '<article class="cert"><a class="img" href="https://drive.google.com/file/d/' + esc(c.certFileId) + '/view" target="_blank" rel="noopener" style="background-image:url(\'' + img(c.certFileId) + '\')" title="فتح الشهادة"></a>' +
+          '<div class="b"><div class="who"><img src="' + img(c.photoFileId, 200) + '" alt=""><div><h3>' + esc(c.nameAr) + '</h3><div>' + esc(c.nameEn) + (c.nameZh ? ' · ' + esc(c.nameZh) : '') + '</div></div></div>' +
+          '<div><b>' + esc(c.subjectAr) + '</b> — نسبة الصواب ' + esc(c.accuracy) + '% من ' + esc(c.questions) + ' سؤالًا</div>' +
+          '<div class="muted">🌍 ' + esc(c.nationality) + (c.dob ? ' · 🎂 ' + esc(String(c.dob).slice(0, 10)) : '') + '</div>' +
+          '<div class="muted" dir="ltr" style="text-align:right">' + (c.email ? '✉️ ' + esc(c.email) + ' ' : '') + (c.phone ? '📞 ' + esc(c.phone) : '') + '</div>' +
+          '<div class="muted">📅 ' + fmt(c.updatedAt || c.issuedAt) + ' · <span class="id">' + esc(c.certId) + '</span></div></div></article>';
+      }).join('') : '<p class="muted">لا توجد شهادات.</p>';
+    }
+    function csv() {
+      var cols = ['certId', 'issuedAt', 'kind', 'subjectAr', 'nameAr', 'nameEn', 'nameZh', 'nationality', 'dob', 'email', 'phone', 'questions', 'accuracy'];
+      var out = [cols.join(',')].concat(data.map(function (c) { return cols.map(function (k) { return '"' + String(c[k] == null ? '' : c[k]).replace(/"/g, '""') + '"'; }).join(','); })).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + out], { type: 'text/csv' })); a.download = 'certificates.csv'; a.click();
+    }
+    $('#go').onclick = function () { var k = $('#key').value.trim(); if (k) load(k); };
+    $('#key').onkeydown = function (e) { if (e.key === 'Enter') $('#go').click(); };
+    $('#q').oninput = draw; $('#kind').onchange = draw; $('#csv').onclick = csv;
+    $('#out').onclick = function () { try { sessionStorage.removeItem('mep-admin'); } catch (e) { } location.reload(); };
+    var saved = null; try { saved = sessionStorage.getItem('mep-admin'); } catch (e) { }
+    if (saved) load(saved);
+  })();
+  </script>
+</body>
+</html>

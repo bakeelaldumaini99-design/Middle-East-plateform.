@@ -94,86 +94,299 @@
     physics: { ar: 'الفيزياء لاختبار CSCA', en: 'Physics for CSCA', zh: 'CSCA 物理' },
     chemistry: { ar: 'الكيمياء لاختبار CSCA', en: 'Chemistry for CSCA', zh: 'CSCA 化学' },
     chinese: { ar: 'اللغة الصينية لاختبار CSCA', en: 'Chinese Language for CSCA', zh: 'CSCA 中文' },
-    all: { ar: 'اجتياز ودراسة برنامج CSCA الكامل', en: 'Completion of the Full CSCA Program', zh: 'CSCA 全科课程结业' }
+    all: { ar: 'البرنامج الكامل لاختبار CSCA', en: 'The Complete CSCA Program', zh: 'CSCA 全科课程' }
   };
+  const CERT_SUBS = ['math', 'physics', 'chemistry', 'chinese'];
+  const cfg = () => window.MEEP_CONFIG || {};
   function subjProgress(s) {
     const qs = M.BANK.filter(q => q.s === s), ans = M.data().ans;
     let a = 0, c = 0; qs.forEach(q => { const r = ans[q.id]; if (r) { a++; c += r[0]; } });
     return { total: qs.length, done: a, correct: c, pct: qs.length ? a / qs.length : 0 };
   }
-  function certId(kind) { let h = 2166136261; const str = (M.user().sub || '') + ':' + kind; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return 'MEEP-' + kind.slice(0, 3).toUpperCase() + '-' + (h >>> 0).toString(36).toUpperCase().padStart(7, '0'); }
+  function certStats(kind, P) {
+    if (kind !== 'all') return { total: P[kind].total, acc: Math.round(P[kind].correct / Math.max(1, P[kind].total) * 100) };
+    const tot = CERT_SUBS.reduce((a, s) => a + P[s].total, 0), cor = CERT_SUBS.reduce((a, s) => a + P[s].correct, 0);
+    return { total: tot, acc: Math.round(cor / Math.max(1, tot) * 100) };
+  }
+  function certId(kind) {
+    let h = 2166136261; const str = (M.user().sub || '') + ':' + kind;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const code = { math: 'MAT', physics: 'PHY', chemistry: 'CHE', chinese: 'CHN', all: 'ALL' }[kind];
+    return 'MEP-' + code + '-' + (h >>> 0).toString(36).toUpperCase().padStart(7, '0');
+  }
+  function profile() { return M.data().profile || {}; }
+  function profileComplete(p) { return !!(p.nameAr && p.nameEn && p.nationality && p.photo && (p.email || p.phone) && p.consent); }
+
+  function profileForm(p) {
+    const f = (id, label, val, attrs) => '<label class="pf-f"><span>' + label + '</span><input id="' + id + '" value="' + esc(val || '') + '" ' + (attrs || '') + '></label>';
+    return '<div class="card pf"><h3>🪪 ' + X('بيانات الطالب للشهادة', 'Student details for the certificate', '证书学员信息') + '</h3>' +
+      '<p class="muted" style="font-size:14px;margin-top:0">' + X('هذه البيانات تُطبع على الشهادة وترتبط برقمها. اكتب اسمك كما في جواز السفر.', 'These details are printed on the certificate and linked to its number. Write your name as in your passport.', '以下信息将印在证书上并与证书编号关联。请按护照填写姓名。') + '</p>' +
+      '<div class="pf-grid"><div class="pf-photo"><div class="pf-ph" id="pfPh">' + (p.photo ? '<img src="' + p.photo + '" alt="">' : '<span>👤</span>') + '</div>' +
+        '<label class="btn ghost sm" style="cursor:pointer">📷 ' + X('أرفق صورتك الشخصية', 'Upload your photo', '上传个人照片') + '<input type="file" id="pfFile" accept="image/*" hidden></label>' +
+        '<small class="muted">' + X('صورة واضحة للوجه بخلفية فاتحة', 'A clear face photo, light background', '正面清晰、浅色背景') + '</small></div>' +
+      '<div class="pf-fields">' +
+        f('pfAr', X('الاسم الكامل بالعربية *', 'Full name in Arabic *', '阿拉伯文全名 *'), p.nameAr, 'maxlength="70" dir="rtl"') +
+        f('pfEn', X('الاسم الكامل بالإنجليزية (كما في الجواز) *', 'Full name in English (as in passport) *', '英文全名（与护照一致）*'), p.nameEn, 'maxlength="70" dir="ltr"') +
+        f('pfZh', X('الاسم بالصينية (اختياري)', 'Chinese name (optional)', '中文名（选填）'), p.nameZh, 'maxlength="20" dir="ltr"') +
+        f('pfNat', X('الجنسية *', 'Nationality *', '国籍 *'), p.nationality, 'maxlength="40"') +
+        f('pfDob', X('تاريخ الميلاد', 'Date of birth', '出生日期'), p.dob, 'type="date"') +
+        f('pfMail', X('البريد الإلكتروني', 'Email', '电子邮箱'), p.email, 'type="email" maxlength="80" dir="ltr"') +
+        f('pfTel', X('رقم الهاتف / واتساب', 'Phone / WhatsApp', '电话 / WhatsApp'), p.phone, 'type="tel" maxlength="25" dir="ltr"') +
+      '</div></div>' +
+      '<label class="pf-consent"><input type="checkbox" id="pfOk"' + (p.consent ? ' checked' : '') + '> ' + X('أوافق على حفظ بياناتي وصورتي وشهادتي لدى إدارة منصة الشرق الأوسط التعليمية لتوثيق الشهادة والتحقق منها.', 'I agree that the Middle East Educational Platform administration keeps my details, photo and certificate to record and verify the certificate.', '我同意中东教育平台管理方保存我的信息、照片和证书，用于证书登记与核验。') + '</label>' +
+      '<div class="row" style="gap:10px;align-items:center"><button class="btn" id="pfSave">💾 ' + X('حفظ البيانات', 'Save details', '保存信息') + '</button><span class="muted" id="pfMsg" style="font-size:14px"></span></div>' +
+      '<p class="muted" style="font-size:13px;margin-bottom:0">' + X('* حقول مطلوبة، مع الصورة ووسيلة تواصل واحدة على الأقل (بريد أو هاتف).', '* Required, plus a photo and at least one contact (email or phone).', '* 为必填项，另需照片及至少一种联系方式（邮箱或电话）。') + '</p></div>';
+  }
+  function resizePhoto(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => { const im = new Image(); im.onload = () => {
+        const W = 420, H = 525, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+        const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(im, (W - w) / 2, (H - h) / 2.6, w, h);
+        res(cv.toDataURL('image/jpeg', 0.86));
+      }; im.onerror = rej; im.src = fr.result; };
+      fr.onerror = rej; fr.readAsDataURL(file);
+    });
+  }
+
   function vCerts(v, params) {
-    const subs = ['math', 'physics', 'chemistry', 'chinese'];
-    const P = {}; subs.forEach(s => P[s] = subjProgress(s));
-    const allDone = subs.every(s => P[s].pct >= 1);
-    const kinds = subs.concat(['all']);
-    const D = M.data();
+    const P = {}; CERT_SUBS.forEach(s => P[s] = subjProgress(s));
+    const allDone = CERT_SUBS.every(s => P[s].pct >= 1);
+    const D = M.data(), p = profile(), ready = profileComplete(p);
     v.innerHTML = crumbs(X('شهاداتي', 'My certificates', '我的证书')) +
       '<h1>🏅 ' + X('شهادات الإنجاز', 'Completion certificates', '结业证书') + '</h1>' +
-      '<p class="muted">' + X('أنهِ 100% من أسئلة أي مادة (أجب عن كل أسئلتها) لتحصل على شهادة إنجاز إلكترونية باسمك. وعند إنهاء المواد الأربع تحصل على شهادة «اجتياز ودراسة برنامج CSCA».', 'Finish 100% of a subject\'s questions (answer every one) to earn an electronic certificate in your name. Finish all four for the “Full CSCA Program” certificate.', '完成某科100%的题目即可获得带有你姓名的电子结业证书；完成全部四科可获得“CSCA全科课程结业”证书。') + '</p>' +
-      '<div class="card" style="margin-bottom:16px"><label><b>' + X('الاسم على الشهادة', 'Name on the certificate', '证书姓名') + '</b><br><input id="certName" style="width:100%;max-width:420px;margin-top:6px" maxlength="60" value="' + esc(D.certName || M.user().name || '') + '"></label></div>' +
-      '<div class="grid g3">' + kinds.map(k => {
-        const p = k === 'all' ? { pct: subs.reduce((a, s) => a + Math.min(1, P[s].pct), 0) / 4 } : P[k];
-        const ok = k === 'all' ? allDone : p.pct >= 1;
+      '<p class="muted">' + X('أنهِ 100% من أسئلة أي مادة (أجب عن كل أسئلتها) لتحصل على شهادة إلكترونية بثلاث لغات باسمك وصورتك. وعند إنهاء المواد الأربع تحصل على شهادة «البرنامج الكامل لاختبار CSCA».', 'Finish 100% of a subject\'s questions to earn a trilingual certificate with your name and photo. Finish all four for “The Complete CSCA Program” certificate.', '完成某科100%的题目即可获得印有你姓名和照片的三语电子证书；完成全部四科可获得“CSCA全科课程”证书。') + '</p>' +
+      profileForm(p) +
+      '<div class="grid g3" style="margin-top:16px">' + CERT_SUBS.concat(['all']).map(k => {
+        const pr = k === 'all' ? { pct: CERT_SUBS.reduce((a, s) => a + Math.min(1, P[s].pct), 0) / 4 } : P[k];
+        const ok = k === 'all' ? allDone : pr.pct >= 1;
         const sj = M.SUBJ[k];
-        return '<div class="card cert-card' + (ok ? ' on' : '') + '"><div class="row" style="justify-content:space-between"><span class="sym" style="background:' + (sj ? sj.color : 'linear-gradient(135deg,#8e1b2b,#d4a843)') + '">' + (sj ? sj.sym : '★') + '</span><span class="pill ' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' + X('مكتملة', 'Unlocked', '已解锁') : '🔒 ' + M.N(Math.floor(p.pct * 100)) + '%') + '</span></div>' +
+        return '<div class="card cert-card' + (ok ? ' on' : '') + '"><div class="row" style="justify-content:space-between"><span class="sym" style="background:' + (sj ? sj.color : 'linear-gradient(135deg,#8e1b2b,#d4a843)') + '">' + (sj ? sj.sym : '★') + '</span><span class="pill ' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' + X('مكتملة', 'Unlocked', '已解锁') : '🔒 ' + M.N(Math.floor(pr.pct * 100)) + '%') + '</span></div>' +
           '<h3>' + esc(M.L(CERT_TITLE[k])) + '</h3>' +
-          (k === 'all' ? '' : '<div class="muted" style="font-size:14px">' + M.N(p.done) + ' / ' + M.N(p.total) + ' ' + M.t('questions') + '</div>') +
-          '<div class="bar"><i style="width:' + Math.min(100, p.pct * 100) + '%"></i></div>' +
-          (ok ? '<button class="btn gold sm" data-cert="' + k + '" style="margin-top:10px">' + X('عرض الشهادة', 'View certificate', '查看证书') + '</button>'
-            : (k === 'all' ? '' : '<a class="btn ghost sm" style="margin-top:10px" href="#/practice?s=' + k + '&n=20">' + X('أكمل الأسئلة', 'Continue questions', '继续做题') + '</a>')) + '</div>';
+          (k === 'all' ? '' : '<div class="muted" style="font-size:14px">' + M.N(pr.done) + ' / ' + M.N(pr.total) + ' ' + M.t('questions') + '</div>') +
+          '<div class="bar"><i style="width:' + Math.min(100, pr.pct * 100) + '%"></i></div>' +
+          (ok ? '<button class="btn gold sm" data-cert="' + k + '" style="margin-top:10px">' + (ready ? X('إصدار / عرض الشهادة', 'Issue / view certificate', '生成 / 查看证书') : X('أكمل بياناتك أولًا', 'Complete your details first', '请先完善信息')) + '</button>'
+            : (k === 'all' ? '' : '<a class="btn ghost sm" style="margin-top:10px" href="#/practice?s=' + k + '&n=20">' + X('أكمل الأسئلة', 'Continue questions', '继续做题') + '</a>')) +
+          (D.certSent && D.certSent[k] ? '<div class="muted" style="font-size:12px;margin-top:6px">✓ ' + X('مسجلة لدى إدارة المنصة', 'Recorded with the platform', '已在平台登记') + '</div>' : '') + '</div>';
       }).join('') + '</div><div id="certOut" style="margin-top:18px"></div>';
-    $('#certName', v).oninput = e => { D.certName = e.target.value; M.save(); };
-    $$('[data-cert]', v).forEach(b => b.onclick = () => drawCert(b.dataset.cert, P));
+
+    $('#pfFile', v).onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try { const url = await resizePhoto(file); $('#pfPh', v).innerHTML = '<img src="' + url + '" alt="">'; $('#pfPh', v).dataset.photo = url; $('#pfMsg', v).textContent = X('اضغط «حفظ البيانات»', 'Press “Save details”', '请点击“保存信息”'); } catch (err) { $('#pfMsg', v).textContent = '⚠️'; }
+    };
+    $('#pfSave', v).onclick = () => {
+      const val = id => $('#' + id, v).value.trim();
+      const np = { nameAr: val('pfAr'), nameEn: val('pfEn'), nameZh: val('pfZh'), nationality: val('pfNat'), dob: val('pfDob'), email: val('pfMail'), phone: val('pfTel'), photo: $('#pfPh', v).dataset.photo || p.photo || '', consent: $('#pfOk', v).checked, updated: Date.now() };
+      if (np.nameEn && /[؀-ۿ]/.test(np.nameEn)) { $('#pfMsg', v).textContent = '⚠️ ' + X('الاسم الإنجليزي يُكتب بأحرف لاتينية', 'The English name must use Latin letters', '英文名须使用拉丁字母'); return; }
+      D.profile = np; D.certSent = {}; M.save();
+      if (!profileComplete(np)) { $('#pfMsg', v).textContent = '⚠️ ' + X('أكمل الحقول المطلوبة والصورة والموافقة', 'Complete the required fields, photo and consent', '请填写必填项、上传照片并勾选同意'); return; }
+      toastMsg('✓ ' + X('تم حفظ البيانات', 'Details saved', '信息已保存'));
+      vCerts(v, params);
+    };
+    $$('[data-cert]', v).forEach(b => b.onclick = () => {
+      if (!profileComplete(profile())) { $('.pf', v).scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#pfMsg', v).textContent = '⚠️ ' + X('أكمل بياناتك وصورتك أولًا ثم احفظ', 'Complete your details and photo, then save', '请先完善信息和照片并保存'); return; }
+      showCert(b.dataset.cert, P);
+    });
     if (params.get('show')) { const b = $('[data-cert="' + params.get('show') + '"]', v); if (b) b.click(); }
   }
-  async function drawCert(kind, P) {
-    const out = $('#certOut');
-    const name = ($('#certName').value || M.user().name || '').trim();
-    const lang = M.prefs().lang;
-    const W = 1600, H = 1130;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.className = 'cert-canvas';
+  function toastMsg(m) { const el = document.getElementById('toast'); if (!el) return; el.textContent = m; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+
+  /* ---- certificate drawing (trilingual) ---- */
+  let fontsReady = null;
+  function loadCertFonts() {
+    if (fontsReady) return fontsReady;
+    if (!document.getElementById('certFonts')) {
+      const l = document.createElement('link'); l.id = 'certFonts'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Playfair+Display:wght@600;700&family=Noto+Serif+SC:wght@600;700&family=Great+Vibes&display=swap';
+      document.head.appendChild(l);
+    }
+    const want = [['700 60px Amiri', 'شهادة إتمام'], ['700 40px "Playfair Display"', 'CERTIFICATE'], ['700 40px "Noto Serif SC"', '结业证书兹证明中东教育平台'], ['400 40px "Great Vibes"', 'Middle East'],
+      ['700 40px "IBM Plex Sans Arabic"', 'منصة'], ['700 40px "Noto Sans SC"', '已完成以下课程全部题目正确率题目日期证书编号平台管理处'], ['800 40px Manrope', 'MEP 0123']];
+    fontsReady = Promise.race([
+      Promise.all(want.map(([f, s]) => document.fonts.load(f, s).catch(() => null))),
+      new Promise(r => setTimeout(r, 4000))
+    ]);
+    return fontsReady;
+  }
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  const F = { ar: '"IBM Plex Sans Arabic", sans-serif', arD: 'Amiri, "IBM Plex Sans Arabic", serif', en: 'Manrope, sans-serif', enD: '"Playfair Display", Georgia, serif', zh: '"Noto Sans SC", sans-serif', zhD: '"Noto Serif SC", "Noto Sans SC", serif', sig: '"Great Vibes", "Playfair Display", cursive' };
+  const NAVY = '#14204a', WINE = '#7a0d1e', GOLD = '#c39a3c', GOLD2 = '#e8cf8a', INK = '#4a4458';
+
+  async function renderCert(kind, P) {
+    await loadCertFonts();
+    const p = profile(), st = certStats(kind, P), id = certId(kind);
+    const W = 2000, H = 1414;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
-    try { await document.fonts.load('700 40px "IBM Plex Sans Arabic"'); await document.fonts.load('700 40px "Noto Sans SC"'); await document.fonts.load('800 40px Manrope'); } catch (e) { /* fonts optional */ }
-    const FONT = lang === 'zh' ? '"Noto Sans SC", "IBM Plex Sans Arabic", sans-serif' : lang === 'en' ? 'Manrope, "IBM Plex Sans Arabic", sans-serif' : '"IBM Plex Sans Arabic", sans-serif';
-    c.fillStyle = '#fffdf7'; c.fillRect(0, 0, W, H);
-    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#6d1220'); g.addColorStop(.5, '#a8323f'); g.addColorStop(1, '#16224e');
-    c.strokeStyle = g; c.lineWidth = 26; c.strokeRect(30, 30, W - 60, H - 60);
-    c.strokeStyle = '#d4a843'; c.lineWidth = 3; c.strokeRect(62, 62, W - 124, H - 124);
-    c.fillStyle = '#d4a843';
-    [[90, 90], [W - 90, 90], [90, H - 90], [W - 90, H - 90]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 9, 0, Math.PI * 2); c.fill(); });
-    const logo = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = (document.querySelector('.brand img') || {}).src || '../brand-logo.png'; });
-    if (logo) { c.save(); c.beginPath(); c.arc(W / 2, 175, 72, 0, Math.PI * 2); c.closePath(); c.clip(); c.drawImage(logo, W / 2 - 72, 103, 144, 144); c.restore(); c.strokeStyle = '#d4a843'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, 175, 74, 0, Math.PI * 2); c.stroke(); }
-    c.textAlign = 'center'; c.direction = lang === 'ar' ? 'rtl' : 'ltr';
-    const T = (txt, y, size, color, weight) => { c.font = (weight || 700) + ' ' + size + 'px ' + FONT; c.fillStyle = color; c.fillText(txt, W / 2, y); };
-    T(X('منصة الشرق الأوسط التعليمية — أكاديمية CSCA', 'Middle East Educational Platform — CSCA Academy', '中东教育平台 — CSCA 学院'), 300, 34, '#16224e');
-    T(X('شهادة إنجاز', 'Certificate of Completion', '结业证书'), 395, 76, '#8e1b2b', 800);
-    T(X('تشهد المنصة بأن الطالب/ة', 'This is to certify that', '兹证明'), 470, 32, '#5b5566', 500);
-    T(name || '—', 560, 70, '#16224e', 800);
-    c.strokeStyle = '#d4a843'; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - 380, 590); c.lineTo(W / 2 + 380, 590); c.stroke();
-    T(X('قد أتمّ دراسة وحلّ جميع أسئلة', 'has studied and completed all questions of', '已完成以下课程全部题目的学习与练习'), 650, 32, '#5b5566', 500);
-    T(M.L(CERT_TITLE[kind]), 725, 50, '#8e1b2b', 800);
-    let detail = '';
-    if (kind === 'all') { const tot = ['math', 'physics', 'chemistry', 'chinese'].reduce((a, s) => a + P[s].total, 0), cor = ['math', 'physics', 'chemistry', 'chinese'].reduce((a, s) => a + P[s].correct, 0); detail = X('عدد الأسئلة', 'Questions', '题目数') + ': ' + tot + ' · ' + X('نسبة الإجابات الصحيحة', 'Accuracy', '正确率') + ': ' + Math.round(cor / tot * 100) + '%'; }
-    else detail = X('عدد الأسئلة', 'Questions', '题目数') + ': ' + P[kind].total + ' · ' + X('نسبة الإجابات الصحيحة', 'Accuracy', '正确率') + ': ' + Math.round(P[kind].correct / P[kind].total * 100) + '%';
-    T(detail, 790, 28, '#5b5566', 600);
-    const date = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : lang === 'zh' ? 'zh-CN' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
-    c.font = '600 26px ' + FONT; c.fillStyle = '#16224e';
-    c.textAlign = 'center';
-    c.fillText(X('التاريخ', 'Date', '日期') + ': ' + date, 400, 925);
-    c.fillText(X('رقم الشهادة', 'Certificate No.', '证书编号'), W - 400, 905);
-    c.font = '700 26px Manrope, sans-serif'; c.fillText(certId(kind), W - 400, 945);
-    c.font = '700 30px "IBM Plex Sans Arabic", sans-serif'; c.direction = 'rtl'; c.fillStyle = '#8e1b2b'; c.fillText('بكيل شاجع الدميني', W / 2, 915);
-    c.strokeStyle = '#16224e'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(W / 2 - 170, 935); c.lineTo(W / 2 + 170, 935); c.stroke();
-    c.direction = lang === 'ar' ? 'rtl' : 'ltr'; c.font = '500 22px ' + FONT; c.fillStyle = '#5b5566'; c.fillText(X('المؤسس والمصمم', 'Founder & Designer', '创始人兼设计者'), W / 2, 968);
-    c.font = '500 19px ' + FONT; c.fillStyle = '#8a8496';
-    c.fillText(X('شهادة إنجاز تعليمية من المنصة ولا تُعدّ نتيجة رسمية لاختبار CSCA · middleeast.stream', 'An educational completion certificate from the platform; not an official CSCA result · middleeast.stream', '本证书为平台学习结业证明，并非CSCA官方成绩 · middleeast.stream'), W / 2, 1040);
-    out.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">' + esc(M.L(CERT_TITLE[kind])) + '</h3><div class="row" style="gap:8px"><a class="btn sm" id="certDl" download="certificate-' + kind + '.png">⬇️ ' + X('تحميل PNG', 'Download PNG', '下载 PNG') + '</a><button class="btn ghost sm" id="certPr">🖨 ' + X('طباعة / PDF', 'Print / PDF', '打印 / PDF') + '</button></div></div></div>';
+    const text = (s, x, y, font, size, color, opt) => {
+      opt = opt || {}; c.save();
+      c.font = (opt.w || 700) + ' ' + size + 'px ' + font; c.fillStyle = color; c.textAlign = opt.align || 'center';
+      c.direction = opt.dir || 'ltr'; if (opt.ls && 'letterSpacing' in c) c.letterSpacing = opt.ls + 'px';
+      c.fillText(s, x, y); c.restore();
+    };
+    const width = (s, font, size, w, ls) => { c.save(); c.font = (w || 700) + ' ' + size + 'px ' + font; if (ls && 'letterSpacing' in c) c.letterSpacing = ls + 'px'; const m = c.measureText(s).width; c.restore(); return m; };
+    // a centred row of segments in different scripts, separated by gold dots (left → right: English · 中文 · العربية)
+    const row = (segs, y, gap, maxW) => {
+      gap = gap || 34; maxW = maxW || 980;
+      let ws = segs.map(s => width(s.t, s.f, s.size, s.w, s.ls));
+      let total = ws.reduce((a, b) => a + b, 0) + gap * (segs.length - 1);
+      if (total > maxW) { const k = maxW / total; segs = segs.map(s => Object.assign({}, s, { size: Math.floor(s.size * k) })); gap = gap * k; ws = segs.map(s => width(s.t, s.f, s.size, s.w, s.ls)); total = ws.reduce((a, b) => a + b, 0) + gap * (segs.length - 1); }
+      let x = W / 2 - total / 2;
+      segs.forEach((s, i) => {
+        text(s.t, x + ws[i] / 2, y, s.f, s.size, s.color || INK, { w: s.w, dir: s.dir, ls: s.ls });
+        x += ws[i];
+        if (i < segs.length - 1) { c.fillStyle = GOLD; c.beginPath(); c.arc(x + gap / 2, y - s.size * 0.32, 4, 0, Math.PI * 2); c.fill(); x += gap; }
+      });
+    };
+
+    // background + guilloche rosette + watermark
+    const bg = c.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7); bg.addColorStop(0, '#fffdf6'); bg.addColorStop(1, '#f6eedb');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(W / 2, 730); c.strokeStyle = 'rgba(195,154,60,0.07)'; c.lineWidth = 1.1;
+    for (let i = 0; i < 90; i++) { c.rotate(Math.PI / 90); c.beginPath(); c.ellipse(0, 0, 560, 200, 0, 0, Math.PI * 2); c.stroke(); }
+    c.restore();
+    c.save(); c.strokeStyle = 'rgba(20,32,74,0.035)'; c.lineWidth = 1;
+    for (let y = 120; y < H - 110; y += 9) { c.beginPath(); for (let x = 110; x <= W - 110; x += 10) { const yy = y + Math.sin(x / 38 + y / 50) * 3; x === 110 ? c.moveTo(x, yy) : c.lineTo(x, yy); } c.stroke(); }
+    c.restore();
+    const logo = await loadImg((document.querySelector('.brand img') || {}).src || '../brand-logo.png');
+    if (logo) { c.save(); c.globalAlpha = 0.04; c.drawImage(logo, W / 2 - 280, 450, 560, 560); c.restore(); }
+
+    // frame
+    c.fillStyle = NAVY; c.fillRect(0, 0, W, 40); c.fillRect(0, H - 40, W, 40); c.fillRect(0, 0, 40, H); c.fillRect(W - 40, 0, 40, H);
+    const gg = c.createLinearGradient(0, 0, W, 0); gg.addColorStop(0, '#a87f2a'); gg.addColorStop(.5, GOLD2); gg.addColorStop(1, '#a87f2a');
+    c.strokeStyle = gg; c.lineWidth = 10; c.strokeRect(52, 52, W - 104, H - 104);
+    c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(74, 74, W - 148, H - 148);
+    c.strokeStyle = WINE; c.lineWidth = 1.2; c.strokeRect(84, 84, W - 168, H - 168);
+    // corner ornaments
+    [[84, 84, 1, 1], [W - 84, 84, -1, 1], [84, H - 84, 1, -1], [W - 84, H - 84, -1, -1]].forEach(([x, y, sx, sy]) => {
+      c.save(); c.translate(x, y); c.scale(sx, sy);
+      c.fillStyle = NAVY; c.beginPath(); c.moveTo(0, 0); c.lineTo(120, 0); c.lineTo(0, 120); c.closePath(); c.fill();
+      c.strokeStyle = GOLD; c.lineWidth = 3; c.beginPath(); c.moveTo(18, 140); c.lineTo(18, 18); c.lineTo(140, 18); c.stroke();
+      c.fillStyle = GOLD; c.beginPath(); c.moveTo(40, 26); c.lineTo(54, 40); c.lineTo(40, 54); c.lineTo(26, 40); c.closePath(); c.fill();
+      c.restore();
+    });
+
+    // header
+    if (logo) { c.save(); c.beginPath(); c.arc(W / 2, 160, 58, 0, Math.PI * 2); c.clip(); c.fillStyle = '#fff'; c.fill(); c.drawImage(logo, W / 2 - 58, 102, 116, 116); c.restore(); }
+    c.strokeStyle = GOLD; c.lineWidth = 5; c.beginPath(); c.arc(W / 2, 160, 62, 0, Math.PI * 2); c.stroke();
+    text('منصة الشرق الأوسط التعليمية', W / 2, 268, F.ar, 40, NAVY, { dir: 'rtl' });
+    row([{ t: 'MIDDLE EAST EDUCATIONAL PLATFORM', f: F.enD, size: 24, color: NAVY, ls: 4 }, { t: '中东教育平台', f: F.zhD, size: 24, color: NAVY, ls: 6 }], 308, 40);
+    const orn = y => { c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - 330, y); c.lineTo(W / 2 - 22, y); c.moveTo(W / 2 + 22, y); c.lineTo(W / 2 + 330, y); c.stroke(); c.fillStyle = GOLD; c.beginPath(); c.moveTo(W / 2, y - 11); c.lineTo(W / 2 + 11, y); c.lineTo(W / 2, y + 11); c.lineTo(W / 2 - 11, y); c.closePath(); c.fill(); };
+    orn(336);
+
+    // title
+    text('شهادة إتمام', W / 2, 424, F.arD, 92, WINE, { dir: 'rtl' });
+    text('CERTIFICATE OF COMPLETION', W / 2, 482, F.enD, 40, NAVY, { ls: 8 });
+    text('结 业 证 书', W / 2, 530, F.zhD, 36, NAVY, { ls: 10 });
+
+    // left panel: seal
+    const sx = 330, sy = 720;
+    c.save(); c.fillStyle = WINE;
+    c.beginPath(); c.moveTo(sx - 70, sy + 60); c.lineTo(sx - 110, sy + 215); c.lineTo(sx - 70, sy + 190); c.lineTo(sx - 40, sy + 225); c.lineTo(sx - 10, sy + 80); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(sx + 70, sy + 60); c.lineTo(sx + 110, sy + 215); c.lineTo(sx + 70, sy + 190); c.lineTo(sx + 40, sy + 225); c.lineTo(sx + 10, sy + 80); c.closePath(); c.fill(); c.restore();
+    const sg = c.createRadialGradient(sx - 30, sy - 40, 10, sx, sy, 135); sg.addColorStop(0, '#f6e3a6'); sg.addColorStop(.6, '#d2ab52'); sg.addColorStop(1, '#9c7424');
+    c.fillStyle = sg; c.beginPath();
+    for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, r = i % 2 ? 128 : 138; c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); }
+    c.closePath(); c.fill();
+    c.strokeStyle = '#fff6dc'; c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, 112, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(sx, sy, 78, 0, Math.PI * 2); c.stroke();
+    const ring = 'MIDDLE EAST EDUCATIONAL PLATFORM ★ 中东教育平台 ★ ';
+    c.save(); c.translate(sx, sy); c.fillStyle = '#4b3608'; c.font = '700 15px ' + F.en + ', ' + F.zh; c.textAlign = 'center';
+    const chars = Array.from(ring); chars.forEach((ch, i) => { c.save(); c.rotate(i / chars.length * Math.PI * 2); c.fillText(ch, 0, -90); c.restore(); });
+    c.restore();
+    text('CSCA', sx, sy - 6, F.enD, 40, '#4b3608');
+    text('★ ' + new Date().getFullYear() + ' ★', sx, sy + 30, F.en, 18, '#4b3608', { w: 800 });
+
+    // right panel: student photo
+    const px = 1572, py = 560, pw = 264, ph = 330;
+    c.fillStyle = '#fff'; c.fillRect(px - 10, py - 10, pw + 20, ph + 20);
+    c.strokeStyle = GOLD; c.lineWidth = 4; c.strokeRect(px - 10, py - 10, pw + 20, ph + 20);
+    c.strokeStyle = NAVY; c.lineWidth = 1.5; c.strokeRect(px - 18, py - 18, pw + 36, ph + 36);
+    const photo = await loadImg(p.photo);
+    if (photo) c.drawImage(photo, px, py, pw, ph); else { c.fillStyle = '#eee8f2'; c.fillRect(px, py, pw, ph); text('👤', px + pw / 2, py + ph / 2 + 40, F.en, 120, '#b9b2c6'); }
+    const cap = 'Student · 学员 · الطالب'; c.save(); c.font = '600 16px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = INK; c.textAlign = 'center'; c.fillText(cap, px + pw / 2, py + ph + 50); c.restore();
+
+    // body
+    row([{ t: 'This is to certify that', f: F.enD, size: 30, color: INK, w: 600 }, { t: '兹证明', f: F.zhD, size: 30, color: INK, w: 600 }, { t: 'تشهد المنصة بأن', f: F.arD, size: 34, color: INK, w: 700, dir: 'rtl' }], 600);
+    const fit = (s, font, size, w, maxW) => { let z = size; while (z > 26 && width(s, font, z, w) > maxW) z -= 2; return z; };
+    text(p.nameAr || '—', W / 2, 684, F.ar, fit(p.nameAr || '—', F.ar, 66, 800, 960), NAVY, { dir: 'rtl', w: 800 });
+    text(p.nameEn || '', W / 2, 744, F.enD, fit(p.nameEn || '', F.enD, 44, 700, 960), NAVY, { ls: 1 });
+    let y = 744;
+    if (p.nameZh) { text(p.nameZh, W / 2, 792, F.zhD, 34, NAVY, { ls: 4 }); y = 792; }
+    c.strokeStyle = GOLD; c.lineWidth = 2; c.beginPath(); c.moveTo(W / 2 - 470, y + 22); c.lineTo(W / 2 + 470, y + 22); c.stroke();
+    const natLine = (p.nationality ? p.nationality : '') + (p.dob ? '  ·  \u200E' + p.dob + '\u200E' : '');
+    if (natLine) { c.save(); c.font = '600 20px ' + F.ar + ', ' + F.en; c.fillStyle = INK; c.textAlign = 'center'; c.direction = /[؀-ۿ]/.test(natLine) ? 'rtl' : 'ltr'; c.fillText(natLine, W / 2, y + 52); c.restore(); }
+    const by = y + 100;
+    row([{ t: 'has successfully completed all questions of', f: F.enD, size: 24, color: INK, w: 600 }, { t: '已完成以下课程全部题目', f: F.zh, size: 24, color: INK, w: 500 }, { t: 'قد أتمّ بنجاح جميع أسئلة', f: F.arD, size: 30, color: INK, w: 700, dir: 'rtl' }], by, 30, 1000);
+    const T = CERT_TITLE[kind];
+    text(T.ar, W / 2, by + 60, F.ar, fit(T.ar, F.ar, 46, 800, 980), WINE, { dir: 'rtl', w: 800 });
+    row([{ t: T.en, f: F.enD, size: 32, color: WINE, w: 700 }, { t: T.zh, f: F.zhD, size: 28, color: WINE, w: 700 }], by + 104, 40);
+
+    // stats chips
+    const chip = (cx, big, lab) => {
+      c.save(); c.fillStyle = 'rgba(20,32,74,0.06)'; c.strokeStyle = GOLD; c.lineWidth = 1.5;
+      c.beginPath(); if (c.roundRect) c.roundRect(cx - 150, by + 128, 300, 76, 14); else c.rect(cx - 150, by + 128, 300, 76); c.fill(); c.stroke(); c.restore();
+      text(big, cx, by + 168, F.en, 30, NAVY, { w: 800 });
+      c.save(); c.font = '600 15px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = INK; c.textAlign = 'center'; c.fillText(lab, cx, by + 192); c.restore();
+    };
+    chip(W / 2 - 170, String(st.total), 'Questions · 题目 · الأسئلة');
+    chip(W / 2 + 170, st.acc + '%', 'Accuracy · 正确率 · نسبة الصواب');
+
+    // bottom row
+    const bY = 1182;
+    const d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    text(iso, 360, bY, F.en, 30, NAVY, { w: 800 });
+    c.strokeStyle = NAVY; c.lineWidth = 1.5; c.beginPath(); c.moveTo(220, bY + 18); c.lineTo(500, bY + 18); c.stroke();
+    c.save(); c.font = '600 17px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = INK; c.textAlign = 'center'; c.fillText('Date of issue · 颁发日期 · تاريخ الإصدار', 360, bY + 46); c.restore();
+
+    text('Middle East Educational Platform', W - 360, bY - 4, F.sig, fit('Middle East Educational Platform', F.sig, 46, 400, 330), NAVY, { w: 400 });
+    c.strokeStyle = NAVY; c.lineWidth = 1.5; c.beginPath(); c.moveTo(W - 520, bY + 18); c.lineTo(W - 200, bY + 18); c.stroke();
+    c.save(); c.font = '600 17px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = INK; c.textAlign = 'center'; c.fillText('Platform Administration · 平台管理处 · إدارة المنصة', W - 360, bY + 46); c.restore();
+
+    text(id, W / 2, bY + 6, F.en, 28, WINE, { w: 800, ls: 2 });
+    c.save(); c.font = '600 16px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = INK; c.textAlign = 'center'; c.fillText('Certificate No. · 证书编号 · رقم الشهادة', W / 2, bY + 32); c.restore();
+    text('Verify · 核验 · تحقق:  middleeast.stream/csca/verify.html?id=' + id, W / 2, bY + 60, F.en, 15, '#6b6478', { w: 600 });
+
+    c.save(); c.font = '500 15px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = '#8a8496'; c.textAlign = 'center';
+    c.fillText('An educational certificate of the platform, not an official CSCA score · 本证书为平台学习证明，非CSCA官方成绩 · شهادة تعليمية من المنصة وليست نتيجة رسمية لاختبار CSCA', W / 2, H - 112);
+    c.restore();
+    return { cv, id, st, p };
+  }
+
+  async function showCert(kind, P) {
+    const out = $('#certOut');
+    out.innerHTML = '<div class="card"><p class="muted">⏳ ' + X('جارٍ إنشاء الشهادة…', 'Creating the certificate…', '正在生成证书…') + '</p></div>';
+    const { cv, id, st, p } = await renderCert(kind, P);
+    cv.className = 'cert-canvas';
+    const png = cv.toDataURL('image/png');
+    out.innerHTML = '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">' + esc(M.L(CERT_TITLE[kind])) + ' · <span style="font-family:var(--font-en)">' + id + '</span></h3><div class="row" style="gap:8px"><a class="btn sm" id="certDl" download="certificate-' + id + '.png">⬇️ ' + X('تحميل PNG', 'Download PNG', '下载 PNG') + '</a><button class="btn ghost sm" id="certPr">🖨 ' + X('طباعة / PDF', 'Print / PDF', '打印 / PDF') + '</button></div></div><div id="certSync" class="muted" style="font-size:13px;margin-bottom:8px"></div></div>';
     out.firstChild.appendChild(cv);
-    const url = cv.toDataURL('image/png');
-    $('#certDl').href = url;
-    $('#certPr').onclick = () => { const w = window.open(''); if (!w) return; w.document.write('<title>Certificate</title><style>@page{size:A4 landscape;margin:0}body{margin:0}img{width:100%}</style><img src="' + url + '" onload="setTimeout(function(){print()},300)">'); w.document.close(); };
+    $('#certDl').href = png;
+    $('#certPr').onclick = () => { const w = window.open(''); if (!w) return; w.document.write('<title>' + id + '</title><style>@page{size:A4 landscape;margin:0}body{margin:0}img{width:100%;display:block}</style><img src="' + png + '" onload="setTimeout(function(){print()},300)">'); w.document.close(); };
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    syncCert(kind, id, st, p, cv);
+  }
+
+  async function syncCert(kind, id, st, p, cv) {
+    const box = $('#certSync'), url = cfg().certEndpoint;
+    if (!url) { if (box) box.textContent = X('ملاحظة: تسجيل الشهادات لدى إدارة المنصة غير مفعّل بعد — الشهادة محفوظة على جهازك.', 'Note: recording certificates with the platform is not enabled yet — the certificate is kept on your device.', '提示：平台证书登记尚未启用，证书保存在你的设备上。'); return; }
+    const D = M.data(); D.certSent = D.certSent || {};
+    const sig = id + ':' + (p.updated || 0) + ':' + st.total + ':' + st.acc;
+    if (D.certSent[kind] === sig) { if (box) box.textContent = '✓ ' + X('هذه الشهادة مسجلة لدى إدارة المنصة.', 'This certificate is recorded with the platform.', '此证书已在平台登记。'); return; }
+    if (box) box.textContent = '⏳ ' + X('جارٍ تسجيل الشهادة لدى إدارة المنصة…', 'Recording the certificate with the platform…', '正在向平台登记证书…');
+    const payload = {
+      action: 'issue', certId: id, kind, subjectAr: CERT_TITLE[kind].ar, subjectEn: CERT_TITLE[kind].en, subjectZh: CERT_TITLE[kind].zh,
+      nameAr: p.nameAr, nameEn: p.nameEn, nameZh: p.nameZh || '', nationality: p.nationality, dob: p.dob || '', email: p.email || '', phone: p.phone || '',
+      questions: st.total, accuracy: st.acc, account: M.user().sub || '', accountEmail: M.user().email || '', issuedAt: new Date().toISOString(),
+      photo: p.photo, image: cv.toDataURL('image/jpeg', 0.82)
+    };
+    try {
+      await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      D.certSent[kind] = sig; M.save();
+      if (box) box.textContent = '✓ ' + X('تم تسجيل الشهادة لدى إدارة المنصة. يمكن التحقق منها برقمها.', 'Certificate recorded with the platform. It can be verified by its number.', '证书已在平台登记，可凭编号核验。');
+    } catch (e) {
+      if (box) box.textContent = '⚠️ ' + X('تعذر الاتصال الآن — سنعيد المحاولة عند فتح الشهادة مرة أخرى.', 'Could not connect now — we will retry next time you open the certificate.', '暂时无法连接，下次打开证书时会重试。');
+    }
   }
 
   /* -------------------------------------------------------------- trilingual */

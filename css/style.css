@@ -412,3 +412,14 @@ html[dir=rtl] .opt .zh { text-align: right; }
   .wrow > span:nth-child(3) { grid-column: 1 / -1; }
   .place-cta { flex-wrap: wrap; }
 }
+
+.pf-grid { display: grid; grid-template-columns: 190px 1fr; gap: 18px; align-items: start; }
+.pf-photo { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.pf-ph { width: 150px; height: 188px; border-radius: 12px; overflow: hidden; border: 3px solid var(--gold); background: var(--card-2); display: grid; place-items: center; font-size: 64px; }
+.pf-ph img { width: 100%; height: 100%; object-fit: cover; }
+.pf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.pf-f { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.pf-f input { width: 100%; }
+.pf-consent { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; font-size: 14px; }
+.pf-consent input { margin-top: 4px; }
+@media (max-width: 720px) { .pf-grid { grid-template-columns: 1fr; } .pf-fields { grid-template-columns: 1fr; } }

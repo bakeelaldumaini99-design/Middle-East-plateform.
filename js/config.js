@@ -12,5 +12,7 @@ window.MEEP_CONFIG = {
   allowPreviewWithoutGoogle: true, // shows a preview entry while the Client ID is empty
   founderPhone: '+967 716 621 214',
   founderWhatsApp: 'https://wa.me/967716621214',
-  officialSite: 'https://www.csca.cn/'
+  officialSite: 'https://www.csca.cn/',
+  // Certificates registry: Google Apps Script web-app URL (see certificates/SETUP-AR.md)
+  certEndpoint: ''
 };
