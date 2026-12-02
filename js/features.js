@@ -158,6 +158,7 @@
       '<h1>🏅 ' + X('شهادات الإنجاز', 'Completion certificates', '结业证书') + '</h1>' +
       '<p class="muted">' + X('أنهِ 100% من أسئلة أي مادة (أجب عن كل أسئلتها) لتحصل على شهادة إلكترونية بثلاث لغات باسمك وصورتك. وعند إنهاء المواد الأربع تحصل على شهادة «البرنامج الكامل لاختبار CSCA».', 'Finish 100% of a subject\'s questions to earn a trilingual certificate with your name and photo. Finish all four for “The Complete CSCA Program” certificate.', '完成某科100%的题目即可获得印有你姓名和照片的三语电子证书；完成全部四科可获得“CSCA全科课程”证书。') + '</p>' +
       profileForm(p) +
+      '<div class="row" style="margin-top:14px"><button class="btn ghost" id="certPrev">👁 ' + X('معاينة شكل الشهادة', 'Preview the certificate design', '预览证书样式') + '</button></div>' +
       '<div class="grid g3" style="margin-top:16px">' + CERT_SUBS.concat(['all']).map(k => {
         const pr = k === 'all' ? { pct: CERT_SUBS.reduce((a, s) => a + Math.min(1, P[s].pct), 0) / 4 } : P[k];
         const ok = k === 'all' ? allDone : pr.pct >= 1;
@@ -188,6 +189,13 @@
       if (!profileComplete(profile())) { $('.pf', v).scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#pfMsg', v).textContent = '⚠️ ' + X('أكمل بياناتك وصورتك أولًا ثم احفظ', 'Complete your details and photo, then save', '请先完善信息和照片并保存'); return; }
       showCert(b.dataset.cert, P);
     });
+    $('#certPrev', v).onclick = async () => {
+      const out = $('#certOut'); out.innerHTML = '<div class="card"><p class="muted">⏳</p></div>';
+      const kind = CERT_SUBS.slice().sort((a, b) => P[b].pct - P[a].pct)[0];
+      const { cv } = await renderCert(kind, P, true); cv.className = 'cert-canvas';
+      out.innerHTML = '<div class="card"><p class="muted" style="margin-top:0">' + X('معاينة للشكل فقط — الشهادة الحقيقية تصدر بعد إكمال 100% من أسئلة المادة.', 'Design preview only — the real certificate is issued after completing 100% of a subject.', '仅为样式预览，完成某科100%题目后才会颁发正式证书。') + '</p></div>';
+      out.firstChild.appendChild(cv); out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     if (params.get('show')) { const b = $('[data-cert="' + params.get('show') + '"]', v); if (b) b.click(); }
   }
   function toastMsg(m) { const el = document.getElementById('toast'); if (!el) return; el.textContent = m; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -213,7 +221,7 @@
   const F = { ar: '"IBM Plex Sans Arabic", sans-serif', arD: 'Amiri, "IBM Plex Sans Arabic", serif', en: 'Manrope, sans-serif', enD: '"Playfair Display", Georgia, serif', zh: '"Noto Sans SC", sans-serif', zhD: '"Noto Serif SC", "Noto Sans SC", serif', sig: '"Great Vibes", "Playfair Display", cursive' };
   const NAVY = '#14204a', WINE = '#7a0d1e', GOLD = '#c39a3c', GOLD2 = '#e8cf8a', INK = '#4a4458';
 
-  async function renderCert(kind, P) {
+  async function renderCert(kind, P, preview) {
     await loadCertFonts();
     const p = profile(), st = certStats(kind, P), id = certId(kind);
     const W = 2000, H = 1414;
@@ -350,6 +358,11 @@
     c.save(); c.font = '500 15px ' + F.en + ', ' + F.zh + ', ' + F.ar; c.fillStyle = '#8a8496'; c.textAlign = 'center';
     c.fillText('An educational certificate of the platform, not an official CSCA score · 本证书为平台学习证明，非CSCA官方成绩 · شهادة تعليمية من المنصة وليست نتيجة رسمية لاختبار CSCA', W / 2, H - 112);
     c.restore();
+    if (preview) {
+      c.save(); c.translate(W / 2, H / 2); c.rotate(-0.42); c.textAlign = 'center';
+      c.fillStyle = 'rgba(122,13,30,0.16)'; c.font = '800 150px ' + F.en; c.fillText('PREVIEW', 0, -40);
+      c.font = '800 96px ' + F.ar; c.direction = 'rtl'; c.fillText('معاينة فقط · 预览', 0, 90); c.restore();
+    }
     return { cv, id, st, p };
   }
 
