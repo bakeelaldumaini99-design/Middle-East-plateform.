@@ -42,6 +42,14 @@
   /* ----------------------------------------------------------------- question bank */
   const BANK = (window.BANK || []).slice();
   if (window.QGEN) BANK.push(...window.QGEN.build());
+  // some short Chinese stems omit the givens: append the formulas that appear in the English stem
+  BANK.forEach(q => {
+    if (q.s === 'chinese' || !q.q || !q.q.zh || !q.q.en) return;
+    const miss = (q.q.en.match(/\$[^$]+\$/g) || []).filter(x => !q.q.zh.includes(x));
+    if (!miss.length) return;
+    const zh = q.q.zh.trim(), end = /[？?]$/.test(zh) ? '？' : '。';
+    q.q.zh = zh.replace(/[。？?.]$/, '') + '：' + miss.join('，') + end;
+  });
   const QBY = {}; BANK.forEach(q => { QBY[q.id] = q; });
   const EXAMS = window.EXAMS || {};
 
@@ -177,7 +185,7 @@
   function decodeJwt(tok) {
     try { const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(atob(b).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))); } catch (e) { return null; }
   }
-  function signIn(u) { user = u; safeSet('meep:session', u); loadData(); act('l', 0); saveData(); location.hash = '#/home'; boot(); }
+  function signIn(u) { user = u; safeSet('meep:session', u); loadData(); act('l', 0); saveData(); if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/home'; boot(); }
   function signOut() { try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; boot(); }
 
   function bankCounts() {
@@ -202,7 +210,9 @@
           <div class="nav-cap">${t('subjects')}</div>
           ${nav.slice(1, 5).map(n => navItem(n, cnt(n[3]))).join('')}
           <div class="nav-cap">CSCA</div>
-          ${nav.slice(5).map(n => navItem(n)).join('')}
+          ${nav.slice(5, 7).map(n => navItem(n)).join('')}
+          ${(window.MEEP_FEATURES ? MEEP_FEATURES.nav() : []).map(n => navItem(n)).join('')}
+          ${nav.slice(7).map(n => navItem(n)).join('')}
         </nav>
         <div class="side-foot">
           <div class="des"><span class="av">ب</span><div><b>${t('designerName')}</b>${t('designerRole')}</div></div>
@@ -270,6 +280,7 @@
     toggleSide(false);
     const v = $('#view');
     const views = { home: vHome, subject: () => vSubject(parts[1]), lesson: () => vLesson(parts[1]), bank: vBank, practice: vPractice, mocks: vMocks, mock: () => vMockRun(parts[1], params), plan: vPlan, progress: vProgress, settings: vSettings, about: vAbout, q: () => vSingle(parts[1]) };
+    if (window.MEEP_FEATURES) Object.assign(views, MEEP_FEATURES.views);
     (views[parts[0]] || vHome)(v, params);
     v.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -374,6 +385,7 @@
           <div><b>${N(Object.keys(window.SIMS || {}).length)}</b>${t('interactiveCount')}</div>
         </div>
       </section>
+      <a class="card place-cta" href="#/placement"><span class="ic">🎯</span><span><b>${L({ ar: 'اختبار تحديد المستوى المجاني — 10 أسئلة', en: 'Free placement test — 10 questions', zh: '免费水平测试 — 10道题' })}</b><small>${L({ ar: 'رياضيات أو لغة صينية · نتيجة فورية وخطة مذاكرة مقترحة', en: 'Math or Chinese · instant result and a suggested study plan', zh: '数学或中文 · 即时出分并推荐学习计划' })}</small></span><span class="btn gold sm">${L({ ar: 'ابدأ', en: 'Start', zh: '开始' })}</span></a>
       <div class="grid g4" style="margin-top:18px">
         <div class="card kpi"><span class="l">${t('level')} ${N(lv.lv)}</span><span class="v">${lv.name}</span><div class="bar"><i style="width:${lv.pct * 100}%"></i></div><span class="l">${N(lv.xp)} ${t('xp')}</span></div>
         <div class="card kpi"><span class="l">${t('solved')}</span><span class="v">${N(solved)}</span><span class="l">${t('accuracy')}: ${solved ? N(Math.round(correct / solved * 100)) + '%' : '—'}</span></div>
@@ -743,7 +755,7 @@
     }
     return { start: today(), days: out, n: days, track, hours, examDate, done: {} };
   }
-  function vPlan(v) {
+  function vPlan(v, params) {
     if (D.plan) return drawPlan(v);
     const def = new Date(); def.setDate(def.getDate() + 30);
     v.innerHTML = `<div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('plan')}</div>
@@ -758,6 +770,7 @@
           <label>${t('hoursPerDay')}<br><input type="number" id="hp" min="1" max="12" value="3" style="width:100%"></label>
         </div>
         <button class="btn gold" id="bp" style="margin-top:18px">✦ ${t('buildPlan')}</button></div>`;
+    const pd = params && params.get && params.get('d'); if (pd) { const r = $('#dur input[value="' + pd + '"]', v); if (r) r.checked = true; }
     $('#ed', v).onchange = () => { const d = Math.round((new Date($('#ed').value) - new Date(today())) / 86400000); const r = d <= 20 ? '14' : d <= 45 ? '30' : '60'; $$('#dur input').forEach(i => i.checked = i.value === r); };
     $('#bp', v).onclick = () => { const days = +$('#dur input:checked').value; D.plan = buildPlan(days, $('#tr').value, +$('#hp').value || 3, $('#ed').value); saveData(); toast('✓ ' + t('planReady')); drawPlan(v); };
   }
@@ -846,6 +859,6 @@
   }
   window.addEventListener('hashchange', route);
   const weak = () => Object.values(CUR.lessonById).map(l => ({ l, st: lessonStats(l.id) })).filter(x => x.st.attempted >= 2).map(x => ({ l: x.l, acc: x.st.acc })).filter(x => x.acc < 0.7).sort((a, b) => a.acc - b.acc);
-  window.MEEP = { BANK, QBY, CUR, R, L, t, N, questionCard, weak };
+  window.MEEP = { BANK, QBY, CUR, R, L, t, N, questionCard, weak, SUBJ, LESSONS: LESSON_CONTENT, prefs: () => prefs, data: () => D, save: saveData, record: recordAnswer, user: () => user };
   boot();
 })();
