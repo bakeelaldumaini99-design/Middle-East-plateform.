@@ -654,11 +654,11 @@
       <h1>⏱ ${t('mockTitle')}</h1><p class="muted">${t('mockDesc')}</p>
       <div class="grid g4">${CUR.subjects.map(s => `<div class="card subj-card"><span class="sym" style="background:${s.color}">${s.sym}</span><h3>${L(s.name)}</h3>
         <div class="muted">${N(MOCK_FMT[s.id].n)} ${t('questions')} · ${N(MOCK_FMT[s.id].min)} ${t('minutes')}</div>
-        <a class="btn" href="#/mock/${s.id}">${t('startMock')}</a></div>`).join('')}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="#/mock/${s.id}">${t('startMock')}</a><a class="btn ghost" href="#/mock/${s.id}?instant=1">${(prefs.lang === 'ar' ? '⚡ مع الحل الفوري' : prefs.lang === 'zh' ? '⚡ 即时解析' : '⚡ Instant solutions')}</a></div></div>`).join('')}</div>
       <div class="sec-h"><h2>★ ${prefs.lang === 'ar' ? 'محاكاة اختبارات حقيقية سابقة' : prefs.lang === 'zh' ? '历年真题模考' : 'Replay real past exams'}</h2></div>
       <div class="grid g3">${Object.keys(bySub).filter(k => bySub[k] >= 10).map(k => { const [ek, s] = k.split('|'); const ex = EXAMS[ek]; return `<div class="card"><div class="row" style="justify-content:space-between"><span class="pill ${ex.kind === 'recalled' ? 'exam' : 'off'}">★ ${esc(L(ex.name))}</span><span class="subj-dot" style="background:${SUBJ[s].color}"></span></div>
         <h3 style="margin-top:10px">${L(SUBJ[s].name)}</h3><div class="muted" style="font-size:14px">${N(bySub[k])} ${t('questions')} · ${esc(ex.date || '')}</div><p class="muted" style="font-size:13px">${esc(L(ex.note) || '')}</p>
-        <a class="btn ghost" href="#/mock/${s}?exam=${ek}">${t('startMock')}</a></div>`; }).join('')}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn ghost" href="#/mock/${s}?exam=${ek}">${t('startMock')}</a><a class="btn gold" href="#/mock/${s}?exam=${ek}&instant=1">${(prefs.lang === 'ar' ? '⚡ مع الحل الفوري' : prefs.lang === 'zh' ? '⚡ 即时解析' : '⚡ Instant solutions')}</a></div></div>`; }).join('')}</div>
       <div class="sec-h"><h2>${t('mockHistory')}</h2></div>
       <div class="card">${D.mocks.length ? '<table style="width:100%;border-collapse:collapse">' + D.mocks.slice().reverse().slice(0, 20).map(m => '<tr style="border-bottom:1px solid var(--line)"><td style="padding:8px">' + L(SUBJ[m.s].name) + (m.exam ? ' · ' + esc(L((EXAMS[m.exam] || {}).name)) : '') + '</td><td>' + esc(new Date(m.date).toLocaleString(prefs.lang === 'zh' ? 'zh-CN' : prefs.lang)) + '</td><td><b>' + N(m.score) + '/' + N(m.total) + '</b></td><td>' + N(Math.round(m.score / m.total * 100)) + '%</td></tr>').join('') + '</table>' : '<p class="muted">' + t('noData') + '</p>'}</div>`;
   }
@@ -677,22 +677,24 @@
     }
     const total = qs.length; const minutes = exam ? Math.round(fmt.min * total / fmt.n) || fmt.min : fmt.min;
     const sel = new Array(total).fill(null), flags = new Array(total).fill(false);
-    let cur = 0, end = Date.now() + minutes * 60000, finished = false;
+    let cur = 0, end = Date.now() + minutes * 60000, finished = false, instant = params.get('instant') === '1';
     function pal(review) {
-      return '<div class="palette">' + qs.map((q, i) => '<button data-i="' + i + '" class="' + (review ? (sel[i] === q.a ? 'r-ok' : 'r-no') : (sel[i] != null ? 'ans ' : '') + (flags[i] ? 'flag ' : '')) + (i === cur ? ' cur' : '') + '">' + (i + 1) + '</button>').join('') + '</div>';
+      return '<div class="palette">' + qs.map((q, i) => '<button data-i="' + i + '" class="' + (review ? (sel[i] === q.a ? 'r-ok' : 'r-no') : (sel[i] != null ? (instant ? (sel[i] === q.a ? 'r-ok ' : 'r-no ') : 'ans ') : '') + (flags[i] ? 'flag ' : '')) + (i === cur ? ' cur' : '') + '">' + (i + 1) + '</button>').join('') + '</div>';
     }
     function draw() {
       v.innerHTML = `<div class="crumbs"><a href="#/mocks">${t('mocks')}</a> / ${L(s.name)}${exam ? ' · ' + esc(L(EXAMS[exam].name)) : ''}</div>
         <div class="mock-grid"><div id="mq"></div>
         <aside class="mock-side card"><div class="muted" style="text-align:center">${t('timeLeft')}</div><div class="timer" id="tm"></div>
-        <div class="muted" style="text-align:center;font-size:13px;margin:6px 0 12px">${N(sel.filter(x => x != null).length)}/${N(total)}</div>${pal(false)}
+        <div class="muted" style="text-align:center;font-size:13px;margin:6px 0 12px">${N(sel.filter(x => x != null).length)}/${N(total)}${instant ? ' · ✓ ' + N(sel.filter((x, i) => x === qs[i].a).length) : ''}</div>
+        <label class="instant-tg"><input type="checkbox" id="inst" ${instant ? 'checked' : ''}> ${(prefs.lang === 'ar' ? '⚡ مع الحل الفوري' : prefs.lang === 'zh' ? '⚡ 即时解析' : '⚡ Instant solutions')}</label>${pal(false)}
         <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn ghost sm" id="fl">⚑ ${t('flag')}</button><button class="btn sm" id="sb">${t('submit')}</button></div></aside></div>`;
-      const c = questionCard(qs[cur], { num: cur + 1, mock: { sel: sel[cur], onSelect: i => { sel[cur] = i; draw(); } } });
+      const c = instant && sel[cur] != null ? questionCard(qs[cur], { num: cur + 1, review: { sel: sel[cur] } }) : questionCard(qs[cur], { num: cur + 1, mock: { sel: sel[cur], onSelect: i => { sel[cur] = i; draw(); } } });
       $('#mq').appendChild(c);
       $('#mq').insertAdjacentHTML('beforeend', '<div class="qnav"><button class="btn ghost" id="pv" ' + (cur ? '' : 'disabled') + '>' + t('prev') + '</button><button class="btn" id="nx" ' + (cur < total - 1 ? '' : 'disabled') + '>' + t('next') + '</button></div>');
       $('#pv').onclick = () => { cur--; draw(); }; $('#nx').onclick = () => { cur++; draw(); };
       $$('.palette button', v).forEach(b => b.onclick = () => { cur = +b.dataset.i; draw(); });
       $('#fl').onclick = () => { flags[cur] = !flags[cur]; draw(); };
+      $('#inst').onchange = e => { instant = e.target.checked; draw(); };
       $('#sb').onclick = () => { if (confirm(t('confirmSubmit') + (sel.includes(null) ? '\n' + t('unanswered') + ': ' + sel.filter(x => x == null).length : ''))) finish(); };
       tick();
     }

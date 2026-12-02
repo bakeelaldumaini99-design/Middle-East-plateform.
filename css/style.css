@@ -423,3 +423,4 @@ html[dir=rtl] .opt .zh { text-align: right; }
 .pf-consent { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0; font-size: 14px; }
 .pf-consent input { margin-top: 4px; }
 @media (max-width: 720px) { .pf-grid { grid-template-columns: 1fr; } .pf-fields { grid-template-columns: 1fr; } }
+.instant-tg { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin: 0 0 12px; padding: 8px; border-radius: 10px; background: var(--gold-soft); cursor: pointer; }
