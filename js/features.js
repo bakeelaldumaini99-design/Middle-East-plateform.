@@ -8,7 +8,8 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const X = (ar, en, zh) => M.L({ ar, en, zh });
-  const LANGS = [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr'], ['zh', '中文', 'ltr']];
+  const LANGS = [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr']];
+  let ACTIVE = LANGS; // the Chinese-language subject keeps its original Chinese text as a third row
   function R3(txt, lang, ctx) {
     return MathR.renderText(txt || '', { lang, digits: lang === 'ar' ? M.prefs().digits : 'w', ctx: ctx || 'math' });
   }
@@ -404,19 +405,20 @@
 
   /* -------------------------------------------------------------- trilingual */
   function triBlock(render, extraCls) {
-    return '<div class="tri ' + (extraCls || '') + '">' + LANGS.map(([lg, name, dir]) =>
+    return '<div class="tri ' + (extraCls || '') + '">' + ACTIVE.map(([lg, name, dir]) =>
       '<div class="tri-row" dir="' + dir + '" lang="' + lg + '"><span class="tri-tag">' + name + '</span><div class="tri-body' + (lg === 'zh' ? ' zh' : '') + '">' + render(lg) + '</div></div>').join('') + '</div>';
   }
   function vTri(v, params) {
+    ACTIVE = (params.get('s') || 'math') === 'chinese' ? LANGS.concat([['zh', '中文', 'ltr']]) : LANGS;
     const s = params.get('s') || 'math', mode = params.get('m') || 'l', lid = params.get('l') || '';
     const sj = M.SUBJ[s];
-    const head = crumbs(X('الثلاث لغات معًا', 'All three languages', '三语对照')) +
-      '<h1>🌐 ' + X('القسم الثلاثي: عربي · English · 中文', 'Trilingual section: عربي · English · 中文', '三语对照：عربي · English · 中文') + '</h1>' +
-      '<p class="muted">' + X('كل درس وكل سؤال معروض باللغات الثلاث تحت بعضها — مفيد لتتعلم المصطلحات كما ستراها في الاختبار. هذا القسم مستقل ولا يغيّر لغة بقية الأقسام.', 'Every lesson and question shown in the three languages, stacked — great for learning terms as they appear in the exam. This section is independent and does not change the language of other sections.', '每个课程和题目都以三种语言上下对照显示，便于掌握考试中出现的术语。本栏目独立，不影响其他栏目的语言。') + '</p>' +
+    const head = crumbs(X('عربي + إنجليزي معًا', 'Arabic + English together', '阿英对照')) +
+      '<h1>🌐 ' + X('القسم الثنائي: عربي · English', 'Bilingual section: عربي · English', '双语对照：عربي · English') + '</h1>' +
+      '<p class="muted">' + X('كل درس وكل سؤال معروض بالعربية والإنجليزية تحت بعضهما — مفيد لتتعلم المصطلحات كما ستراها في الاختبار. هذا القسم مستقل ولا يغيّر لغة بقية الأقسام.', 'Every lesson and question shown in Arabic and English, stacked — great for learning terms as they appear in the exam. This section is independent and does not change the language of other sections.', '每个课程和题目都以阿拉伯语和英语上下对照显示。本栏目独立，不影响其他栏目的语言。') + '</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">' + ['math', 'physics', 'chemistry', 'chinese'].map(id => '<a class="btn sm ' + (id === s ? '' : 'ghost') + '" href="#/tri?s=' + id + '&m=' + mode + '">' + M.SUBJ[id].sym + ' ' + M.L(M.SUBJ[id].name) + '</a>').join('') + '</div>' +
       '<div class="seg" style="margin-bottom:14px"><button data-m="l" class="' + (mode === 'l' ? 'on' : '') + '">📘 ' + X('الدروس', 'Lessons', '课程') + '</button><button data-m="q" class="' + (mode === 'q' ? 'on' : '') + '">✍️ ' + X('الأسئلة', 'Questions', '题目') + '</button></div>';
     const lessons = sj.units.flatMap(u => u.lessons);
-    const selL = '<select id="triL" style="max-width:100%;margin-bottom:14px"><option value="">' + (mode === 'q' ? X('كل الدروس', 'All lessons', '全部课程') : X('اختر درسًا', 'Choose a lesson', '选择课程')) + '</option>' + lessons.map(l => '<option value="' + l.id + '"' + (l.id === lid ? ' selected' : '') + '>' + esc(l.title.ar) + ' · ' + esc(l.title.en) + ' · ' + esc(l.title.zh) + '</option>').join('') + '</select>';
+    const selL = '<select id="triL" style="max-width:100%;margin-bottom:14px"><option value="">' + (mode === 'q' ? X('كل الدروس', 'All lessons', '全部课程') : X('اختر درسًا', 'Choose a lesson', '选择课程')) + '</option>' + lessons.map(l => '<option value="' + l.id + '"' + (l.id === lid ? ' selected' : '') + '>' + esc(l.title.ar) + ' · ' + esc(l.title.en) + (s === 'chinese' ? ' · ' + esc(l.title.zh) : '') + '</option>').join('') + '</select>';
     let body = '';
     if (mode === 'l') {
       const l = M.CUR.lessonById[lid] || lessons[0];
@@ -515,7 +517,7 @@
     views: { placement: W8(vPlacement), certs: W8(vCerts), tri: W8(vTri), words: W8(vWords) },
     nav: () => { M = window.MEEP; return [
       ['placement', '🎯', X('تحديد المستوى', 'Placement test', '水平测试')],
-      ['tri', '🌐', X('الثلاث لغات معًا', 'Trilingual', '三语对照')],
+      ['tri', '🌐', X('عربي + إنجليزي', 'Arabic + English', '阿英对照')],
       ['words', '📖', X('بنك الكلمات', 'Word bank', '词汇库')],
       ['certs', '🏅', X('شهاداتي', 'Certificates', '我的证书')]
     ]; }
