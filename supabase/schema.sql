@@ -261,3 +261,18 @@ begin
   insert into public.enrollments (user_id, course_id) values (auth.uid(), r.course_id) on conflict do nothing;
   return r.course_id;
 end $$;
+
+-- ---------- pre-approved admin emails: become admin automatically when they first sign up ----------
+create table if not exists public.admin_emails (email text primary key);
+alter table public.admin_emails enable row level security;   -- no policies: managed from SQL only
+insert into public.admin_emails (email) values ('bakeelaldumaini99@gmail.com'), ('bakeelshajeaaldumaini@gmail.com') on conflict do nothing;
+
+create or replace function public.promote_listed_admin() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.admin_emails a where lower(a.email) = lower(new.email)) then new.role := 'admin'; end if;
+  return new;
+end $$;
+drop trigger if exists profiles_promote_admin on public.profiles;
+create trigger profiles_promote_admin before insert on public.profiles
+  for each row execute function public.promote_listed_admin();
