@@ -16,8 +16,8 @@ window.MEEP_CONFIG = {
   // Certificates registry: Google Apps Script web-app URL (see certificates/SETUP-AR.md)
   certEndpoint: '',
   // Paid courses backend (Supabase) — see supabase/SETUP-AR.md. Leave empty to preview the courses section with local demo data.
-  supabaseUrl: '',             // e.g. 'https://xxxx.supabase.co'
-  supabaseAnonKey: '',         // the public "anon" key (safe to publish; access is enforced by the database rules)
+  supabaseUrl: 'https://pzpybzjuheksnguysnwp.supabase.co',             // e.g. 'https://xxxx.supabase.co'
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6cHliemp1aGVrc25ndXlzbndwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwODE4MjEsImV4cCI6MjEwODY1NzgyMX0._rXduf25q_eI-bQe4Sf1-UejJ-VUFXyP6zJp0wlNzdo',         // the public "anon" key (safe to publish; access is enforced by the database rules)
   // Bank-transfer instructions shown to the student when subscribing (edit freely)
   paymentInstructions: 'حوّل مبلغ الاشتراك إلى الحساب التالي، ثم أدخل رقم الحوالة (أو اسم المُحوِّل) وأرفق صورة الإيصال:\nاسم الحساب: ........\nالبنك: ........\nرقم الحساب / IBAN: ........\nبعد التحويل سيُفعَّل اشتراكك خلال ساعات.'
 };

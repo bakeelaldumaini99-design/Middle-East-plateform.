@@ -4,30 +4,19 @@
 
 create extension if not exists pgcrypto;
 
--- ---------- profiles (one row per signed-in user) ----------
+-- ---------- profiles ----------
+-- Uses the existing public.profiles table (id, email, full_name, role). Admin = role 'admin'.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
-  name text,
-  is_admin boolean not null default false,
+  full_name text,
+  role text not null default 'student',
   created_at timestamptz not null default now()
 );
 
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.profiles (id, email, name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email))
-  on conflict (id) do nothing;
-  return new;
-end $$;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
-
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+  select coalesce((select role = 'admin' from public.profiles where id = auth.uid()), false)
 $$;
 
 -- ---------- courses ----------
@@ -106,15 +95,11 @@ create or replace view public.lessons_outline as
 grant select on public.lessons_outline to anon, authenticated;
 
 -- ---------- row level security ----------
-alter table public.profiles enable row level security;
 alter table public.courses enable row level security;
 alter table public.lessons enable row level security;
 alter table public.enrollments enable row level security;
 alter table public.payment_requests enable row level security;
 alter table public.comments enable row level security;
-
-drop policy if exists p_profiles_self on public.profiles;
-create policy p_profiles_self on public.profiles for select using (id = auth.uid() or public.is_admin());
 
 drop policy if exists p_courses_read on public.courses;
 create policy p_courses_read on public.courses for select using (published or public.is_admin());
@@ -233,4 +218,4 @@ select 'CSCA Mathematics – دورة التحضير الشاملة',
 where not exists (select 1 from public.courses);
 
 -- After your first Google sign-in, make yourself admin (replace the email):
---   update public.profiles set is_admin = true where email = 'you@example.com';
+--   update public.profiles set role = 'admin' where email = 'you@example.com';

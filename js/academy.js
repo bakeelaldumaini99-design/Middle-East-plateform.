@@ -29,7 +29,7 @@
   /* --- Supabase --- */
   const SB = {
     async me() { const { data } = await sb.auth.getUser(); return data && data.user || null; },
-    async profile() { const u = await SB.me(); if (!u) return null; const { data } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle(); return data || { id: u.id, is_admin: false, email: u.email }; },
+    async profile() { const u = await SB.me(); if (!u) return null; const { data } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle(); return data ? Object.assign({}, data, { name: data.full_name, is_admin: data.role === 'admin' }) : { id: u.id, is_admin: false, email: u.email }; },
     async courses() { return must(await sb.from('courses').select('*').order('position')); },
     async course(id) { return must(await sb.from('courses').select('*').eq('id', id).maybeSingle()); },
     async outline(cid) { return must(await sb.from('lessons_outline').select('*').eq('course_id', cid).order('position')); },
@@ -57,7 +57,7 @@
     async reject(id) { must(await sb.from('payment_requests').update({ status: 'rejected' }).eq('id', id)); },
     async grant(email, cid) { must(await sb.rpc('grant_by_email', { p_email: email, cid })); },
     async revoke(u, cid) { must(await sb.rpc('revoke_access', { uid: u, cid })); },
-    async roster() { const [e, p] = await Promise.all([sb.from('enrollments').select('*').order('created_at', { ascending: false }), sb.from('profiles').select('id,name,email')]); const pm = {}; must(p).forEach(x => pm[x.id] = x); return must(e).map(x => Object.assign({}, x, { profile: pm[x.user_id] || {} })); }
+    async roster() { const [e, p] = await Promise.all([sb.from('enrollments').select('*').order('created_at', { ascending: false }), sb.from('profiles').select('id,full_name,email')]); const pm = {}; must(p).forEach(x => pm[x.id] = Object.assign({}, x, { name: x.full_name })); return must(e).map(x => Object.assign({}, x, { profile: pm[x.user_id] || {} })); }
   };
 
   /* --- Local demo (no backend): everything lives in this browser only --- */
