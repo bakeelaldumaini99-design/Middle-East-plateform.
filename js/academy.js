@@ -210,6 +210,13 @@
       '<div class="row" style="justify-content:flex-end;gap:8px"><a class="btn ghost" target="_blank" rel="noopener" href="' + esc(CFG.founderWhatsApp || '#') + '">واتساب للاستفسار</a><button class="btn gold" id="pGo">أرسل طلب الاشتراك</button></div><p class="muted" id="pMsg"></p></div>';
     document.body.appendChild(ov);
     const close = () => ov.remove();
+    signedIn().then(ok => {
+      if (ok) return;
+      const w = document.createElement('div'); w.className = 'ac-code';
+      w.innerHTML = '<b>للاشتراك سجّل الدخول بالبريد أولًا</b><p class="muted" style="margin:2px 0 6px">حساب الدورات منفصل عن حفظ التقدم؛ أنشئه مرة واحدة.</p>';
+      w.appendChild(emailForm(() => { close(); toast('تم تسجيل الدخول'); subscribeSheet(c); }));
+      ov.querySelector('.ac-instr').insertAdjacentElement('afterend', w);
+    });
     ov.querySelector('.ac-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
     ov.querySelector('#pRedeem').onclick = async () => {
       const m = $('#pCodeMsg', ov), code = $('#pCode', ov).value.trim();
@@ -405,37 +412,46 @@
     Object.assign(F.views, { courses: vCourses, course: vCourse, watch: vWatch, studio: vStudio });
     const nav0 = F.nav; F.nav = () => [['courses', '🎓', 'الدورات']].concat(nav0());
   }
-  /* Email + password sign-in on the login screen (Supabase Auth). */
+  /* Email + password sign-in (Supabase Auth). onDone(user) runs after a session exists. */
+  function emailForm(onDone, title) {
+    const box = document.createElement('div'); box.className = 'ac-login';
+    box.innerHTML = (title ? '<div class="ac-or"><span>' + title + '</span></div>' : '') +
+      '<input class="eN hidden" placeholder="الاسم (للحساب الجديد)" autocomplete="name">' +
+      '<input class="eE" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="email">' +
+      '<input class="eP" type="password" dir="ltr" placeholder="كلمة المرور (٨ أحرف على الأقل)" autocomplete="current-password">' +
+      '<button class="btn eGo" type="button" style="width:100%;justify-content:center">دخول</button>' +
+      '<button class="btn ghost eMode" type="button" style="width:100%;justify-content:center">ليس لديك حساب؟ أنشئ حسابًا</button><p class="gate-note eMsg" style="color:var(--bad);margin:0"></p>';
+    const q = c => box.querySelector('.' + c);
+    let signup = false;
+    q('eMode').onclick = () => { signup = !signup; q('eN').classList.toggle('hidden', !signup); q('eGo').textContent = signup ? 'إنشاء الحساب' : 'دخول'; q('eMode').textContent = signup ? 'لديك حساب؟ سجّل الدخول' : 'ليس لديك حساب؟ أنشئ حسابًا'; };
+    const go = async () => {
+      const msg = q('eMsg'), email = q('eE').value.trim(), password = q('eP').value;
+      if (!email || password.length < 8) { msg.textContent = 'أدخل البريد وكلمة مرور من ٨ أحرف على الأقل.'; return; }
+      msg.textContent = '…'; q('eGo').disabled = true;
+      try {
+        await READY; if (!sb) throw new Error('الخدمة غير متاحة الآن');
+        const name = q('eN').value.trim();
+        const r = signup ? await sb.auth.signUp({ email, password, options: { data: { full_name: name } } }) : await sb.auth.signInWithPassword({ email, password });
+        if (r.error) throw r.error;
+        if (!r.data.session) { msg.style.color = 'var(--ok)'; msg.textContent = 'تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.'; q('eGo').disabled = false; return; }
+        const u = r.data.user; onDone({ sub: u.id, name: name || (u.user_metadata && u.user_metadata.full_name) || u.email, email: u.email, picture: '' });
+      } catch (e) {
+        q('eGo').disabled = false;
+        msg.textContent = /Invalid login/i.test(e.message) ? 'البريد أو كلمة المرور غير صحيحة.' : /already/i.test(e.message) ? 'هذا البريد مسجّل مسبقًا — سجّل الدخول.' : (e.message || 'تعذّر الدخول');
+      }
+    };
+    q('eGo').onclick = go; q('eP').onkeydown = e => { if (e.key === 'Enter') go(); };
+    return box;
+  }
   function mountEmailLogin() {
     READY.then(() => {
       const card = $('.gate-card');
       if (mode !== 'supabase' || !card || $('#emailBox')) return;
-      const box = document.createElement('div'); box.id = 'emailBox'; box.className = 'ac-login';
-      box.innerHTML = '<div class="ac-or"><span>أو بالبريد الإلكتروني</span></div>' +
-        '<input id="eN" class="hidden" placeholder="الاسم (للحساب الجديد)" autocomplete="name">' +
-        '<input id="eE" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="email">' +
-        '<input id="eP" type="password" dir="ltr" placeholder="كلمة المرور (٨ أحرف على الأقل)" autocomplete="current-password">' +
-        '<button class="btn" id="eGo" style="width:100%;justify-content:center">دخول</button>' +
-        '<button class="btn ghost" id="eMode" type="button" style="width:100%;justify-content:center;margin-top:8px">ليس لديك حساب؟ أنشئ حسابًا</button><p class="gate-note" id="eMsg" style="color:var(--bad)"></p>';
-      const gb = $('#gbtn', card); gb.insertAdjacentElement('afterend', box);
-      let signup = false;
-      $('#eMode', box).onclick = () => { signup = !signup; $('#eN', box).classList.toggle('hidden', !signup); $('#eGo', box).textContent = signup ? 'إنشاء الحساب' : 'دخول'; $('#eMode', box).textContent = signup ? 'لديك حساب؟ سجّل الدخول' : 'ليس لديك حساب؟ أنشئ حسابًا'; };
-      const go = async () => {
-        const msg = $('#eMsg', box), email = $('#eE', box).value.trim(), password = $('#eP', box).value;
-        if (!email || password.length < 8) { msg.textContent = 'أدخل البريد وكلمة مرور من ٨ أحرف على الأقل.'; return; }
-        msg.textContent = '…'; $('#eGo', box).disabled = true;
-        try {
-          const name = $('#eN', box).value.trim();
-          const r = signup ? await sb.auth.signUp({ email, password, options: { data: { full_name: name } } }) : await sb.auth.signInWithPassword({ email, password });
-          if (r.error) throw r.error;
-          if (!r.data.session) { msg.style.color = 'var(--ok)'; msg.textContent = 'تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.'; $('#eGo', box).disabled = false; return; }
-          const u = r.data.user; window.MEEP_SIGNIN({ sub: u.id, name: name || (u.user_metadata && u.user_metadata.full_name) || u.email, email: u.email, picture: '' });
-        } catch (e) {
-          $('#eGo', box).disabled = false;
-          msg.textContent = /Invalid login/i.test(e.message) ? 'البريد أو كلمة المرور غير صحيحة.' : /already/i.test(e.message) ? 'هذا البريد مسجّل مسبقًا — سجّل الدخول.' : (e.message || 'تعذّر الدخول');
-        }
-      };
-      $('#eGo', box).onclick = go; $('#eP', box).onkeydown = e => { if (e.key === 'Enter') go(); };
+      const box = emailForm(u => window.MEEP_SIGNIN(u), 'أو بالبريد الإلكتروني'); box.id = 'emailBox';
+      const anchor = $('#gbtn', card) || $('.gate-or', card) || $('#previewBox', card);
+      if (anchor && anchor.id === 'gbtn') anchor.insertAdjacentElement('afterend', box);
+      else if (anchor) anchor.insertAdjacentElement('beforebegin', box);
+      else card.appendChild(box);
     });
   }
   async function changePassword() {
