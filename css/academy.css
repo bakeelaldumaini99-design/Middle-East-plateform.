@@ -90,3 +90,8 @@ a.ac-lesson:hover { background: var(--card-2); }
   body.ac-printing .ac-box { border: 0; }
 }
 .ac-asst { display: inline-block; font-size: 13px; color: var(--ac-2); margin-bottom: 8px; }
+.ac-login { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; margin: 14px auto 0; }
+.ac-login input { padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; }
+.ac-or { text-align: center; color: var(--muted); font-size: 13px; position: relative; margin: 4px 0; }
+.ac-or::before { content: ''; position: absolute; inset-inline: 0; top: 50%; border-top: 1px solid var(--line); }
+.ac-or span { position: relative; background: var(--card); padding: 0 10px; }

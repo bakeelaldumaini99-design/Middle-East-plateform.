@@ -151,9 +151,10 @@
         '<div class="ac-card-f">' + (mineSet.has(c.id) ? '<span class="ac-badge ok">✓ مشترك</span>' : '<span class="ac-price">' + (Number(c.price) ? money(c) : 'مجاني') + '</span>') +
         (!c.published ? '<span class="ac-badge">مسودة</span>' : '') + '<span class="ac-go">' + (mineSet.has(c.id) ? 'تابع التعلّم' : 'التفاصيل') + ' ←</span></div></div></a>';
       v.innerHTML = '<div class="ac-wrap">' + modeBanner() +
-        '<div class="ac-head"><div><h1>الدورات</h1><p class="muted">دورات مسجّلة بالفيديو مع شروحات وملفات ونقاش.</p></div>' + (prof && prof.is_admin ? '<a class="btn" href="#/studio">⚙ لوحة إدارة الدورات</a>' : '') + '</div>' +
+        '<div class="ac-head"><div><h1>الدورات</h1><p class="muted">دورات مسجّلة بالفيديو مع شروحات وملفات ونقاش.</p></div>' + '<div class="row" style="gap:8px">' + (prof && prof.is_admin ? '<a class="btn" href="#/studio">⚙ لوحة إدارة الدورات</a>' : '') + (mode === 'supabase' && prof ? '<button class="btn ghost" id="acPw">تغيير كلمة المرور</button>' : '') + '</div>' + '</div>' +
         (my.length ? '<h2 class="ac-sec">دوراتي</h2><div class="ac-grid">' + my.map(card).join('') + '</div>' : '') +
         '<h2 class="ac-sec">كل الدورات</h2>' + (courses.length ? '<div class="ac-grid">' + courses.map(card).join('') + '</div>' : '<p class="muted">لا توجد دورات منشورة بعد.</p>') + '</div>';
+      const pwb = $('#acPw', v); if (pwb) pwb.onclick = changePassword;
     } catch (e) { v.innerHTML = '<div class="ac-wrap"><div class="ac-demo">' + esc(e.message || e) + '</div></div>'; }
   }
 
@@ -375,11 +376,51 @@
 
   /* ------------------------------------------------------------------ wiring */
   const F = window.MEEP_FEATURES;
+  mountEmailLogin();
   if (F) {
     Object.assign(F.views, { courses: vCourses, course: vCourse, watch: vWatch, studio: vStudio });
     const nav0 = F.nav; F.nav = () => [['courses', '🎓', 'الدورات']].concat(nav0());
   }
+  /* Email + password sign-in on the login screen (Supabase Auth). */
+  function mountEmailLogin() {
+    READY.then(() => {
+      const card = $('.gate-card');
+      if (mode !== 'supabase' || !card || $('#emailBox')) return;
+      const box = document.createElement('div'); box.id = 'emailBox'; box.className = 'ac-login';
+      box.innerHTML = '<div class="ac-or"><span>أو بالبريد الإلكتروني</span></div>' +
+        '<input id="eN" class="hidden" placeholder="الاسم (للحساب الجديد)" autocomplete="name">' +
+        '<input id="eE" type="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="email">' +
+        '<input id="eP" type="password" dir="ltr" placeholder="كلمة المرور (٨ أحرف على الأقل)" autocomplete="current-password">' +
+        '<button class="btn" id="eGo" style="width:100%;justify-content:center">دخول</button>' +
+        '<button class="btn ghost" id="eMode" type="button" style="width:100%;justify-content:center;margin-top:8px">ليس لديك حساب؟ أنشئ حسابًا</button><p class="gate-note" id="eMsg" style="color:var(--bad)"></p>';
+      const gb = $('#gbtn', card); gb.insertAdjacentElement('afterend', box);
+      let signup = false;
+      $('#eMode', box).onclick = () => { signup = !signup; $('#eN', box).classList.toggle('hidden', !signup); $('#eGo', box).textContent = signup ? 'إنشاء الحساب' : 'دخول'; $('#eMode', box).textContent = signup ? 'لديك حساب؟ سجّل الدخول' : 'ليس لديك حساب؟ أنشئ حسابًا'; };
+      const go = async () => {
+        const msg = $('#eMsg', box), email = $('#eE', box).value.trim(), password = $('#eP', box).value;
+        if (!email || password.length < 8) { msg.textContent = 'أدخل البريد وكلمة مرور من ٨ أحرف على الأقل.'; return; }
+        msg.textContent = '…'; $('#eGo', box).disabled = true;
+        try {
+          const name = $('#eN', box).value.trim();
+          const r = signup ? await sb.auth.signUp({ email, password, options: { data: { full_name: name } } }) : await sb.auth.signInWithPassword({ email, password });
+          if (r.error) throw r.error;
+          if (!r.data.session) { msg.style.color = 'var(--ok)'; msg.textContent = 'تحقق من بريدك لتأكيد الحساب ثم سجّل الدخول.'; $('#eGo', box).disabled = false; return; }
+          const u = r.data.user; window.MEEP_SIGNIN({ sub: u.id, name: name || (u.user_metadata && u.user_metadata.full_name) || u.email, email: u.email, picture: '' });
+        } catch (e) {
+          $('#eGo', box).disabled = false;
+          msg.textContent = /Invalid login/i.test(e.message) ? 'البريد أو كلمة المرور غير صحيحة.' : /already/i.test(e.message) ? 'هذا البريد مسجّل مسبقًا — سجّل الدخول.' : (e.message || 'تعذّر الدخول');
+        }
+      };
+      $('#eGo', box).onclick = go; $('#eP', box).onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+  }
+  async function changePassword() {
+    const pw = prompt('كلمة المرور الجديدة (٨ أحرف على الأقل):'); if (!pw) return;
+    if (pw.length < 8) return toast('كلمة المرور قصيرة');
+    const r = await sb.auth.updateUser({ password: pw }); r.error ? err(r.error) : toast('تم تغيير كلمة المرور');
+  }
   window.MEEP_ACADEMY = {
+    mountEmailLogin,
     // Called by app.js with the Google credential after sign-in, so database rules know who the student is.
     async onGoogle(credential) { await READY; if (sb) { try { await sb.auth.signInWithIdToken({ provider: 'google', token: credential }); } catch (e) { console.warn('Supabase sign-in failed', e); } } },
     async onSignOut() { await READY; if (sb) { try { await sb.auth.signOut(); } catch (e) { } } }

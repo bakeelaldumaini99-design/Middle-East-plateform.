@@ -164,6 +164,7 @@
     </div>`;
     bindLang($('#root'));
     setupGoogle();
+    if (window.MEEP_ACADEMY) MEEP_ACADEMY.mountEmailLogin();
   }
   function setupGoogle() {
     const id = CFG.googleClientId;
@@ -186,6 +187,7 @@
     try { const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(atob(b).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))); } catch (e) { return null; }
   }
   function signIn(u) { user = u; safeSet('meep:session', u); loadData(); act('l', 0); saveData(); if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/home'; boot(); }
+  window.MEEP_SIGNIN = u => signIn(u);
   function signOut() { if (window.MEEP_ACADEMY) MEEP_ACADEMY.onSignOut(); try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; boot(); }
 
   function bankCounts() {
