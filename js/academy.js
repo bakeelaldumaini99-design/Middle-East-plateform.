@@ -57,6 +57,9 @@
     async reject(id) { must(await sb.from('payment_requests').update({ status: 'rejected' }).eq('id', id)); },
     async grant(email, cid) { must(await sb.rpc('grant_by_email', { p_email: email, cid })); },
     async revoke(u, cid) { must(await sb.rpc('revoke_access', { uid: u, cid })); },
+    async redeem(code) { return must(await sb.rpc('redeem_code', { p_code: code })); },
+    async genCodes(cid, n, note) { return must(await sb.rpc('generate_codes', { cid, n, p_note: note || null })); },
+    async codes() { return must(await sb.from('activation_codes').select('*').order('created_at', { ascending: false }).limit(300)); },
     async roster() { const [e, p] = await Promise.all([sb.from('enrollments').select('*').order('created_at', { ascending: false }), sb.from('profiles').select('id,full_name,email')]); const pm = {}; must(p).forEach(x => pm[x.id] = Object.assign({}, x, { name: x.full_name })); return must(e).map(x => Object.assign({}, x, { profile: pm[x.user_id] || {} })); }
   };
 
@@ -103,6 +106,9 @@
     async reject(id) { const d = demoLoad(); const p = d.pays.find(x => x.id === id); if (p) p.status = 'rejected'; dsave(d); },
     async grant(email, cid) { const d = demoLoad(); d.enroll[cid] = true; dsave(d); },
     async revoke(u, cid) { const d = demoLoad(); delete d.enroll[cid]; dsave(d); },
+    async redeem(code) { const d = demoLoad(); const c = (d.codes || []).find(x => x.code === String(code).trim().toUpperCase() && !x.used_by); if (!c) throw new Error('invalid_code'); c.used_by = 'demo-user'; c.used_at = new Date().toISOString(); d.enroll[c.course_id] = true; dsave(d); return c.course_id; },
+    async genCodes(cid, n, note) { const d = demoLoad(); d.codes = d.codes || []; const out = []; for (let i = 0; i < n; i++) { const code = 'CSCA-' + uid8().slice(0, 4).toUpperCase() + '-' + uid8().slice(0, 4).toUpperCase(); d.codes.unshift({ code, course_id: cid, note, created_at: new Date().toISOString(), used_by: null }); out.push(code); } dsave(d); return out; },
+    async codes() { return demoLoad().codes || []; },
     async roster() { const d = demoLoad(); return Object.keys(d.enroll).map(cid => ({ user_id: 'demo-user', course_id: cid, created_at: new Date().toISOString(), profile: { name: 'معاينة', email: 'demo@local' } })); }
   };
   const DB = new Proxy({}, { get: (_, k) => (...a) => READY.then(() => (mode === 'supabase' ? SB : DM)[k](...a)) });
@@ -197,6 +203,7 @@
     const ov = document.createElement('div'); ov.className = 'ac-ov';
     ov.innerHTML = '<div class="ac-sheet" role="dialog" aria-modal="true"><button class="ac-x" aria-label="إغلاق">✕</button><h2>الاشتراك في الدورة</h2><p><b>' + esc(c.title) + '</b> — ' + money(c) + '</p>' +
       '<pre class="ac-instr">' + esc(CFG.paymentInstructions || '') + '</pre>' +
+      '<div class="ac-code"><b>عندك كود تفعيل؟</b><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pCode" dir="ltr" placeholder="CSCA-XXXX-XXXX" autocapitalize="characters" style="margin:0"><button class="btn gold" id="pRedeem">فعّل</button></div><p class="muted" id="pCodeMsg" style="margin:4px 0 0"></p></div>' +
       '<label>رقم الحوالة أو اسم المُحوِّل<input id="pRef" maxlength="120"></label>' +
       '<label>صورة الإيصال (اختياري لكنه يُسرّع التفعيل)<input id="pFile" type="file" accept="image/*,application/pdf"></label>' +
       '<label>ملاحظة (اختياري)<input id="pNote" maxlength="200"></label>' +
@@ -204,6 +211,14 @@
     document.body.appendChild(ov);
     const close = () => ov.remove();
     ov.querySelector('.ac-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
+    ov.querySelector('#pRedeem').onclick = async () => {
+      const m = $('#pCodeMsg', ov), code = $('#pCode', ov).value.trim();
+      if (!code) { m.textContent = 'أدخل الكود.'; return; }
+      if (!(await signedIn())) { m.textContent = 'سجّل الدخول أولًا ثم أدخل الكود.'; return; }
+      m.textContent = '…';
+      try { await DB.redeem(code); close(); toast('تم تفعيل اشتراكك. بالتوفيق!'); vCourse($('#view')); }
+      catch (e) { m.textContent = /invalid_code/.test(e.message || '') ? 'الكود غير صحيح أو مستخدم من قبل.' : 'تعذّر التفعيل: ' + (e.message || e); }
+    };
     ov.querySelector('#pGo').onclick = async () => {
       const msg = $('#pMsg', ov), go = $('#pGo', ov);
       if (!(await signedIn())) { msg.textContent = 'سجّل الدخول بحساب Google أولًا (ليس الدخول التجريبي) ثم أعد المحاولة.'; return; }
@@ -268,13 +283,14 @@
     let tab = 'courses', courseId = null, lessonId = null;
     const shell = () => {
       v.innerHTML = '<div class="ac-wrap">' + modeBanner() + '<div class="ac-head"><div><h1>إدارة الدورات</h1><p class="muted">أنشئ الدورات، ارفع الفيديوهات والملفات، وفعّل الاشتراكات.</p></div></div>' +
-        '<div class="ac-tabs" id="stTabs"><button data-t="courses">الدورات والدروس</button><button data-t="pays">طلبات الدفع</button><button data-t="roster">المشتركون</button></div><div id="stBody"></div></div>';
+        '<div class="ac-tabs" id="stTabs"><button data-t="courses">الدورات والدروس</button><button data-t="codes">أكواد التفعيل</button><button data-t="pays">طلبات الدفع</button><button data-t="roster">المشتركون</button></div><div id="stBody"></div></div>';
       $$('#stTabs [data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); b.onclick = () => { tab = b.dataset.t; courseId = lessonId = null; shell(); body(); }; });
     };
     const body = async () => {
       const B = $('#stBody'); B.innerHTML = '<p class="muted">جارٍ التحميل…</p>';
       try {
         if (tab === 'courses') return courseId ? await courseEditor(B) : await courseList(B);
+        if (tab === 'codes') return await codeTab(B);
         if (tab === 'pays') return await payList(B);
         return await roster(B);
       } catch (e) { B.innerHTML = '<div class="ac-demo">' + esc(e.message || e) + '</div>'; }
@@ -353,6 +369,14 @@
           toast('تم حفظ الدرس'); body();
         } catch (e) { btn.disabled = false; msg.textContent = 'تعذّر الحفظ: ' + (e.message || e); }
       };
+    }
+    async function codeTab(B) {
+      const [cs, codes] = await Promise.all([DB.courses(), DB.codes()]); const cm = {}; cs.forEach(c => cm[c.id] = c);
+      B.innerHTML = '<div class="ac-box ac-pad ac-form"><h3>إنشاء كود تفعيل</h3><p class="muted">بعد أن يرسل الطالب سند التحويل، أنشئ له كودًا وأرسله له؛ يدخله في «اشترك الآن» فيُفتح اشتراكه. الكود يعمل مرة واحدة.</p><div class="ac-2"><label>الدورة<select id="kC">' + cs.map(c => '<option value="' + c.id + '">' + esc(c.title) + '</option>').join('') + '</select></label><label>اسم الطالب (للتذكير)<input id="kN"></label><label>العدد<input id="kK" type="number" min="1" max="100" value="1"></label></div><button class="btn gold" id="kGo">إنشاء</button></div>' +
+        '<div class="ac-box" style="margin-top:14px">' + (codes.length ? codes.map(c => '<div class="ac-lesson"><div class="ac-lt"><b dir="ltr" style="text-align:start;font-family:monospace">' + esc(c.code) + '</b><small>' + esc(c.note || '') + (c.note ? ' · ' : '') + esc(cm[c.course_id] ? cm[c.course_id].title : '') + '</small></div>' +
+          (c.used_by ? '<span class="ac-badge ok">مستخدم</span>' : '<div class="ac-act"><button class="btn ghost sm" data-cp="' + esc(c.code) + '">نسخ</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('كود تفعيل دورة CSCA: ' + c.code + '\nأدخله في زر «اشترك الآن» داخل الدورة.') + '">واتساب</a></div>') + '</div>').join('') : '<p class="muted" style="padding:14px">لا توجد أكواد بعد.</p>') + '</div>';
+      $$('[data-cp]', B).forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp).then(() => toast('تم النسخ')); });
+      $('#kGo', B).onclick = async () => { try { const n = Math.max(1, Math.min(100, Number($('#kK', B).value) || 1)); await DB.genCodes($('#kC', B).value, n, $('#kN', B).value.trim()); toast('تم إنشاء ' + n + ' كود'); body(); } catch (e) { err(e); } };
     }
     async function payList(B) {
       const [ps, cs] = await Promise.all([DB.pays(), DB.courses()]); const cm = {}; cs.forEach(c => cm[c.id] = c);

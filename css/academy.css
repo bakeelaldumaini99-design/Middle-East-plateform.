@@ -95,3 +95,4 @@ a.ac-lesson:hover { background: var(--card-2); }
 .ac-or { text-align: center; color: var(--muted); font-size: 13px; position: relative; margin: 4px 0; }
 .ac-or::before { content: ''; position: absolute; inset-inline: 0; top: 50%; border-top: 1px solid var(--line); }
 .ac-or span { position: relative; background: var(--card); padding: 0 10px; }
+.ac-code { border: 1.5px dashed var(--ac); border-radius: 12px; padding: 10px 12px; margin: 12px 0; background: var(--ac-soft); }

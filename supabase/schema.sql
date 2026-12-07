@@ -219,3 +219,45 @@ where not exists (select 1 from public.courses);
 
 -- After your first Google sign-in, make yourself admin (replace the email):
 --   update public.profiles set role = 'admin' where email = 'you@example.com';
+
+-- ---------- activation codes (manager sends a code after receiving the bank receipt) ----------
+create table if not exists public.activation_codes (
+  code text primary key,
+  course_id uuid not null references public.courses(id) on delete cascade,
+  note text,                                  -- e.g. the student's name
+  created_at timestamptz not null default now(),
+  used_by uuid references auth.users(id) on delete set null,
+  used_at timestamptz
+);
+alter table public.activation_codes enable row level security;
+drop policy if exists p_codes_admin on public.activation_codes;
+create policy p_codes_admin on public.activation_codes for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.generate_codes(cid uuid, n int, p_note text default null) returns setof text
+language plpgsql security definer set search_path = public as $$
+declare i int := 0; c text; alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  if n < 1 or n > 100 then raise exception 'n must be 1..100'; end if;
+  while i < n loop
+    c := 'CSCA-' || (select string_agg(substr(alphabet, 1 + floor(random()*32)::int, 1), '') from generate_series(1,4))
+         || '-' || (select string_agg(substr(alphabet, 1 + floor(random()*32)::int, 1), '') from generate_series(1,4));
+    begin
+      insert into public.activation_codes (code, course_id, note) values (c, cid, p_note);
+      i := i + 1; return next c;
+    exception when unique_violation then null;
+    end;
+  end loop;
+end $$;
+
+create or replace function public.redeem_code(p_code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare r public.activation_codes;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into r from public.activation_codes where code = upper(trim(p_code)) for update;
+  if r.code is null or r.used_by is not null then raise exception 'invalid_code'; end if;
+  update public.activation_codes set used_by = auth.uid(), used_at = now() where code = r.code;
+  insert into public.enrollments (user_id, course_id) values (auth.uid(), r.course_id) on conflict do nothing;
+  return r.course_id;
+end $$;
