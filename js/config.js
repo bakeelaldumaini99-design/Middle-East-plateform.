@@ -14,5 +14,10 @@ window.MEEP_CONFIG = {
   founderWhatsApp: 'https://wa.me/967716621214',
   officialSite: 'https://www.csca.cn/',
   // Certificates registry: Google Apps Script web-app URL (see certificates/SETUP-AR.md)
-  certEndpoint: ''
+  certEndpoint: '',
+  // Paid courses backend (Supabase) — see supabase/SETUP-AR.md. Leave empty to preview the courses section with local demo data.
+  supabaseUrl: '',             // e.g. 'https://xxxx.supabase.co'
+  supabaseAnonKey: '',         // the public "anon" key (safe to publish; access is enforced by the database rules)
+  // Bank-transfer instructions shown to the student when subscribing (edit freely)
+  paymentInstructions: 'حوّل مبلغ الاشتراك إلى الحساب التالي، ثم أدخل رقم الحوالة (أو اسم المُحوِّل) وأرفق صورة الإيصال:\nاسم الحساب: ........\nالبنك: ........\nرقم الحساب / IBAN: ........\nبعد التحويل سيُفعَّل اشتراكك خلال ساعات.'
 };

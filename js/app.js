@@ -176,7 +176,7 @@
       return;
     }
     const init = () => {
-      google.accounts.id.initialize({ client_id: id, callback: r => { const p = decodeJwt(r.credential); if (p) signIn({ sub: p.sub, name: p.name || p.email, email: p.email, picture: p.picture }); }, auto_select: false, ux_mode: 'popup' });
+      google.accounts.id.initialize({ client_id: id, callback: r => { if (window.MEEP_ACADEMY) MEEP_ACADEMY.onGoogle(r.credential); const p = decodeJwt(r.credential); if (p) signIn({ sub: p.sub, name: p.name || p.email, email: p.email, picture: p.picture }); }, auto_select: false, ux_mode: 'popup' });
       google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'continue_with', locale: prefs.lang === 'zh' ? 'zh_CN' : prefs.lang });
     };
     if (window.google && google.accounts) init();
@@ -186,7 +186,7 @@
     try { const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(atob(b).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))); } catch (e) { return null; }
   }
   function signIn(u) { user = u; safeSet('meep:session', u); loadData(); act('l', 0); saveData(); if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/home'; boot(); }
-  function signOut() { try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; boot(); }
+  function signOut() { if (window.MEEP_ACADEMY) MEEP_ACADEMY.onSignOut(); try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; boot(); }
 
   function bankCounts() {
     let exam = 0, trial = 0; BANK.forEach(q => { if (q.src && q.src.k !== 'trial') exam++; else trial++; });
