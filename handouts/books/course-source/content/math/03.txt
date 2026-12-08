@@ -1,0 +1,498 @@
+# الدوال | Functions
+intro: الدوال هي قلب منهج الرياضيات في CSCA: تعريف الدالة ومجالها ومداها، خصائصها (الزوجية، الرتابة)، تحويلات منحنياتها، ثم العائلات المهمة: كثيرات الحدود والقوى والأسية واللوغاريتمية والمثلثية. هذا أطول فصل في الكتاب وأكثرها أسئلةً في الاختبار.
+bank: m-func, m-explog, m-trig, m-trigid
+bankN: 18
+
+## العلاقات والدوال | Relations & Functions
+def[{{العلاقة|Relation}} و{{الدالة|Function}}]: العلاقة من $A$ إلى $B$ هي أي مجموعة من {{الأزواج المرتبة|ordered pairs}} $(x,y)$. وتكون العلاقة **دالة** إذا ارتبط كل عنصر $x$ في $A$ بعنصر **واحد فقط** $y$ في $B$. نكتب $f:A\to B$ و $y=f(x)$.
+ul:
+- $A$ هي {{المجال|Domain}}، و $B$ هي {{المجال المقابل|Codomain}}.
+- مجموعة القيم الفعلية $\{f(x)\mid x\in A\}$ هي {{المدى|Range}}، وهي جزء من $B$.
+- $x$ {{المتغير المستقل|independent variable}} و $y$ {{المتغير التابع|dependent variable}}.
+def[{{اختبار الخط الرأسي|Vertical line test}}]: المنحنى يمثل دالة في $x$ إذا لم يقطعه أي مستقيم رأسي في أكثر من نقطة.
+ex: أي مما يلي دالة؟ (أ) $\{(1,2),(2,3),(1,4)\}$ (ب) $\{(1,5),(2,5),(3,5)\}$ (ج) $x^2+y^2=1$ (د) $y=x^2$
+- (أ) ليست دالة: العدد $1$ ارتبط بقيمتين $2$ و $4$.
+- (ب) دالة: مدخلات مختلفة يمكن أن تعطي المخرج نفسه.
+- (ج) ليست دالة: عند $x=0$ يكون $y=\pm1$.
+- (د) دالة.
+ex: إذا كان $f(x)=2x^2-3x$ فأوجد $f(-1)$ و $f(a+1)$.
+- $f(-1)=2+3=5$
+- $f(a+1)=2(a+1)^2-3(a+1)=2a^2+4a+2-3a-3=2a^2+a-1$
+h: {{الدالة المتعددة التعريف|Piecewise function}}
+p: دالة تُعطى بقواعد مختلفة على أجزاء مختلفة من المجال، وهي **دالة واحدة** وليست عدة دوال.
+fig[$f(x)=x+1$ عندما $x\le0$ ، و $f(x)=x^2$ عندما $x>0$]: {x:[-3,2.5],y:[-2,4],f:[{f:'x+1',to:0},{f:'x*x',from:0}],pt:[[0,1,''],[0,0,'','o']]}
+ex: للدالة السابقة احسب $f(f(-2))$.
+- $f(-2)=-2+1=-1$
+- $f(-1)=-1+1=0$
+ex[إيجاد قاعدة الدالة بالتعويض]: إذا كان $f(x+1)=x^2+2x$ فأوجد $f(x)$.
+- نضع $t=x+1$ أي $x=t-1$
+- $f(t)=(t-1)^2+2(t-1)=t^2-1$
+- إذن $f(x)=x^2-1$
+ex[دالة خطية بمعلومتين]: $f$ دالة خطية و $f(1)=3$ ، $f(-1)=-1$. أوجد $f(x)$.
+- $f(x)=kx+b$: $k+b=3$ و $-k+b=-1$
+- $b=1,\ k=2$ إذن $f(x)=2x+1$
+q: إذا كان $f(x)=\frac{x+1}{x-1}$ فأوجد $f(3)$ و $f(0)$. => $2$ و $-1$
+q: هل $\{(1,a),(2,a),(3,b)\}$ دالة؟ => نعم
+q: $f(x)=2x$ عندما $x<1$ و $f(x)=x^2-1$ عندما $x\ge1$. احسب $f(f(2))$. => $f(2)=3$ ثم $f(3)=8$
+q: إذا كان $f(2x-1)=4x^2$ فأوجد $f(x)$. => $f(x)=(x+1)^2$
+q: إذا كان $f(x)+2f(-x)=3x$ لكل $x$ فأوجد $f(x)$. => $f(x)=-3x$
+q: هل يمكن أن يكون لدالة قيمتان مختلفتان عند المدخل نفسه؟ => لا، هذا يخالف تعريف الدالة.
+
+## المجال والمدى | Domain & Range
+h: إيجاد {{المجال|Domain}} لدالة معطاة بقاعدة
+tbl: الشكل في القاعدة | الشرط
+| كسر $\frac{1}{g(x)}$ | $g(x)\ne0$
+| جذر زوجي $\sqrt{g(x)}$ | $g(x)\ge0$
+| جذر زوجي في المقام $\frac{1}{\sqrt{g(x)}}$ | $g(x)>0$
+| لوغاريتم $\log_a g(x)$ | $g(x)>0$
+| $\tan x$ | $x\ne\frac{\pi}{2}+k\pi$
+| $g(x)^0$ | $g(x)\ne0$
+p: إذا اجتمعت عدة شروط نأخذ **تقاطعها**.
+ex: أوجد مجال $f(x)=\frac{\sqrt{x+2}}{x-1}$.
+- $x+2\ge0\Rightarrow x\ge-2$ ، و $x-1\ne0\Rightarrow x\ne1$
+- المجال: $[-2,1)\cup(1,+\infty)$
+ex: أوجد مجال $f(x)=\frac{1}{\sqrt{4-x^2}}+\ln(x-1)$.
+- $4-x^2>0\Rightarrow-2<x<2$
+- $x-1>0\Rightarrow x>1$
+- التقاطع: $(1,2)$
+ex[مجال دالة مركبة]: إذا كان مجال $f(x)$ هو $[0,2]$ فما مجال $f(2x-1)$؟
+- ما بداخل $f$ يجب أن يقع في $[0,2]$: $0\le2x-1\le2$
+- $\frac12\le x\le\frac32$
+h: طرق إيجاد {{المدى|Range}}
+ul:
+- **إكمال المربع** للدوال التربيعية (مع مراعاة الفترة المعطاة).
+- **فصل الثابت** للدوال $\frac{ax+b}{cx+d}$: المدى كل الأعداد عدا $\frac ac$.
+- **التعويض** للدوال التي فيها جذر، مع الانتباه لمدى المتغير الجديد.
+- **الرتابة**: إذا كانت الدالة متزايدة على $[a,b]$ فمداها $[f(a),f(b)]$.
+ex: أوجد مدى $y=x^2-4x+1$ على $[0,3]$.
+- $y=(x-2)^2-3$؛ الرأس عند $x=2$ داخل الفترة: أصغر قيمة $-3$
+- أكبر قيمة عند الطرف الأبعد عن الرأس: $f(0)=1$ (و $f(3)=-2$)
+- المدى: $[-3,1]$
+ex: أوجد مدى $y=\frac{2x+1}{x-1}$.
+- $y=\frac{2(x-1)+3}{x-1}=2+\frac{3}{x-1}$
+- بما أن $\frac{3}{x-1}\ne0$ فإن $y\ne2$
+- المدى: $(-\infty,2)\cup(2,+\infty)$
+fig[$y=\frac{2x+1}{x-1}=2+\frac{3}{x-1}$ و{{خطا التقارب|asymptotes}} $x=1$ و $y=2$]: {x:[-5,7],y:[-4,8],f:[{f:'(2*x+1)/(x-1)'}],asy:[{x:1},{y:2}]}
+ex[التعويض]: أوجد مدى $y=x+\sqrt{1-x}$.
+- نضع $t=\sqrt{1-x}\ge0$ فيكون $x=1-t^2$
+- $y=1-t^2+t=-\left(t-\frac12\right)^2+\frac54$
+- أكبر قيمة $\frac54$ عند $t=\frac12$ ، والمدى $\left(-\infty,\frac54\right]$
+warn: عند التعويض لا تنسَ قيد المتغير الجديد ($t\ge0$ هنا)، وإلا قد تحصل على مدى خاطئ.
+q: أوجد مجال $f(x)=\sqrt{3-x}+\frac{1}{x+1}$. => $(-\infty,-1)\cup(-1,3]$
+q: أوجد مجال $f(x)=\ln(x^2-4)$. => $(-\infty,-2)\cup(2,+\infty)$
+q: أوجد مدى $y=-x^2+2x+3$. => $(-\infty,4]$
+q: أوجد مدى $y=2^x+1$. => $(1,+\infty)$
+q: أوجد مدى $y=\frac{x+3}{x+1}$. => كل الأعداد عدا $1$
+q: مجال $f(x)$ هو $[-1,3]$. أوجد مجال $f(x^2)$. => $[-\sqrt3,\sqrt3]$
+q: أوجد مدى $y=x^2-2x$ على $(-1,2]$. => $[-1,3)$
+
+## تساوي الدوال والعمليات عليها | Equality & Operations of Functions
+def[{{تساوي دالتين|Equal functions}}]: الدالتان $f$ و $g$ متساويتان إذا كان لهما **المجال نفسه** و**قاعدة التناظر نفسها** (أي $f(x)=g(x)$ لكل $x$ في المجال). اسم المتغير لا يهم.
+ex: حدّد أي الأزواج تمثل دالتين متساويتين:
+- $f(x)=x$ و $g(x)=\sqrt{x^2}=|x|$: **غير متساويتين** (القاعدة مختلفة للسالب).
+- $f(x)=x$ و $g(x)=\frac{x^2}{x}$: **غير متساويتين** (مجال $g$ لا يشمل $0$).
+- $f(x)=x$ و $g(x)=\sqrt[3]{x^3}$: **متساويتان**.
+- $f(x)=\lg x^2$ و $g(x)=2\lg x$: **غير متساويتين** (مجال $f$ هو $x\ne0$ ومجال $g$ هو $x>0$).
+- $f(x)=x^2$ و $g(t)=t^2$: **متساويتان**.
+h: {{العمليات على الدوال|Operations on functions}}
+f: (f\pm g)(x)=f(x)\pm g(x) ;; (fg)(x)=f(x)\,g(x) ;; \left(\frac fg\right)(x)=\frac{f(x)}{g(x)},\quad g(x)\ne0
+p: مجال $f\pm g$ و $fg$ هو **تقاطع** مجالي $f$ و $g$، ومجال $\frac fg$ هو هذا التقاطع مع حذف أصفار $g$.
+ex: $f(x)=\sqrt x$ و $g(x)=x-2$. أوجد $(f+g)(4)$ و $\left(\frac fg\right)(x)$ ومجالها.
+- $(f+g)(4)=\sqrt4+(4-2)=4$
+- $\left(\frac fg\right)(x)=\frac{\sqrt x}{x-2}$
+- المجال: $x\ge0$ و $x\ne2$ أي $[0,2)\cup(2,+\infty)$
+q: هل $f(x)=x+1$ و $g(x)=\frac{x^2-1}{x-1}$ متساويتان؟ => لا؛ $g$ غير معرفة عند $x=1$.
+q: هل $f(x)=|x|$ و $g(x)=(\sqrt x)^2$ متساويتان؟ => لا؛ مجال $g$ هو $[0,+\infty)$.
+q: $f(x)=x^2$ ، $g(x)=2x-1$. أوجد $(f-g)(x)$ و $(fg)(1)$. => $x^2-2x+1$ و $1$
+q: $f(x)=\sqrt{x+1}$ ، $g(x)=x^2-4$. أوجد مجال $\frac fg$. => $[-1,2)\cup(2,+\infty)$
+q: هل $f(x)=\frac{|x|}{x}$ و $g(x)=1$ متساويتان؟ => لا؛ $f(x)=-1$ للسالب ومجالها $x\ne0$.
+
+## تركيب الدوال والدالة العكسية | Composition & Inverse Functions
+def[{{تركيب الدوال|Composition of functions}}]: $(f\circ g)(x)=f(g(x))$: نطبق $g$ أولًا ثم $f$. مجالها: قيم $x$ في مجال $g$ التي تقع $g(x)$ لها في مجال $f$. التركيب **ليس إبداليًا** عمومًا: $f\circ g\ne g\circ f$.
+ex: $f(x)=2x+1$ و $g(x)=x^2$. أوجد $f(g(x))$ و $g(f(x))$.
+- $f(g(x))=2x^2+1$
+- $g(f(x))=(2x+1)^2=4x^2+4x+1$
+def[{{الدالة العكسية|Inverse function}}]: إذا كانت $f$ {{دالة متباينة|one-to-one function}} (كل قيمة $y$ تأتي من $x$ واحد) فلها دالة عكسية $f^{-1}$ بحيث $f^{-1}(f(x))=x$. مجال $f^{-1}$ = مدى $f$، ومدى $f^{-1}$ = مجال $f$.
+ul:
+- خطوات إيجادها: نكتب $y=f(x)$، نحل لإيجاد $x$ بدلالة $y$، ثم نبدّل $x$ و $y$.
+- منحنى $f^{-1}$ هو انعكاس منحنى $f$ حول المستقيم $y=x$.
+- إذا كانت النقطة $(a,b)$ على $f$ فإن $(b,a)$ على $f^{-1}$.
+- {{اختبار الخط الأفقي|Horizontal line test}}: لـ $f$ دالة عكسية إذا لم يقطع أي خط أفقي منحناها أكثر من مرة.
+fig[$y=2^x$ و $y=\log_2x$ متعاكستان ومتناظرتان حول $y=x$]: {x:[-3,5],y:[-3,5],f:[{f:'Math.pow(2,x)',lab:'y=2ˣ',lx:1.9},{f:'Math.log2(x)',from:0.01,lab:'y=log₂x',lx:4},{f:'x',dash:1,c:'#999'}]}
+ex: أوجد الدالة العكسية لـ $f(x)=\frac{2x-1}{x+3}$.
+- $y(x+3)=2x-1\Rightarrow xy+3y=2x-1$
+- $x(y-2)=-1-3y\Rightarrow x=\frac{3y+1}{2-y}$
+- $f^{-1}(x)=\frac{3x+1}{2-x}$ ، $x\ne2$
+ex: أوجد الدالة العكسية لـ $f(x)=x^2+1$ حيث $x\ge0$.
+- $x^2=y-1\Rightarrow x=\sqrt{y-1}$ (الموجب لأن $x\ge0$)
+- $f^{-1}(x)=\sqrt{x-1}$ ومجالها $[1,+\infty)$ = مدى $f$
+ex: إذا كان $f(x)=2^x+1$ فأوجد $f^{-1}(3)$ دون إيجاد $f^{-1}$.
+- $f^{-1}(3)$ هي قيمة $x$ التي تجعل $f(x)=3$: $2^x+1=3$
+- $x=1$
+q: $f(x)=x-3$ ، $g(x)=x^2$. أوجد $f\circ g$ و $g\circ f$. => $x^2-3$ و $(x-3)^2$
+q: أوجد $f^{-1}$ للدالة $f(x)=3x-2$. => $f^{-1}(x)=\frac{x+2}{3}$
+q: أوجد $f^{-1}$ للدالة $f(x)=\sqrt{x-1}$ ومجالها. => $f^{-1}(x)=x^2+1$ ، $x\ge0$
+q: $f(x)=x^3+1$. أوجد $f^{-1}(9)$. => $2$
+q: إذا كان $f(g(x))=4x^2+4x$ و $g(x)=2x+1$ فأوجد $f(x)$. => $f(x)=x^2-1$
+q: منحنى $f$ يمر بالنقطة $(1,4)$. أي نقطة تقع على منحنى $f^{-1}$؟ => $(4,1)$
+
+## الدوال الزوجية والفردية | Even & Odd Functions
+def[{{الدالة الزوجية|Even function}} و{{الدالة الفردية|Odd function}}]: إذا كان مجال $f$ **متناظرًا حول الصفر** فإن: $f$ زوجية إذا $f(-x)=f(x)$ لكل $x$، ومنحناها متناظر حول محور $y$. و $f$ فردية إذا $f(-x)=-f(x)$، ومنحناها متناظر حول {{نقطة الأصل|origin}}.
+fig[$y=x^2$ زوجية (تناظر حول محور $y$) و $y=x^3$ فردية (تناظر حول الأصل)]: {x:[-2.5,2.5],y:[-4,4],f:[{f:'x*x',lab:'y=x²',lx:1.7},{f:'x*x*x',lab:'y=x³',lx:1.45}]}
+ul:
+- إذا كان المجال غير متناظر (مثل $[-1,2]$) فالدالة **ليست زوجية ولا فردية**.
+- إذا كانت $f$ فردية ومعرفة عند $0$ فإن $f(0)=0$.
+- زوجية × زوجية = زوجية ، فردية × فردية = زوجية ، فردية × زوجية = فردية.
+- مجموع دالتين فرديتين فردية، ومجموع زوجيتين زوجية.
+- أمثلة جاهزة: $x^{2n},\ |x|,\ \cos x$ زوجية؛ $x^{2n+1},\ \sin x,\ \tan x$ فردية.
+ex: حدّد نوع كل دالة: $f_1=x^3-x$ ، $f_2=x^4+\cos x$ ، $f_3=x^2+x$ ، $f_4=\ln\frac{1-x}{1+x}$.
+- $f_1(-x)=-x^3+x=-f_1(x)$: فردية
+- $f_2(-x)=f_2(x)$: زوجية
+- $f_3(-x)=x^2-x$ لا تساوي $f_3$ ولا $-f_3$: ليست زوجية ولا فردية
+- مجال $f_4$ هو $(-1,1)$ متناظر، و $f_4(-x)=\ln\frac{1+x}{1-x}=-f_4(x)$: فردية
+ex[إيجاد القاعدة على الجزء الآخر]: $f$ فردية على $\mathbb{R}$ و $f(x)=x^2+2x$ عندما $x>0$. أوجد $f(x)$ عندما $x<0$.
+- إذا $x<0$ فإن $-x>0$: $f(-x)=(-x)^2+2(-x)=x^2-2x$
+- $f(x)=-f(-x)=-x^2+2x$
+ex[حيلة الجزء الفردي]: $f(x)=ax^3+bx+5$ و $f(-2)=3$. أوجد $f(2)$.
+- الدالة $g(x)=ax^3+bx$ فردية و $f(x)=g(x)+5$
+- $g(-2)=3-5=-2\Rightarrow g(2)=2$
+- $f(2)=2+5=7$
+q: حدد نوع $f(x)=x^5+3x$. => فردية
+q: حدد نوع $f(x)=|x|+x^2$. => زوجية
+q: حدد نوع $f(x)=2^x+2^{-x}$. => زوجية
+q: حدد نوع $f(x)=x+1$. => ليست زوجية ولا فردية
+q: $f$ فردية و $f(x)=x^2-3x$ عندما $x\ge0$. أوجد $f(-1)$. => $2$
+q: $f(x)=(x+a)(x-4)$ زوجية. أوجد $a$. => $a=4$
+q: $f(x)=ax^5-bx+1$ و $f(3)=5$. أوجد $f(-3)$. => $-3$
+
+## الرتابة (التزايد والتناقص) | Monotonicity
+def[{{الدالة المتزايدة|Increasing function}} و{{المتناقصة|Decreasing function}}]: $f$ متزايدة على الفترة $I$ إذا كان لكل $x_1<x_2$ في $I$: $f(x_1)<f(x_2)$. ومتناقصة إذا $f(x_1)>f(x_2)$. الفترة $I$ تسمى {{فترة الرتابة|interval of monotonicity}}.
+h: إثبات الرتابة بالتعريف
+ex: أثبت أن $f(x)=\frac1x$ متناقصة على $(0,+\infty)$.
+- نأخذ $0<x_1<x_2$: $f(x_1)-f(x_2)=\frac{1}{x_1}-\frac{1}{x_2}=\frac{x_2-x_1}{x_1x_2}$
+- البسط موجب والمقام موجب، إذن $f(x_1)>f(x_2)$: متناقصة.
+tbl: الدالة | الرتابة
+| $y=kx+b$ | متزايدة إذا $k>0$ ، متناقصة إذا $k<0$
+| $y=\frac kx$ ($k>0$) | متناقصة على كل من $(-\infty,0)$ و $(0,+\infty)$ (وليس على اتحادهما)
+| $y=ax^2+bx+c$ ($a>0$) | متناقصة على $\left(-\infty,-\frac{b}{2a}\right]$ ، متزايدة على $\left[-\frac{b}{2a},+\infty\right)$
+| $y=a^x$ ، $y=\log_ax$ | متزايدتان إذا $a>1$ ، متناقصتان إذا $0<a<1$
+warn: $y=\frac1x$ متناقصة على كل فرع وحده، لكن **ليست** متناقصة على $(-\infty,0)\cup(0,+\infty)$: مثلًا $-1<1$ و $f(-1)=-1<f(1)=1$.
+fig[$y=x^2-4x+3$: متناقصة على $(-\infty,2]$ ومتزايدة على $[2,+\infty)$]: {x:[-1,5],y:[-2,6],f:[{f:'x*x-4*x+3'}],pt:[[2,-1,'(2,−1)']],asy:[{x:2}]}
+ex[وسيط ومحور التناظر]: $f(x)=x^2+2(a-1)x+2$ متناقصة على $(-\infty,4]$. أوجد مدى $a$.
+- محور التناظر $x=1-a$، والدالة متناقصة على $(-\infty,1-a]$
+- يجب أن تكون $(-\infty,4]$ داخلها: $1-a\ge4\Rightarrow a\le-3$
+h: {{رتابة الدالة المركبة|Monotonicity of composite functions}}
+note: القاعدة: إذا كانت الدالتان الداخلية والخارجية **من نفس النوع** (كلتاهما متزايدة أو كلتاهما متناقصة) فالمركبة متزايدة، وإذا **اختلفتا** فالمركبة متناقصة. ولا تنسَ المجال أولًا.
+ex: أوجد فترات رتابة $y=\log_{\frac12}(x^2-2x-3)$.
+- المجال: $x^2-2x-3>0\Rightarrow x<-1$ أو $x>3$
+- الداخلية $u=x^2-2x-3$ متناقصة على $(-\infty,-1)$ ومتزايدة على $(3,+\infty)$
+- الخارجية $\log_{\frac12}u$ متناقصة
+- إذن $y$ متزايدة على $(-\infty,-1)$ ومتناقصة على $(3,+\infty)$
+h: استخدام الرتابة
+ex: $f$ متزايدة على $\mathbb{R}$ و $f(2a-1)<f(a+2)$. أوجد مدى $a$.
+- التزايد يحفظ الترتيب: $2a-1<a+2$
+- $a<3$
+ex[القيم العظمى والصغرى على فترة]: أوجد أكبر وأصغر قيمة لـ $f(x)=\frac{2}{x-1}$ على $[2,6]$.
+- $f$ متناقصة على $(1,+\infty)$ إذن على $[2,6]$
+- الأكبر $f(2)=2$ والأصغر $f(6)=\frac25$
+q: أوجد فترة تزايد $y=-x^2+6x$. => $(-\infty,3]$
+q: أوجد أكبر وأصغر قيمة لـ $f(x)=\frac3x$ على $[1,3]$. => الأكبر $3$ والأصغر $1$
+q: $f(x)=x^2-2ax+1$ متزايدة على $[2,+\infty)$. أوجد مدى $a$. => $a\le2$
+q: $f$ متناقصة على $\mathbb{R}$ و $f(1-a)<f(2a-1)$. أوجد مدى $a$. => $a>\frac23$
+q: أوجد فترة تناقص $y=2^{x^2-2x}$. => $(-\infty,1]$
+q: أثبت أن $f(x)=x+\frac1x$ متزايدة على $(1,+\infty)$. => $f(x_1)-f(x_2)=(x_1-x_2)\left(1-\frac{1}{x_1x_2}\right)<0$ عندما $1<x_1<x_2$
+
+## التمثيل البياني والتحويلات | Graphs & Transformations
+h: {{التحويلات الهندسية|Transformations}} لمنحنى $y=f(x)$
+tbl: الدالة الجديدة | التحويل
+| $y=f(x-h)$ | {{إزاحة|translation}} أفقية $h$ وحدة لليمين ($h>0$)
+| $y=f(x+h)$ | إزاحة $h$ وحدة لليسار
+| $y=f(x)+k$ | إزاحة رأسية $k$ وحدة لأعلى
+| $y=-f(x)$ | {{انعكاس|reflection}} حول محور $x$
+| $y=f(-x)$ | انعكاس حول محور $y$
+| $y=af(x)$ ($a>1$) | {{تمدد|stretch}} رأسي بمعامل $a$
+| $y=f(bx)$ ($b>1$) | انكماش أفقي بمعامل $\frac1b$
+| $y=|f(x)|$ | الجزء تحت محور $x$ ينعكس لأعلى
+| $y=f(|x|)$ | الجزء الأيمن يبقى ويُنسخ انعكاسه لليسار
+note: قاعدة الحفظ: داخل القوس "**عكس الإشارة**" (ناقص = يمين، زائد = يسار)، وخارج القوس "**مع الإشارة**" (زائد = أعلى).
+ex: صف كيف نحصل على $y=(x+2)^2-3$ من $y=x^2$.
+- إزاحة لليسار وحدتين ثم لأسفل $3$ وحدات.
+- الرأس ينتقل من $(0,0)$ إلى $(-2,-3)$.
+fig[$y=x^2$ (أزرق) و $y=(x+2)^2-3$ (أحمر)]: {x:[-5,3],y:[-4,5],f:[{f:'x*x',lab:'y=x²',lx:1.6},{f:'(x+2)*(x+2)-3',lab:'y=(x+2)²−3',lx:-0.3}],pt:[[-2,-3,'(−2,−3)']]}
+ex: صف $y=\frac{1}{x-1}+2$ بالنسبة لـ $y=\frac1x$.
+- إزاحة وحدة لليمين ووحدتين لأعلى.
+- خطا التقارب يصبحان $x=1$ و $y=2$، ومركز التناظر $(1,2)$.
+ex[القيمة المطلقة وعدد الحلول]: كم حلًا للمعادلة $|x^2-2x-3|=k$ حسب قيم $k$؟
+- نرسم $y=x^2-2x-3$ ثم نعكس الجزء السالب لأعلى؛ رأسه $(1,-4)$ يصبح $(1,4)$.
+- $k<0$: لا حلول. $k=0$: حلان. $0<k<4$: أربعة حلول. $k=4$: ثلاثة حلول. $k>4$: حلان.
+fig[$y=|x^2-2x-3|$ والمستقيم $y=4$]: {x:[-3,5],y:[-1,7],f:[{f:'Math.abs(x*x-2*x-3)'},{f:'4',dash:1,c:'#c43d3d',lab:'y=4',lx:4}]}
+q: كيف نحصل على $y=\sqrt{x-3}+1$ من $y=\sqrt x$؟ => إزاحة $3$ لليمين و$1$ لأعلى
+q: اكتب الدالة الناتجة من إزاحة $y=f(x)$ وحدتين لليسار ووحدة لأسفل. => $y=f(x+2)-1$
+q: ما رأس $y=2(x-1)^2+5$؟ => $(1,5)$
+q: اعكس $y=2^x$ حول محور $y$. => $y=2^{-x}=\left(\frac12\right)^x$
+q: كم حلًا للمعادلة $|x^2-4|=3$؟ => أربعة: $x=\pm1,\ \pm\sqrt7$
+q: منحنى $y=\log_2(x+1)-2$ يمر دائمًا بنقطة ثابتة. ما هي؟ => $(0,-2)$
+
+## دوال كثيرات الحدود ودوال القوى | Polynomial & Power Functions
+def[{{دالة القوة|Power function}}]: الدالة $y=x^{\alpha}$ حيث $\alpha$ ثابت. أهم حالاتها في الاختبار: $\alpha=1,2,3,\frac12,-1$. كل دوال القوى تمر بالنقطة $(1,1)$.
+fig[دوال القوى في الربع الأول: $x$ ، $x^2$ ، $x^3$ ، $\sqrt x$ ، $\frac1x$]: {x:[0,3],y:[0,3],step:0.5,tick:1,f:[{f:'x',lab:'x',lx:2.6},{f:'x*x',lab:'x²',lx:1.6},{f:'x*x*x',lab:'x³',lx:1.3},{f:'Math.sqrt(x)',lab:'√x',lx:2.6},{f:'1/x',from:0.3,lab:'1/x',lx:2.6}],pt:[[1,1,'(1,1)']]}
+tbl: الدالة | المجال | المدى | الزوجية | الرتابة على $(0,+\infty)$
+| $y=x^2$ | $\mathbb{R}$ | $[0,+\infty)$ | زوجية | متزايدة
+| $y=x^3$ | $\mathbb{R}$ | $\mathbb{R}$ | فردية | متزايدة
+| $y=x^{\frac12}$ | $[0,+\infty)$ | $[0,+\infty)$ | لا هذه ولا تلك | متزايدة
+| $y=x^{-1}$ | $x\ne0$ | $y\ne0$ | فردية | متناقصة
+note: عندما $\alpha>0$ تكون $x^\alpha$ متزايدة على $(0,+\infty)$، وعندما $\alpha<0$ تكون متناقصة.
+ex: دالة قوة تمر بالنقطة $\left(2,\frac{\sqrt2}{2}\right)$. أوجدها.
+- $2^\alpha=\frac{\sqrt2}{2}=2^{-\frac12}$
+- $\alpha=-\frac12$ أي $y=x^{-\frac12}=\frac{1}{\sqrt x}$
+h: {{الدالة التربيعية|Quadratic function}} $y=ax^2+bx+c$
+f[الرأس ومحور التناظر]: x=-\frac{b}{2a},\quad\quad \text{vertex}\left(-\frac{b}{2a},\ \frac{4ac-b^2}{4a}\right) ;; y=a(x-h)^2+k\quad\text{(vertex form)} ;; y=a(x-x_1)(x-x_2)\quad\text{(factored form)}
+ex: أوجد الدالة التربيعية التي رأسها $(1,-4)$ وتمر بالنقطة $(3,0)$.
+- $y=a(x-1)^2-4$؛ نعوض $(3,0)$: $0=4a-4\Rightarrow a=1$
+- $y=x^2-2x-3$
+ex[أصغر قيمة على فترة — مناقشة حالات]: أوجد أصغر قيمة لـ $f(x)=x^2-2ax+3$ على $[0,2]$.
+- المحور $x=a$. إذا $a<0$: الدالة متزايدة على الفترة، الأصغر $f(0)=3$
+- إذا $0\le a\le2$: الأصغر عند الرأس $f(a)=3-a^2$
+- إذا $a>2$: متناقصة على الفترة، الأصغر $f(2)=7-4a$
+h: {{كثيرات الحدود|Polynomials}}: الأصفار والعوامل
+f[{{نظرية الباقي|Remainder theorem}} و{{نظرية العامل|Factor theorem}}]: P(x)\div(x-a)\Rightarrow\text{remainder}=P(a) ;; P(a)=0\Leftrightarrow(x-a)\ \text{is a factor of}\ P(x)
+ex: أوجد باقي قسمة $P(x)=x^3-2x^2+3x-4$ على $x-2$.
+- الباقي $=P(2)=8-8+6-4=2$
+ex: حلّل $P(x)=x^3-6x^2+11x-6$ وأوجد أصفاره.
+- نجرب قواسم الحد الثابت: $P(1)=1-6+11-6=0$ إذن $(x-1)$ عامل
+- بالقسمة: $P(x)=(x-1)(x^2-5x+6)=(x-1)(x-2)(x-3)$
+- الأصفار: $1,2,3$
+note: {{سلوك الطرفين|End behavior}}: يحدده الحد ذو أعلى درجة. والصفر المكرر مرتين يجعل المنحنى **يمس** محور $x$ دون أن يقطعه.
+q: دالة قوة تمر بالنقطة $(3,27)$. أوجدها. => $y=x^3$
+q: ما مجال $y=x^{-2}$ ونوعها من حيث الزوجية؟ => $x\ne0$ ، زوجية
+q: أوجد رأس $y=-2x^2+8x-5$. => $(2,3)$
+q: أوجد أكبر قيمة لـ $y=-x^2+4x$ على $[0,1]$. => $3$
+q: أوجد باقي قسمة $x^4-3x+2$ على $x+1$. => $6$
+q: أوجد $k$ إذا كان $(x-2)$ عاملًا لـ $x^3+kx-4$. => $k=-2$
+q: أوجد أصفار $x^3-x$. => $0,\ 1,\ -1$
+
+## الدوال الأسية | Exponential Functions
+def[{{الدالة الأسية|Exponential function}}]: $y=a^x$ حيث $a>0$ و $a\ne1$. العدد $a$ هو {{الأساس|base}}. وأشهر أساس في الرياضيات هو $e\approx2.718$، والدالة $y=e^x$ تسمى {{الدالة الأسية الطبيعية|natural exponential function}}.
+tbl: الخاصية | $a>1$ | $0<a<1$
+| المجال | $\mathbb{R}$ | $\mathbb{R}$
+| المدى | $(0,+\infty)$ | $(0,+\infty)$
+| نقطة ثابتة | $(0,1)$ | $(0,1)$
+| الرتابة | متزايدة | متناقصة
+| خط التقارب | $y=0$ | $y=0$
+fig[$y=2^x$ متزايدة و $y=\left(\frac12\right)^x$ متناقصة، وكلاهما يمر بـ $(0,1)$]: {x:[-3,3],y:[-1,7],f:[{f:'Math.pow(2,x)',lab:'y=2ˣ',lx:2.3},{f:'Math.pow(0.5,x)',lab:'y=(1/2)ˣ',lx:-2.9}],pt:[[0,1,'(0,1)']]}
+h: المقارنة بين الأعداد الأسية
+ul:
+- **نفس الأساس**: نستخدم الرتابة: $1.7^{2.5}<1.7^3$ لأن $1.7>1$.
+- $0.8^{-0.1}<0.8^{-0.2}$ لأن $0.8<1$ والدالة متناقصة ($-0.1>-0.2$).
+- **أساس وأس مختلفان**: نقارن بعدد وسيط مثل $1$: $1.7^{0.3}>1>0.9^{3.1}$.
+ex: حل $4^x-3\cdot2^x+2=0$.
+- نضع $t=2^x>0$: $t^2-3t+2=0\Rightarrow t=1$ أو $t=2$
+- $2^x=1\Rightarrow x=0$ ؛ $2^x=2\Rightarrow x=1$
+ex: حل $\left(\frac12\right)^{x^2-2}>\left(\frac12\right)^x$.
+- الأساس أقل من $1$ فالدالة متناقصة: **نعكس** عند المقارنة
+- $x^2-2<x\Rightarrow x^2-x-2<0\Rightarrow(x-2)(x+1)<0$
+- $-1<x<2$
+ex[النقطة الثابتة]: منحنى $y=a^{x-1}+2$ يمر دائمًا بنقطة ثابتة. ما هي؟
+- نجعل الأس صفرًا: $x=1$ فيكون $y=a^0+2=3$
+- النقطة $(1,3)$
+note: نماذج {{النمو والاضمحلال|growth and decay}}: $A=A_0(1+r)^t$ للنمو بنسبة $r$ كل فترة، و $A=A_0(1-r)^t$ للتناقص.
+q: حل $3^{2x-1}=27$. => $x=2$
+q: حل $9^x-4\cdot3^x+3=0$. => $x=0$ أو $x=1$
+q: حل $2^{x+1}>\frac14$. => $x>-3$
+q: رتّب: $a=3^{0.2}$ ، $b=\left(\frac13\right)^{-0.3}$ ، $c=0.9^2$. => $c<a<b$
+q: أوجد مدى $y=\left(\frac12\right)^{x^2-2x}$. => $(0,2]$
+q: أوجد النقطة الثابتة لـ $y=3a^{x+2}-1$. => $(-2,2)$
+
+## الدوال اللوغاريتمية | Logarithmic Functions
+def[{{اللوغاريتم|Logarithm}}]: إذا كان $a^b=N$ ($a>0,\ a\ne1,\ N>0$) فإن $b=\log_aN$. أي أن اللوغاريتم هو **الأس**. ونكتب $\lg N=\log_{10}N$ ({{اللوغاريتم العشري|common logarithm}}) و $\ln N=\log_eN$ ({{اللوغاريتم الطبيعي|natural logarithm}}).
+f[{{قوانين اللوغاريتمات|Laws of logarithms}}]: \log_a(MN)=\log_aM+\log_aN ;; \log_a\frac MN=\log_aM-\log_aN ;; \log_aM^n=n\log_aM ;; \log_ab=\frac{\log_cb}{\log_ca}\quad\text{(change of base)}
+f[نتائج مفيدة]: \log_a1=0,\quad\log_aa=1,\quad a^{\log_aN}=N ;; \log_{a^m}b^n=\frac nm\log_ab,\quad\quad\log_ab\cdot\log_ba=1
+ex: احسب: $\lg25+\lg4$ ، $\log_23\cdot\log_38$ ، $2^{\log_25}$ ، $\log_832$.
+- $\lg(25\times4)=\lg100=2$
+- $\log_23\cdot\log_38=\log_28=3$ (تغيير الأساس)
+- $2^{\log_25}=5$
+- $\log_{2^3}2^5=\frac53$
+h: {{الدالة اللوغاريتمية|Logarithmic function}} $y=\log_ax$
+p: هي الدالة العكسية للدالة الأسية $y=a^x$. مجالها $(0,+\infty)$ ومداها $\mathbb{R}$، تمر بالنقطة $(1,0)$، متزايدة إذا $a>1$ ومتناقصة إذا $0<a<1$، وخط تقاربها محور $y$.
+fig[$y=\log_2x$ و $y=\log_{\frac12}x$ — كلاهما يمر بـ $(1,0)$]: {x:[-0.5,6],y:[-3,3],f:[{f:'Math.log2(x)',from:0.05,lab:'log₂x',lx:5},{f:'-Math.log2(x)',from:0.05,lab:'log½x',lx:5}],pt:[[1,0,'(1,0)']]}
+ex: حل $\log_2(x+1)+\log_2(x-1)=3$.
+- الشرط: $x+1>0$ و $x-1>0$ أي $x>1$
+- $\log_2(x^2-1)=3\Rightarrow x^2-1=8\Rightarrow x=\pm3$
+- مع الشرط: $x=3$
+ex: حل $\log_{\frac12}(2x-1)>-1$.
+- $-1=\log_{\frac12}2$ ؛ الأساس أقل من $1$ فنعكس: $2x-1<2$
+- ومع شرط المجال $2x-1>0$: $0<2x-1<2$
+- $\frac12<x<\frac32$
+ex[المقارنة]: رتّب $a=\log_23$ ، $b=\log_32$ ، $c=\log_{\frac12}3$.
+- $a>\log_22=1$ ، $0<b<1$ ، $c<0$
+- $c<b<a$
+warn: لا تنسَ شرط المجال (ما بداخل اللوغاريتم $>0$) قبل الحل؛ أغلب الحلول الدخيلة تأتي من نسيانه. وتذكّر: $\log_a(M+N)\ne\log_aM+\log_aN$.
+q: احسب $\log_381$. => $4$
+q: احسب $\lg2+\lg50$. => $2$
+q: احسب $\log_212-\log_23$. => $2$
+q: إذا كان $\lg2=a$ و $\lg3=b$ فعبّر عن $\lg12$. => $2a+b$
+q: حل $\ln(x-2)=\ln(4-x)$. => $x=3$
+q: حل $\log_2x<3$. => $0<x<8$
+q: رتّب $a=2^{0.3}$ ، $b=0.3^2$ ، $c=\log_20.3$. => $c<b<a$
+q: حل $(\log_2x)^2-\log_2x-2=0$. => $x=4$ أو $x=\frac12$
+
+## الدوال المثلثية (1): الزوايا والراديان ودائرة الوحدة | Trigonometric Functions I: Angles, Radians & the Unit Circle
+def[{{الزاوية في الوضع القياسي|Angle in standard position}}]: رأسها نقطة الأصل وضلعها الابتدائي على الجزء الموجب من محور $x$. تكون **موجبة** إذا دارت عكس عقارب الساعة و**سالبة** إذا دارت مع عقارب الساعة. الزوايا التي تشترك في الضلع النهائي تسمى {{زوايا مشتركة الضلع النهائي|coterminal angles}}: $\alpha+2k\pi$ ($k\in\mathbb{Z}$).
+def[{{الراديان|Radian}}]: الزاوية المركزية التي تقابل قوسًا طوله يساوي نصف القطر. العلاقة الأساسية: $\pi\ \text{rad}=180^\circ$.
+f[التحويل وقوانين القطاع]: 1^\circ=\frac{\pi}{180}\ \text{rad},\quad\quad 1\ \text{rad}=\frac{180^\circ}{\pi}\approx57.3^\circ ;; l=r\alpha\quad\text{(arc length)} ;; S=\frac12lr=\frac12r^2\alpha\quad\text{(sector area)}
+ex: حوّل $150^\circ$ إلى راديان، و $\frac{7\pi}{4}$ إلى درجات. ثم أوجد طول قوس وزاوية قطاع نصف قطره $6$ وزاويته $\frac{2\pi}{3}$.
+- $150\times\frac{\pi}{180}=\frac{5\pi}{6}$ ، و $\frac{7\pi}{4}\times\frac{180^\circ}{\pi}=315^\circ$
+- $l=6\cdot\frac{2\pi}{3}=4\pi$
+- $S=\frac12\cdot36\cdot\frac{2\pi}{3}=12\pi$
+def[التعريف على {{دائرة الوحدة|Unit circle}}]: إذا قطع الضلع النهائي للزاوية $\alpha$ دائرة الوحدة في النقطة $P(x,y)$ فإن: $\sin\alpha=y$ ، $\cos\alpha=x$ ، $\tan\alpha=\frac yx$ ($x\ne0$). وإذا مر الضلع النهائي بنقطة $(x,y)$ بُعدها عن الأصل $r=\sqrt{x^2+y^2}$ فإن $\sin\alpha=\frac yr$ ، $\cos\alpha=\frac xr$.
+fig[دائرة الوحدة: $P(\cos\alpha,\sin\alpha)$]: {x:[-1.5,1.5],y:[-1.3,1.3],step:0.5,tick:1,par:[{x:'Math.cos(t)',y:'Math.sin(t)'}],seg:[[0,0,0.6,0.8,'#c43d3d'],[0.6,0,0.6,0.8,'#1f8a5b']],pt:[[0.6,0.8,'P(cos α, sin α)']]}
+tbl: الربع | $\sin$ | $\cos$ | $\tan$
+| الأول $(0,\frac\pi2)$ | $+$ | $+$ | $+$
+| الثاني $(\frac\pi2,\pi)$ | $+$ | $-$ | $-$
+| الثالث $(\pi,\frac{3\pi}{2})$ | $-$ | $-$ | $+$
+| الرابع $(\frac{3\pi}{2},2\pi)$ | $-$ | $+$ | $-$
+note: قاعدة الحفظ: الربع الأول **كلها** موجبة، الثاني **الجيب**، الثالث **الظل**، الرابع **جيب التمام**.
+tbl: $\alpha$ | $0$ | $\frac\pi6$ | $\frac\pi4$ | $\frac\pi3$ | $\frac\pi2$ | $\pi$ | $\frac{3\pi}{2}$
+| $\sin\alpha$ | $0$ | $\frac12$ | $\frac{\sqrt2}{2}$ | $\frac{\sqrt3}{2}$ | $1$ | $0$ | $-1$
+| $\cos\alpha$ | $1$ | $\frac{\sqrt3}{2}$ | $\frac{\sqrt2}{2}$ | $\frac12$ | $0$ | $-1$ | $0$
+| $\tan\alpha$ | $0$ | $\frac{\sqrt3}{3}$ | $1$ | $\sqrt3$ | غير معرّف | $0$ | غير معرّف
+ex: الضلع النهائي للزاوية $\alpha$ يمر بالنقطة $(-3,4)$. أوجد النسب المثلثية.
+- $r=\sqrt{9+16}=5$
+- $\sin\alpha=\frac45$ ، $\cos\alpha=-\frac35$ ، $\tan\alpha=-\frac43$
+ex: أوجد زاوية في $[0^\circ,360^\circ)$ تشترك في الضلع النهائي مع $-1050^\circ$.
+- $-1050^\circ+3\times360^\circ=30^\circ$
+q: حوّل $225^\circ$ إلى راديان. => $\frac{5\pi}{4}$
+q: حوّل $\frac{5\pi}{12}$ إلى درجات. => $75^\circ$
+q: أوجد طول القوس إذا كان $r=4$ والزاوية $1.5$ راديان. => $6$
+q: قطاع نصف قطره $2$ ومساحته $4$. أوجد زاويته. => $2$ راديان
+q: الضلع النهائي يمر بـ $(5,-12)$. أوجد $\sin\alpha,\cos\alpha,\tan\alpha$. => $-\frac{12}{13}$ ، $\frac{5}{13}$ ، $-\frac{12}{5}$
+q: إذا $\sin\alpha<0$ و $\tan\alpha>0$ ففي أي ربع تقع $\alpha$؟ => الثالث
+q: احسب $\sin\frac\pi3+\cos\frac\pi6+\tan\frac\pi4$. => $\sqrt3+1$
+
+## الدوال المثلثية (2): المتطابقات الأساسية وصيغ الاختزال | Trigonometric Functions II: Basic Identities & Reduction Formulas
+f[{{المتطابقات الأساسية|Fundamental identities}}]: \sin^2\alpha+\cos^2\alpha=1 ;; \tan\alpha=\frac{\sin\alpha}{\cos\alpha}
+ex: إذا كان $\sin\alpha=\frac35$ و $\alpha$ في الربع الثاني، فأوجد $\cos\alpha$ و $\tan\alpha$.
+- $\cos^2\alpha=1-\frac{9}{25}=\frac{16}{25}$ ، وفي الربع الثاني $\cos\alpha<0$: $\cos\alpha=-\frac45$
+- $\tan\alpha=\frac{3/5}{-4/5}=-\frac34$
+ex[القسمة على $\cos\alpha$]: إذا كان $\tan\alpha=2$ فاحسب $\frac{\sin\alpha+\cos\alpha}{\sin\alpha-\cos\alpha}$ و $\sin\alpha\cos\alpha$.
+- نقسم البسط والمقام على $\cos\alpha$: $\frac{\tan\alpha+1}{\tan\alpha-1}=\frac31=3$
+- $\sin\alpha\cos\alpha=\frac{\sin\alpha\cos\alpha}{\sin^2\alpha+\cos^2\alpha}=\frac{\tan\alpha}{\tan^2\alpha+1}=\frac25$
+ex[مجموع الجيب وجيب التمام]: إذا كان $\sin\alpha+\cos\alpha=\frac15$ و $0<\alpha<\pi$ فأوجد $\tan\alpha$.
+- نربّع: $1+2\sin\alpha\cos\alpha=\frac1{25}\Rightarrow\sin\alpha\cos\alpha=-\frac{12}{25}<0$ ⇒ $\alpha$ في الربع الثاني
+- $(\sin\alpha-\cos\alpha)^2=1+\frac{24}{25}=\frac{49}{25}$ و $\sin\alpha-\cos\alpha>0$: $=\frac75$
+- $\sin\alpha=\frac45$ ، $\cos\alpha=-\frac35$ ، $\tan\alpha=-\frac43$
+h: {{صيغ الاختزال|Reduction formulas}}
+f: \sin(-\alpha)=-\sin\alpha,\quad\cos(-\alpha)=\cos\alpha,\quad\tan(-\alpha)=-\tan\alpha ;; \sin(\pi\pm\alpha)=\mp\sin\alpha,\quad\cos(\pi\pm\alpha)=-\cos\alpha,\quad\tan(\pi+\alpha)=\tan\alpha ;; \sin\left(\frac\pi2\pm\alpha\right)=\cos\alpha,\quad\cos\left(\frac\pi2\pm\alpha\right)=\mp\sin\alpha ;; \sin(\alpha+2k\pi)=\sin\alpha,\quad\cos(\alpha+2k\pi)=\cos\alpha
+note: قاعدة شاملة: في $\frac{k\pi}{2}\pm\alpha$ — إذا كان $k$ **فرديًا** تتحول الدالة ($\sin\leftrightarrow\cos$)، وإذا كان **زوجيًا** تبقى كما هي. والإشارة هي إشارة الدالة الأصلية في الربع الذي تقع فيه الزاوية باعتبار $\alpha$ حادة.
+ex: احسب $\sin\frac{5\pi}{6}$ ، $\cos\frac{4\pi}{3}$ ، $\sin750^\circ$ ، $\cos\left(-\frac{17\pi}{3}\right)$.
+- $\sin\left(\pi-\frac\pi6\right)=\sin\frac\pi6=\frac12$
+- $\cos\left(\pi+\frac\pi3\right)=-\cos\frac\pi3=-\frac12$
+- $\sin(750^\circ-720^\circ)=\sin30^\circ=\frac12$
+- $\cos\frac{17\pi}{3}=\cos\left(\frac{17\pi}{3}-6\pi\right)=\cos\left(-\frac\pi3\right)=\frac12$
+ex: بسّط $\dfrac{\sin(\pi+\alpha)\cos\left(\frac\pi2+\alpha\right)}{\cos(\pi-\alpha)\tan(-\alpha)}$.
+- البسط: $(-\sin\alpha)(-\sin\alpha)=\sin^2\alpha$
+- المقام: $(-\cos\alpha)(-\tan\alpha)=\sin\alpha$
+- الناتج: $\sin\alpha$
+q: $\cos\alpha=-\frac5{13}$ و $\alpha$ في الربع الثالث. أوجد $\sin\alpha$ و $\tan\alpha$. => $-\frac{12}{13}$ و $\frac{12}{5}$
+q: إذا $\tan\alpha=3$ فاحسب $\frac{2\sin\alpha-\cos\alpha}{\sin\alpha+\cos\alpha}$. => $\frac54$
+q: احسب $\sin210^\circ$. => $-\frac12$
+q: احسب $\cos(-780^\circ)$. => $\frac12$
+q: احسب $\tan\frac{11\pi}{6}$. => $-\frac{\sqrt3}{3}$
+q: بسّط $\frac{\sin(\pi-\alpha)\cos(\pi+\alpha)}{\tan(\pi+\alpha)}$. => $-\cos^2\alpha$
+q: إذا $\sin\alpha\cos\alpha=\frac18$ و $\frac\pi4<\alpha<\frac\pi2$ فأوجد $\cos\alpha-\sin\alpha$. => $-\frac{\sqrt3}{2}$
+
+## الدوال المثلثية (3): صيغ المجموع وضعف الزاوية | Trigonometric Functions III: Sum & Double-Angle Formulas
+f[{{صيغ المجموع والفرق|Sum and difference formulas}}]: \sin(\alpha\pm\beta)=\sin\alpha\cos\beta\pm\cos\alpha\sin\beta ;; \cos(\alpha\pm\beta)=\cos\alpha\cos\beta\mp\sin\alpha\sin\beta ;; \tan(\alpha\pm\beta)=\frac{\tan\alpha\pm\tan\beta}{1\mp\tan\alpha\tan\beta}
+f[{{صيغ ضعف الزاوية|Double-angle formulas}}]: \sin2\alpha=2\sin\alpha\cos\alpha ;; \cos2\alpha=\cos^2\alpha-\sin^2\alpha=2\cos^2\alpha-1=1-2\sin^2\alpha ;; \tan2\alpha=\frac{2\tan\alpha}{1-\tan^2\alpha}
+f[{{خفض القوة|Power reduction}}]: \cos^2\alpha=\frac{1+\cos2\alpha}{2},\quad\quad\sin^2\alpha=\frac{1-\cos2\alpha}{2}
+ex: احسب $\sin15^\circ$ و $\tan15^\circ$.
+- $\sin(45^\circ-30^\circ)=\frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2}-\frac{\sqrt2}{2}\cdot\frac12=\frac{\sqrt6-\sqrt2}{4}$
+- $\tan(45^\circ-30^\circ)=\frac{1-\frac{\sqrt3}{3}}{1+\frac{\sqrt3}{3}}=\frac{3-\sqrt3}{3+\sqrt3}=2-\sqrt3$
+ex[التعرف على الصيغة]: احسب $\sin20^\circ\cos40^\circ+\cos20^\circ\sin40^\circ$.
+- هذا مفكوك $\sin(20^\circ+40^\circ)=\sin60^\circ=\frac{\sqrt3}{2}$
+ex: إذا كان $\sin\alpha=\frac35$ و $\alpha$ في الربع الثاني، فأوجد $\sin2\alpha$ و $\cos2\alpha$.
+- $\cos\alpha=-\frac45$
+- $\sin2\alpha=2\cdot\frac35\cdot\left(-\frac45\right)=-\frac{24}{25}$
+- $\cos2\alpha=1-2\cdot\frac{9}{25}=\frac{7}{25}$
+h: {{الزاوية المساعدة|Auxiliary angle}}
+f: a\sin x+b\cos x=\sqrt{a^2+b^2}\,\sin(x+\varphi),\quad\quad\tan\varphi=\frac ba
+ex: اكتب $\sqrt3\sin x+\cos x$ على صورة $R\sin(x+\varphi)$ وأوجد أكبر قيمة.
+- $R=\sqrt{3+1}=2$: $2\left(\frac{\sqrt3}{2}\sin x+\frac12\cos x\right)=2\left(\sin x\cos\frac\pi6+\cos x\sin\frac\pi6\right)$
+- $=2\sin\left(x+\frac\pi6\right)$ وأكبر قيمة $2$
+ex: إذا كان $\tan\left(\frac\pi4+\alpha\right)=3$ فأوجد $\tan\alpha$.
+- $\frac{1+\tan\alpha}{1-\tan\alpha}=3\Rightarrow1+t=3-3t$
+- $\tan\alpha=\frac12$
+q: احسب $\cos15^\circ$. => $\frac{\sqrt6+\sqrt2}{4}$
+q: احسب $\cos50^\circ\cos10^\circ-\sin50^\circ\sin10^\circ$. => $\frac12$
+q: $\cos\alpha=\frac45$ و $\alpha$ في الربع الرابع. أوجد $\sin2\alpha$. => $-\frac{24}{25}$
+q: احسب $\cos^215^\circ-\sin^215^\circ$. => $\frac{\sqrt3}{2}$
+q: أوجد أكبر قيمة لـ $\sin x-\sqrt3\cos x$. => $2$
+q: $\tan\alpha=2$ ، $\tan\beta=3$. أوجد $\tan(\alpha+\beta)$. => $-1$
+q: احسب $2\sin15^\circ\cos15^\circ$. => $\frac12$
+
+## الدوال المثلثية (4): التمثيل البياني والدالة y = A sin(ωx + φ) | Trigonometric Functions IV: Graphs & y = A sin(ωx + φ)
+fig[$y=\sin x$ (أزرق) و $y=\cos x$ (أحمر)]: {x:[-6.6,6.6],y:[-1.6,1.6],xpi:1,ystep:1,f:[{f:'Math.sin(x)',lab:'sin x',lx:1.2},{f:'Math.cos(x)',lab:'cos x',lx:-0.6}]}
+tbl: الخاصية | $y=\sin x$ | $y=\cos x$ | $y=\tan x$
+| المجال | $\mathbb{R}$ | $\mathbb{R}$ | $x\ne\frac\pi2+k\pi$
+| المدى | $[-1,1]$ | $[-1,1]$ | $\mathbb{R}$
+| {{الدورة|Period}} | $2\pi$ | $2\pi$ | $\pi$
+| الزوجية | فردية | زوجية | فردية
+| التزايد | $\left[-\frac\pi2+2k\pi,\frac\pi2+2k\pi\right]$ | $[-\pi+2k\pi,2k\pi]$ | $\left(-\frac\pi2+k\pi,\frac\pi2+k\pi\right)$
+| {{محور التناظر|Axis of symmetry}} | $x=\frac\pi2+k\pi$ | $x=k\pi$ | لا يوجد
+| {{مركز التناظر|Center of symmetry}} | $(k\pi,0)$ | $\left(\frac\pi2+k\pi,0\right)$ | $\left(\frac{k\pi}{2},0\right)$
+h: الدالة $y=A\sin(\omega x+\varphi)+B$
+f: \text{amplitude}=|A|,\quad\quad T=\frac{2\pi}{|\omega|},\quad\quad y_{\max}=|A|+B,\quad y_{\min}=-|A|+B ;; y=A\tan(\omega x+\varphi)\Rightarrow T=\frac{\pi}{|\omega|}
+p: {{السعة|Amplitude}} $|A|$، و $\omega x+\varphi$ هي {{الطور|phase}}، و $\varphi$ {{الطور الابتدائي|initial phase}}. لحل أي سؤال عنها نعامل $u=\omega x+\varphi$ كأنها $x$ في $\sin u$.
+ex: للدالة $y=2\sin\left(2x-\frac\pi3\right)$ أوجد: السعة، الدورة، فترات التزايد، محاور التناظر، المدى على $\left[0,\frac\pi2\right]$.
+- السعة $2$ ، الدورة $\frac{2\pi}{2}=\pi$
+- التزايد: $-\frac\pi2+2k\pi\le2x-\frac\pi3\le\frac\pi2+2k\pi\Rightarrow-\frac{\pi}{12}+k\pi\le x\le\frac{5\pi}{12}+k\pi$
+- محاور التناظر: $2x-\frac\pi3=\frac\pi2+k\pi\Rightarrow x=\frac{5\pi}{12}+\frac{k\pi}{2}$
+- على $\left[0,\frac\pi2\right]$: $2x-\frac\pi3\in\left[-\frac\pi3,\frac{2\pi}{3}\right]$ فيكون $\sin\in\left[-\frac{\sqrt3}{2},1\right]$ والمدى $[-\sqrt3,2]$
+fig[$y=2\sin\left(2x-\frac\pi3\right)$: أكبر قيمة عند $x=\frac{5\pi}{12}$]: {x:[-1.6,4.8],y:[-2.6,2.6],xpi:1,ystep:1,f:[{f:'2*Math.sin(2*x-Math.PI/3)'}],pt:[[5*Math.PI/12,2,'(5π/12, 2)']]}
+ex[إيجاد القاعدة من المنحنى]: منحنى $y=A\sin(\omega x+\varphi)$ ($A>0,\ \omega>0,\ |\varphi|<\frac\pi2$) له قيمة عظمى $2$ عند $x=\frac{\pi}{12}$، وأقرب صفر بعدها عند $x=\frac\pi3$. أوجد الدالة.
+- $A=2$ ؛ من القمة إلى الصفر التالي ربع دورة: $\frac T4=\frac\pi3-\frac\pi{12}=\frac\pi4\Rightarrow T=\pi\Rightarrow\omega=2$
+- عند القمة: $2\cdot\frac\pi{12}+\varphi=\frac\pi2\Rightarrow\varphi=\frac\pi3$
+- $y=2\sin\left(2x+\frac\pi3\right)$
+warn: الإزاحة الأفقية: $y=\sin\left(2x+\frac\pi3\right)=\sin2\left(x+\frac\pi6\right)$ هي إزاحة $y=\sin2x$ بمقدار $\frac\pi6$ لليسار، **وليس** $\frac\pi3$. أخرج $\omega$ عاملًا مشتركًا أولًا.
+q: أوجد دورة $y=3\cos\left(\frac x2+1\right)$. => $4\pi$
+q: أوجد دورة $y=\tan3x$. => $\frac\pi3$
+q: أوجد أكبر قيمة لـ $y=1-2\sin x$. => $3$
+q: أوجد فترات تزايد $y=\sin\left(x+\frac\pi4\right)$. => $\left[-\frac{3\pi}{4}+2k\pi,\ \frac\pi4+2k\pi\right]$
+q: كيف نحصل على $y=\cos\left(2x-\frac\pi2\right)$ من $y=\cos2x$؟ => إزاحة $\frac\pi4$ لليمين
+q: أوجد مدى $y=\sin x$ على $\left[\frac\pi6,\frac{5\pi}{6}\right]$. => $\left[\frac12,1\right]$
+q: أوجد محاور تناظر $y=\cos\left(2x+\frac\pi3\right)$. => $x=-\frac\pi6+\frac{k\pi}{2}$
+
+## الدوال المثلثية (5): حل المثلث | Trigonometric Functions V: Solving Triangles
+p: في المثلث $ABC$ نرمز للأضلاع المقابلة للزوايا $A,B,C$ بـ $a,b,c$، و $R$ نصف قطر الدائرة المحيطة.
+fig[المثلث $ABC$: الضلع $a$ يقابل الزاوية $A$]: {w:420,h:230,svg:'<polygon points="40,200 380,200 270,40" fill="#eef3fb" stroke="#2f5fb3" stroke-width="2"/><text x="22" y="215" font-size="16" font-style="italic">B</text><text x="388" y="215" font-size="16" font-style="italic">C</text><text x="268" y="30" font-size="16" font-style="italic">A</text><text x="205" y="222" font-size="15" font-style="italic" fill="#c43d3d">a</text><text x="338" y="120" font-size="15" font-style="italic" fill="#c43d3d">b</text><text x="140" y="112" font-size="15" font-style="italic" fill="#c43d3d">c</text>'}
+f[{{قانون الجيب|Law of sines}}]: \frac{a}{\sin A}=\frac{b}{\sin B}=\frac{c}{\sin C}=2R
+f[{{قانون جيب التمام|Law of cosines}}]: a^2=b^2+c^2-2bc\cos A ;; \cos C=\frac{a^2+b^2-c^2}{2ab}
+f[{{مساحة المثلث|Area of a triangle}}]: S=\frac12ab\sin C=\frac12bc\sin A=\frac12ac\sin B
+tbl: المعطيات | القانون المناسب
+| زاويتان وضلع | قانون الجيب
+| ضلعان وزاوية مقابلة لأحدهما | قانون الجيب (انتبه للحالة الملتبسة)
+| ضلعان والزاوية المحصورة | قانون جيب التمام
+| ثلاثة أضلاع | قانون جيب التمام
+ex: في $\triangle ABC$: $A=30^\circ$ ، $B=45^\circ$ ، $a=2$. أوجد $b$.
+- $b=\frac{a\sin B}{\sin A}=\frac{2\cdot\frac{\sqrt2}{2}}{\frac12}=2\sqrt2$
+ex: $a=3$ ، $b=5$ ، $c=7$. أوجد أكبر زاوية ومساحة المثلث.
+- أكبر زاوية تقابل أكبر ضلع: $\cos C=\frac{9+25-49}{30}=-\frac12\Rightarrow C=120^\circ$
+- $S=\frac12\cdot3\cdot5\cdot\sin120^\circ=\frac{15\sqrt3}{4}$
+ex: $b=2$ ، $c=3$ ، $A=60^\circ$. أوجد $a$.
+- $a^2=4+9-2\cdot2\cdot3\cdot\frac12=7\Rightarrow a=\sqrt7$
+ex[{{الحالة الملتبسة|Ambiguous case}}]: $a=2$ ، $b=2\sqrt3$ ، $A=30^\circ$. أوجد $B$.
+- $\sin B=\frac{b\sin A}{a}=\frac{2\sqrt3\cdot\frac12}{2}=\frac{\sqrt3}{2}$
+- بما أن $b>a$ فإن $B>A$، والقيمتان $60^\circ$ و $120^\circ$ كلتاهما ممكنة: **مثلثان**.
+note: إذا كان $\sin^2A+\sin^2B=\sin^2C$ فإن $a^2+b^2=c^2$ (بقانون الجيب) والمثلث قائم في $C$.
+q: $a=4$ ، $A=30^\circ$ ، $B=60^\circ$. أوجد $b$. => $4\sqrt3$
+q: $a=2$ ، $b=3$ ، $C=60^\circ$. أوجد $c$. => $\sqrt7$
+q: $a=5$ ، $b=7$ ، $c=8$. أوجد $B$. => $60^\circ$
+q: أوجد مساحة المثلث إذا $a=4$ ، $b=6$ ، $C=150^\circ$. => $6$
+q: $a:b:c=3:5:7$. أوجد أكبر زاوية. => $120^\circ$
+q: $a=6$ ، $A=30^\circ$. أوجد نصف قطر الدائرة المحيطة. => $R=6$
+
+mcq: مجال $f(x)=\sqrt{x-1}+\lg(3-x)$ هو ;; $[1,3)$ ;; $(1,3)$ ;; $[1,3]$ ;; $(-\infty,3)$ => A :: $x-1\ge0$ و $3-x>0$.
+mcq: $f$ فردية و $f(x)=2^x-1$ عندما $x>0$. قيمة $f(-1)$ ;; $1$ ;; $-1$ ;; $\frac12$ ;; $-\frac12$ => B :: $f(1)=1$ إذن $f(-1)=-1$.
+mcq: $\log_29\cdot\log_34=$ ;; $2$ ;; $4$ ;; $6$ ;; $8$ => B :: $2\log_23\cdot2\log_32=4$.
+mcq: الدورة الأساسية للدالة $y=\sin^2x$ ;; $2\pi$ ;; $\pi$ ;; $\frac\pi2$ ;; $4\pi$ => B :: $\sin^2x=\frac{1-\cos2x}{2}$ ودورتها $\pi$.
+mcq: في $\triangle ABC$: $a=\sqrt3$ ، $b=1$ ، $B=30^\circ$. فإن $A=$ ;; $60^\circ$ ;; $120^\circ$ ;; $60^\circ$ أو $120^\circ$ ;; $30^\circ$ => C :: $\sin A=\frac{\sqrt3}{2}$ و $a>b$ فكلتا القيمتين ممكنة.
