@@ -11,6 +11,7 @@
   const money = (c) => EA(Number(c.price) % 1 ? Number(c.price).toFixed(2) : Number(c.price)) + ' ' + (c.currency === 'SAR' ? 'ر.س' : c.currency);
   const seg = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const asStudent = () => /[?&]as=student/.test(location.hash);
+  const hq = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
   const uid8 = () => Math.random().toString(36).slice(2, 10);
 
   /* ------------------------------------------------------------------ backend adapters */
@@ -161,6 +162,16 @@
         (my.length ? '<h2 class="ac-sec">دوراتي</h2><div class="ac-grid">' + my.map(card).join('') + '</div>' : '') +
         '<h2 class="ac-sec">كل الدورات</h2>' + (courses.length ? '<div class="ac-grid">' + courses.map(card).join('') + '</div>' : '<p class="muted">لا توجد دورات منشورة بعد.</p>') + '</div>';
       const pwb = $('#acPw', v); if (pwb) pwb.onclick = changePassword;
+      if (mode === 'supabase' && !(await SB.me())) {
+        const head = $('.ac-head .row', v), b = document.createElement('button');
+        b.className = 'btn'; b.textContent = '🔑 الدخول بالبريد (للمشتركين والمشرفين)'; head.appendChild(b);
+        b.onclick = () => {
+          if ($('#acLoginBox', v)) return;
+          const box = document.createElement('div'); box.className = 'ac-box ac-pad'; box.id = 'acLoginBox'; box.style.maxWidth = '420px'; box.style.margin = '0 0 16px';
+          box.appendChild(emailForm(() => vCourses(v), 'سجّل الدخول بالبريد وكلمة المرور'));
+          $('.ac-head', v).insertAdjacentElement('afterend', box); box.querySelector('.eE').focus();
+        };
+      }
     } catch (e) { v.innerHTML = '<div class="ac-wrap"><div class="ac-demo">' + esc(e.message || e) + '</div></div>'; }
   }
 
@@ -189,7 +200,7 @@
       const sub = owned ? '<span class="ac-badge ok">✓ ' + (prof && prof.is_admin && !mine.includes(id) ? 'مدير' : 'أنت مشترك في هذه الدورة') + '</span>'
         : pending ? '<span class="ac-badge warn">⏳ طلب اشتراكك قيد المراجعة</span>'
           : '<button class="btn gold ac-sub" id="acSub">اشترك الآن</button>';
-      v.innerHTML = '<div class="ac-wrap">' + modeBanner() + '<div class="crumbs"><a href="#/courses">الدورات</a> / ' + esc(c.title) + '</div>' + (prof && prof.is_admin ? '<a class="ac-asst" href="#/course/' + id + (asStudent() ? '">عرض كمدير' : '?as=student">عرض كطالب (للمعاينة)') + '</a>' : '') + cover(c, 'big') +
+      v.innerHTML = '<div class="ac-wrap">' + modeBanner() + '<div class="crumbs"><a href="#/courses">الدورات</a> / ' + esc(c.title) + '</div>' + (prof && prof.is_admin ? '<div class="row" style="gap:8px;margin:0 0 10px"><a class="btn gold" href="#/studio?c=' + id + '&new=1">＋ إضافة درس / فيديو</a><a class="btn" href="#/studio?c=' + id + '">⚙ إدارة دروس هذه الدورة</a><a class="btn ghost" href="#/course/' + id + (asStudent() ? '">عرض كمدير' : '?as=student">عرض كطالب (للمعاينة)') + '</a></div>' : '') + cover(c, 'big') +
         '<h1 class="ac-title">' + esc(c.title) + '</h1><p class="muted">' + esc(c.subtitle || '') + '</p>' +
         '<div class="ac-tabs" id="acTabs"><button data-t="content" class="on">المحتوى</button><button data-t="details">التفاصيل</button></div><div id="acBody"></div>' +
         '<div class="ac-buy"><div>' + (owned ? '' : '<div class="ac-seats">' + (c.seats_left ? 'متبقي ' + EA(c.seats_left) + ' مقاعد فقط!' : '') + '</div><div class="ac-big">' + (Number(c.price) ? money(c) : 'مجاني') + '</div><small class="muted">' + (rejected ? 'رُفض الطلب السابق — يمكنك إعادة المحاولة' : 'تحويل بنكي · يُفعَّل بعد المراجعة') + '</small>') + '</div>' + sub + '</div></div>';
@@ -286,8 +297,8 @@
   async function vStudio(v) {
     await READY;
     const prof = await DB.profile().catch(() => null);
-    if (!prof || !prof.is_admin) { v.innerHTML = '<div class="ac-wrap"><div class="ac-box ac-pad"><h2>غير مصرّح</h2><p>هذه الصفحة للمدير فقط. لتعيين نفسك مديرًا راجع <code>supabase/SETUP-AR.md</code>.</p></div></div>'; return; }
-    let tab = 'courses', courseId = null, lessonId = null;
+    if (!prof || !prof.is_admin) { v.innerHTML = '<div class="ac-wrap"><div class="ac-box ac-pad"><h2>غير مصرّح</h2><p>هذه الصفحة للمشرف فقط. افتح صفحة <a href="#/courses">الدورات</a> واضغط «🔑 الدخول بالبريد» وادخل ببريد المشرف وكلمة المرور.</p></div></div>'; return; }
+    let tab = 'courses', courseId = hq('c'), lessonId = null, openNew = hq('new') === '1';
     const shell = () => {
       v.innerHTML = '<div class="ac-wrap">' + modeBanner() + '<div class="ac-head"><div><h1>إدارة الدورات</h1><p class="muted">أنشئ الدورات، ارفع الفيديوهات والملفات، وفعّل الاشتراكات.</p></div></div>' +
         '<div class="ac-tabs" id="stTabs"><button data-t="courses">الدورات والدروس</button><button data-t="codes">أكواد التفعيل</button><button data-t="pays">طلبات الدفع</button><button data-t="roster">المشتركون</button></div><div id="stBody"></div></div>';
@@ -330,6 +341,7 @@
       };
       $('#cDel', B).onclick = async () => { if (!confirm('حذف الدورة وكل دروسها نهائيًا؟')) return; try { await DB.delCourse(c.id); courseId = null; body(); } catch (e) { err(e); } };
       $('#addL', B).onclick = () => lessonEditor({ course_id: c.id, position: ls.length, kind: 'video', title: '', files: [], is_free_preview: false });
+      if (openNew) { openNew = false; $('#addL', B).click(); }
       $$('[data-l]', B).forEach(b => b.onclick = () => lessonEditor(ls.find(x => x.id === b.dataset.l)));
       $('#imp', B).onclick = async () => {
         if (!confirm('سيُنشأ درس لكل درس رياضيات في المنهج (بشرحه المكتوب) لتضيف فيديوهاتك عليها. متابعة؟')) return;
