@@ -160,7 +160,7 @@
   const F = window.MEEP_FEATURES;
   if (F) {
     Object.assign(F.views, { scholarships: vScholarships, 'scholarship-checklist': vChecklist });
-    const nav0 = F.nav;
-    F.nav = () => { M = window.MEEP; return nav0().concat([['scholarships', '🎓', X('المنح الدراسية', 'Scholarships', '奖学金')]]); };
+    const main0 = F.navMain || (() => []);
+    F.navMain = () => { M = window.MEEP; return main0().concat([['scholarships', '🎓', X('المنح الدراسية', 'Scholarships', '奖学金')]]); };
   }
 })();

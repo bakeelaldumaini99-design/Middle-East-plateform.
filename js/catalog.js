@@ -363,7 +363,7 @@
   const F = window.MEEP_FEATURES;
   if (F) {
     Object.assign(F.views, { guide: vGuideRouter });
-    const nav0 = F.nav;
-    F.nav = () => { M = window.MEEP; return nav0().concat([['guide', '🧭', X('الدليل', 'Guide', '指南')]]); };
+    const main0 = F.navMain || (() => []);
+    F.navMain = () => { M = window.MEEP; return [['guide', '🧭', X('الدليل', 'Guide', '指南')]].concat(main0()); };
   }
 })();

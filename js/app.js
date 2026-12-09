@@ -209,6 +209,7 @@
         <a class="brand" href="#/home"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandSub')}</small></div></a>
         <nav class="nav" id="nav">
           ${nav.slice(0, 1).map(navItem).join('')}
+          ${(window.MEEP_FEATURES && MEEP_FEATURES.navMain ? MEEP_FEATURES.navMain() : []).map(n => navItem(n)).join('')}
           <div class="nav-cap">${t('subjects')}</div>
           ${nav.slice(1, 5).map(n => navItem(n, cnt(n[3]))).join('')}
           <div class="nav-cap">CSCA</div>
@@ -278,7 +279,7 @@
     const [path, qs] = h.split('?');
     const parts = path.split('/');
     const params = new URLSearchParams(qs || '');
-    $$('#nav a').forEach(a => a.classList.toggle('on', path === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s)));
+    $$('#nav a').forEach(a => a.classList.toggle('on', path === a.dataset.r || parts[0] === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s)));
     toggleSide(false);
     const v = $('#view');
     const views = { home: vHome, subject: () => vSubject(parts[1]), lesson: () => vLesson(parts[1]), bank: vBank, practice: vPractice, mocks: vMocks, mock: () => vMockRun(parts[1], params), plan: vPlan, progress: vProgress, settings: vSettings, about: vAbout, q: () => vSingle(parts[1]) };
