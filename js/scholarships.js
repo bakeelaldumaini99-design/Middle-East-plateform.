@@ -159,8 +159,7 @@
 
   const F = window.MEEP_FEATURES;
   if (F) {
-    Object.assign(F.views, { scholarships: vScholarships, 'scholarship-checklist': vChecklist });
-    const main0 = F.navMain || (() => []);
-    F.navMain = () => { M = window.MEEP; return main0().concat([['scholarships', '🎓', X('المنح الدراسية', 'Scholarships', '奖学金')]]); };
+    /* the main menu links to the guide's scholarship list (js/catalog.js); this older route forwards there */
+    Object.assign(F.views, { scholarships: () => { location.replace('#/guide/scholarship'); }, 'scholarship-checklist': vChecklist });
   }
 })();

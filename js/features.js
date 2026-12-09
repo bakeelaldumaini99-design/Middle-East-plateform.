@@ -514,7 +514,6 @@
   }
 
   window.MEEP_FEATURES = {
-    navMain: () => [],   /* items shown in the main (top) group of the sidebar, under Home */
     views: { placement: W8(vPlacement), certs: W8(vCerts), tri: W8(vTri), words: W8(vWords) },
     nav: () => { M = window.MEEP; return [
       ['placement', '🎯', X('تحديد المستوى', 'Placement test', '水平测试')],

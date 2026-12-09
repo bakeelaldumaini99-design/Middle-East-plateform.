@@ -196,27 +196,51 @@
   }
 
   /* ----------------------------------------------------------------- app shell */
-  function renderShell() {
-    const nav = [
-      ['home', '⌂', t('home')],
-      ['subject/math', '∑', t('math'), 'math'], ['subject/physics', '⚛', t('physics'), 'physics'], ['subject/chemistry', '⚗', t('chemistry'), 'chemistry'], ['subject/chinese', '中', t('chinese'), 'chinese'],
-      ['bank', '❖', t('bank')], ['mocks', '⏱', t('mocks')], ['plan', '🗓', t('plan')], ['progress', '▥', t('progress')], ['settings', '⚙', t('settings')], ['about', 'ℹ', t('about')]
+  /* Main menu, grouped like the Manaratak drawer: personal space, academic directories, knowledge & careers,
+     then this platform's own CSCA preparation groups. The guide pages come from js/catalog.js (views.guide);
+     MEEP_FEATURES.nav() supplies courses, placement, certificates and so on, and any feature item that is not
+     placed below is appended to the CSCA group. */
+  function menuGroups() {
+    const F = window.MEEP_FEATURES, fx = {}, used = {};
+    (F ? F.nav() : []).forEach(n => { fx[n[0]] = n; });
+    const hasGuide = !!(F && F.views && F.views.guide);
+    /* an item is [route, icon, label, subject-key, alt]; alt lists other routes that keep it highlighted */
+    const G = (r, ico, ar, en, zh, alt) => [r, ico, L({ ar, en, zh }), null, alt];
+    const feat = (r, label, alt) => { const n = fx[r]; if (!n) return null; used[r] = 1; return [n[0], n[1], label ? L(label) : n[2], n[3] || null, alt]; };
+    const core = {
+      home: ['home', '⌂', t('home')], bank: ['bank', '❖', t('bank'), null, 'practice q'], mocks: ['mocks', '⏱', t('mocks'), null, 'mock'], plan: ['plan', '🗓', t('plan')],
+      progress: ['progress', '▥', t('progress')], settings: ['settings', '⚙', t('settings')], about: ['about', 'ℹ', t('about')]
+    };
+    const subjects = [['subject/math', '∑', t('math'), 'math'], ['subject/physics', '⚛', t('physics'), 'physics'], ['subject/chemistry', '⚗', t('chemistry'), 'chemistry'], ['subject/chinese', '中', t('chinese'), 'chinese']];
+    const personal = [core.home, hasGuide && G('guide/tools', '🧮', 'الأدوات', 'Tools', '工具'), core.progress, core.plan,
+      hasGuide && G('guide/favs', '★', 'المفضلة والمحفوظات', 'Saved items', '收藏夹'), feat('certs'), core.settings];
+    const directories = hasGuide ? [G('guide', '🧭', 'الدليل الشامل', 'Guide overview', '指南总览'), G('guide/scholarship', '🎓', 'المنح الدراسية', 'Scholarships', '奖学金', 'scholarship-checklist'),
+      G('guide/university', '🏛', 'دليل الجامعات', 'Universities', '高校指南'), G('guide/major', '📚', 'دليل التخصصات', 'Majors', '专业指南'),
+      G('guide/country', '🌏', 'الدول والوجهات الدراسية', 'Countries & destinations', '国家与留学目的地', 'guide/destination'),
+      feat('courses', { ar: 'الدورات التدريبية', en: 'Training courses', zh: '培训课程' }, 'course watch studio'),
+      G('guide/test', '📝', 'الاختبارات الدولية', 'International tests', '国际考试'), G('guide/language', '🗣', 'اللغات', 'Languages', '语言')] : [];
+    const knowledge = hasGuide ? [G('guide/article', '📰', 'المقالات والأدلة', 'Articles & guides', '文章与指南'),
+      G('guide/service', '🛎', 'الخدمات الطلابية والعامة', 'Student & general services', '学生与综合服务'), G('guide/job', '💼', 'الوظائف والتدريب', 'Jobs & internships', '职位与实习')] : [];
+    const csca = [core.bank, core.mocks, feat('placement'), feat('tri'), feat('words')];
+    const groups = [
+      { cap: L({ ar: 'المساحة الشخصية والأدوات', en: 'Personal space & tools', zh: '个人空间与工具' }), items: personal },
+      { cap: L({ ar: 'الأدلة الأكاديمية والفرص', en: 'Academic directories & opportunities', zh: '学术指南与机会' }), items: directories },
+      { cap: L({ ar: 'المعرفة والخدمات والمهن', en: 'Knowledge, services & careers', zh: '知识、服务与职业' }), items: knowledge },
+      { cap: t('subjects'), items: subjects },
+      { cap: 'CSCA', items: csca }
     ];
+    Object.keys(fx).filter(r => !used[r]).forEach(r => csca.push(fx[r]));
+    csca.push(core.about);
+    return groups.map(g => ({ cap: g.cap, items: g.items.filter(Boolean) })).filter(g => g.items.length);
+  }
+  function renderShell() {
     const cnt = s => N(BANK.filter(q => q.s === s).length);
+    const navHtml = menuGroups().map(g => '<div class="nav-cap">' + g.cap + '</div>' + g.items.map(n => navItem(n, n[3] ? cnt(n[3]) : null)).join('')).join('');
     $('#root').innerHTML = `
     <div class="shell">
       <aside class="side" id="side">
         <a class="brand" href="#/home"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandSub')}</small></div></a>
-        <nav class="nav" id="nav">
-          ${nav.slice(0, 1).map(navItem).join('')}
-          ${(window.MEEP_FEATURES && MEEP_FEATURES.navMain ? MEEP_FEATURES.navMain() : []).map(n => navItem(n)).join('')}
-          <div class="nav-cap">${t('subjects')}</div>
-          ${nav.slice(1, 5).map(n => navItem(n, cnt(n[3]))).join('')}
-          <div class="nav-cap">CSCA</div>
-          ${nav.slice(5, 7).map(n => navItem(n)).join('')}
-          ${(window.MEEP_FEATURES ? MEEP_FEATURES.nav() : []).map(n => navItem(n)).join('')}
-          ${nav.slice(7).map(n => navItem(n)).join('')}
-        </nav>
+        <nav class="nav" id="nav">${navHtml}</nav>
         <div class="side-foot">
           <div class="des"><span class="av">ب</span><div><b>${t('designerName')}</b>${t('designerRole')}</div></div>
           <a href="${CFG.officialSite}" target="_blank" rel="noopener">${t('officialSite')} ↗</a>
@@ -246,7 +270,7 @@
     setupSearch();
   }
   function navItem(n, count) {
-    return '<a href="#/' + n[0] + '" data-r="' + n[0] + '"><span class="ico">' + n[1] + '</span>' + n[2] + (count != null ? '<span class="cnt">' + count + '</span>' : '') + '</a>';
+    return '<a href="#/' + n[0] + '" data-r="' + n[0] + '"' + (n[4] ? ' data-alt="' + n[4] + '"' : '') + '><span class="ico">' + n[1] + '</span>' + n[2] + (count != null ? '<span class="cnt">' + count + '</span>' : '') + '</a>';
   }
   function toggleSide(open) {
     const s = $('#side'); if (!s) return;
@@ -279,7 +303,13 @@
     const [path, qs] = h.split('?');
     const parts = path.split('/');
     const params = new URLSearchParams(qs || '');
-    $$('#nav a').forEach(a => a.classList.toggle('on', path === a.dataset.r || parts[0] === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s)));
+    $$('#nav a').forEach(a => a.classList.toggle('on', path === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s)));
+    /* sub-pages (guide/university/tsinghua) highlight the menu item whose route, or alternative route, is the longest one containing the page */
+    if (!$$('#nav a.on').length) {
+      let best = null, bl = -1;
+      $$('#nav a').forEach(a => [a.dataset.r].concat((a.dataset.alt || '').split(' ')).filter(Boolean).forEach(r => { if ((path === r || path.indexOf(r + '/') === 0) && r.length > bl) { best = a; bl = r.length; } }));
+      if (best) best.classList.add('on');
+    }
     toggleSide(false);
     const v = $('#view');
     const views = { home: vHome, subject: () => vSubject(parts[1]), lesson: () => vLesson(parts[1]), bank: vBank, practice: vPractice, mocks: vMocks, mock: () => vMockRun(parts[1], params), plan: vPlan, progress: vProgress, settings: vSettings, about: vAbout, q: () => vSingle(parts[1]) };

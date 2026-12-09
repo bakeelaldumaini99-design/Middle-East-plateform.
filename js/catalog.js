@@ -100,7 +100,10 @@
     if (it.url === 'wa') return CFG.founderWhatsApp ? '<a class="cg-ext" href="' + esc(CFG.founderWhatsApp) + '" target="_blank" rel="noopener noreferrer">' + X('تواصل عبر واتساب', 'Chat on WhatsApp', 'WhatsApp 联系') + ' ↗</a>' : '';
     if (it.url.charAt(0) === '#') return '<a class="cg-ext" href="' + esc(it.url) + '">' + X('افتح', 'Open', '打开') + ' ←</a>';
     if (!/^https?:\/\//i.test(it.url)) return '';
-    return '<a class="cg-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + ' ↗</a>';
+    /* show the site name only (the full address stays in the link), plus a short first path segment such as hw.ac.uk/malaysia */
+    const rest = it.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), host = rest.split('/')[0], seg = rest.slice(host.length).split('/')[1] || '';
+    const shown = seg && (host + '/' + seg).length <= 26 ? host + '/' + seg : host;
+    return '<a class="cg-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(shown) + ' ↗</a>';
   };
   const cityLabel = it => { const m = it.meta || {}, l = M.prefs().lang; return (l === 'ar' && m.cityAr) || (l === 'zh' && m.cityZh) || it.city; };
   const tagsHtml = it => (it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(tagLabel(t)) + '</span>').join('') + '</div>' : '';
@@ -129,6 +132,7 @@
     $$('[data-fav]', v).forEach(b => b.onclick = () => { const F = favs(); if (F[b.dataset.fav]) delete F[b.dataset.fav]; else F[b.dataset.fav] = true; M.save(); redraw(); });
   }
   const loadingHtml = '<div class="cg-wrap"><p class="muted">…</p></div>';
+  const emptyHtml = any => '<div class="sc-empty">' + (any ? X('لا توجد نتائج.', 'No results.', '没有结果。') : X('لا يوجد محتوى منشور في هذا القسم حاليًا.', 'Nothing is published in this section yet.', '该栏目暂无内容。') + (ISADMIN ? ' ' + X('اضغط «+ إضافة» لنشر أول عنصر.', 'Press “+ Add” to publish the first item.', '点击“+ 添加”发布第一条内容。') : '')) + '</div>';
   /* search ignores Arabic hamza / ta marbuta / alef maqsura / diacritics, so "اسطنبول" finds "إسطنبول" */
   const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');
   const searchText = i => i._s || (i._s = norm([Object.values(i.title || {}).join(' '), Object.values(i.summary || {}).join(' '), i.city || '', (i.meta && (i.meta.cityAr || i.meta.cityZh)) || '', (COUNTRIES[i.country] ? Object.values(COUNTRIES[i.country].name).join(' ') : ''), (i.tags || []).join(' ')].join(' ')));
@@ -193,13 +197,34 @@
     });
   }
 
+  /* ------------------------------------------------------------ all countries and destinations */
+  function vCountries(v) {
+    v.innerHTML = loadingHtml;
+    load().then(items => {
+      const live = items.filter(i => i.published !== false);
+      const n = (c, k) => live.filter(i => i.country === c && i.kind === k).length;
+      const cards = COUNTRY_ORDER.filter(c => live.some(i => i.country === c)).map(c => {
+        const links = KINDS.filter(k => n(c, k[0])).map(k => '<a href="#/guide/' + k[0] + '?c=' + c + '">' + k[1] + ' ' + esc(pick(k[2])) + ' (' + M.N(n(c, k[0])) + ')</a>').join('');
+        return '<article class="cg-card"><header><div><h3><a href="#/guide/country/' + c + '">' + COUNTRIES[c].flag + ' ' + esc(countryName(c)) + '</a></h3></div></header><p>' + esc(pick(COUNTRIES[c].blurb)) + '</p><div class="cg-links">' + links + '</div></article>';
+      }).join('');
+      const dest = live.filter(i => i.kind === 'destination');
+      v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), X('الدول والوجهات', 'Countries & destinations', '国家与目的地')) + '<h1>🌏 ' + X('الدول والوجهات الدراسية', 'Countries and study destinations', '国家与留学目的地') + '</h1>' +
+        '<div class="cg-grid">' + cards + '</div>' +
+        (dest.length ? '<h3>' + X('المدن والوجهات', 'Cities and destinations', '城市与目的地') + '</h3><div class="cg-grid">' + dest.map(card).join('') + '</div>' : '') + '</div>';
+      const redraw = () => vCountries(v);
+      wireFavs(v, redraw); wireEdit(v, items);
+    });
+  }
+
   /* ------------------------------------------------------------ list by kind */
   const st = { kind: '', q: '', tag: '', c: '', city: '', n: PAGE };
-  function vList(v, kind) {
+  let FROM = '';   /* path of the previous guide page, set by the router */
+  function vList(v, kind, entry) {
     const k = kindOf(kind); if (!k) return vGuide(v);
     v.innerHTML = loadingHtml;
     const pc = params().get('c');
-    if (st.kind !== kind || pc !== null) { Object.assign(st, { kind, q: '', tag: '', c: COUNTRIES[pc] ? pc : '', city: '', n: PAGE }); if (pc !== null) history.replaceState(null, '', location.hash.split('?')[0]); }
+    const back = FROM.indexOf('guide/' + kind + '/') === 0;   /* returning from one of this kind's item pages keeps the filters */
+    if (st.kind !== kind || pc !== null || (entry && !back)) { Object.assign(st, { kind, q: '', tag: '', c: COUNTRIES[pc] ? pc : '', city: '', n: PAGE }); if (pc !== null) history.replaceState(null, '', location.hash.split('?')[0]); }
     load().then(items => {
       const all = items.filter(i => i.kind === kind && (i.published !== false || ISADMIN));
       const countries = COUNTRY_ORDER.filter(c => all.some(i => i.country === c));
@@ -212,11 +237,11 @@
         '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('بحث…', 'Search…', '搜索…')) + '" value="' + esc(st.q) + '">' + (cities.length > 8 ? '<select id="gcity"><option value="">' + X('كل المدن', 'All cities', '全部城市') + '</option>' + cities.map(c => '<option value="' + esc(c) + '"' + (st.city === c ? ' selected' : '') + '>' + esc(cityOpt(c)) + '</option>').join('') + '</select>' : '') + (ISADMIN ? '<button class="btn" id="gadd">+ ' + X('إضافة', 'Add', '添加') + '</button>' : '') + '</div>' +
         (countries.length > 1 ? '<div class="sc-chips" id="gctry"><button class="sc-chip' + (st.c ? '' : ' on') + '" data-c="">' + X('كل الدول', 'All countries', '全部国家') + '</button>' + countries.map(c => '<button class="sc-chip' + (st.c === c ? ' on' : '') + '" data-c="' + c + '">' + COUNTRIES[c].flag + ' ' + esc(countryName(c)) + '</button>').join('') + '</div>' : '') +
         (tags.length ? '<div class="sc-chips" id="gtags"><button class="sc-chip' + (st.tag ? '' : ' on') + '" data-t="">' + X('الكل', 'All', '全部') + '</button>' + tags.map(t => '<button class="sc-chip' + (st.tag === t ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(tagLabel(t)) + '</button>').join('') + '</div>' : '') +
-        notesHtml(kind, st.c) + '<p class="muted" id="gcount"></p><div id="glist" class="cg-grid"></div><div class="cg-more"><button class="btn ghost hidden" id="gmore"></button></div></div>';
+        notesHtml(kind, st.c) + (kind === 'scholarship' ? '<p><a class="btn ghost" href="#/scholarship-checklist">📋 ' + X('قائمة مستندات التقديم', 'Application document checklist', '申请材料清单') + '</a></p>' : '') + '<p class="muted" id="gcount"></p><div id="glist" class="cg-grid"></div><div class="cg-more"><button class="btn ghost hidden" id="gmore"></button></div></div>';
       const draw = () => {
         const q = norm(st.q.trim());
         const rows = inCountry.filter(i => (!st.tag || (i.tags || []).indexOf(st.tag) > -1) && (!st.city || i.city === st.city) && (!q || searchText(i).indexOf(q) > -1));
-        $('#glist', v).innerHTML = rows.length ? rows.slice(0, st.n).map(card).join('') : '<div class="sc-empty">' + X('لا توجد نتائج.', 'No results.', '没有结果。') + '</div>';
+        $('#glist', v).innerHTML = rows.length ? rows.slice(0, st.n).map(card).join('') : emptyHtml(all.length);
         $('#gcount', v).textContent = rows.length ? X('يعرض ', 'Showing ', '显示 ') + M.N(Math.min(st.n, rows.length)) + X(' من ', ' of ', ' / ') + M.N(rows.length) : '';
         const more = $('#gmore', v), left = rows.length - st.n;
         more.classList.toggle('hidden', left <= 0); more.textContent = X('عرض المزيد', 'Show more', '显示更多') + ' (' + M.N(Math.max(0, left)) + ')';
@@ -311,7 +336,7 @@
   }
 
   /* ------------------------------------------------------------ admin editor */
-  function wireEdit(v, items) { $$('[data-edit]', v).forEach(b => b.onclick = () => { const it = items.find(i => i.id === b.dataset.edit); if (it) editor(v, it, () => load(true).then(() => vGuideRouter(v))); }); }
+  function wireEdit(v, items) { $$('[data-edit]', v).forEach(b => b.onclick = () => { const it = items.find(i => i.id === b.dataset.edit); if (it) editor(v, it, () => load(true).then(() => vGuideRouter(v, true))); }); }
   function editor(v, it, done) {
     const T = (o, l) => (o && o[l]) || '';
     const box = document.createElement('div'); box.className = 'cg-modal';
@@ -350,20 +375,21 @@
   }
 
   /* ------------------------------------------------------------ router glue */
-  function vGuideRouter(v) {
+  let lastPath = '';
+  window.addEventListener('hashchange', () => { if (!/^#\/?guide(\/|\?|$)/.test(location.hash)) lastPath = ''; });   /* leaving the guide forgets where we came from */
+  function vGuideRouter(v, again) {   /* again = re-render after an edit, not a new navigation */
     M = window.MEEP;
     const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), a = p[1], b = p[2] && decodeURIComponent(p[2]);
+    if (!again) { FROM = lastPath; lastPath = p.join('/'); }
     if (!a) return vGuide(v);
     if (a === 'tools') return vTools(v);
     if (a === 'favs') return vFavs(v);
-    if (a === 'country') return vCountry(v, b);
+    if (a === 'country') return b ? vCountry(v, b) : vCountries(v);
     if (b) return vItem(v, a, b);
-    return vList(v, a);
+    return vList(v, a, !again);
   }
   const F = window.MEEP_FEATURES;
   if (F) {
-    Object.assign(F.views, { guide: vGuideRouter });
-    const main0 = F.navMain || (() => []);
-    F.navMain = () => { M = window.MEEP; return [['guide', '🧭', X('الدليل', 'Guide', '指南')]].concat(main0()); };
+    Object.assign(F.views, { guide: v => vGuideRouter(v) });   /* the app passes (v, params); only edits pass the second flag */
   }
 })();

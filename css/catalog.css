@@ -15,7 +15,8 @@
 .cg-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .cg-tags span { background: var(--card-2); border-radius: 999px; padding: 2px 10px; font-size: 13px; color: var(--ink-2); }
 .cg-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
-.cg-ext { font-weight: 600; direction: ltr; unicode-bidi: isolate; }
+.cg-ext { font-weight: 600; direction: ltr; unicode-bidi: isolate; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.cg-card, .cg-grid > * { min-width: 0; }
 .cg-body { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 20px; margin: 12px 0; }
 .cg-ann { background: var(--gold-soft); border-radius: var(--r-sm); padding: 8px 12px; margin: 8px 0; }
 .cg-form { display: grid; gap: 10px; margin: 18px 0; }
@@ -39,3 +40,6 @@ p.cg-warn { margin: 8px 0; }
 .cg-country span { font-size: 36px; }
 .cg-country { border-color: var(--gold); }
 .cg-wrap > h3, #gtiles > h3 { margin: 22px 0 4px; }
+.cg-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.cg-links a { background: var(--card-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; text-decoration: none; color: var(--ink-2); font-weight: 600; }
+.cg-links a:hover { border-color: var(--crimson); color: var(--crimson); }
