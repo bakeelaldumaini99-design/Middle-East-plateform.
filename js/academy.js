@@ -30,7 +30,7 @@
   /* --- Supabase --- */
   const SB = {
     async me() { const { data } = await sb.auth.getUser(); return data && data.user || null; },
-    async profile() { const u = await SB.me(); if (!u) return null; const { data } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle(); return data ? Object.assign({}, data, { name: data.full_name, is_admin: data.role === 'admin' }) : { id: u.id, is_admin: false, email: u.email }; },
+    async profile() { const u = await SB.me(); if (!u) return null; const { data } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle(); return data ? Object.assign({}, data, { name: data.full_name, email: u.email, is_admin: data.role === 'admin' }) : { id: u.id, is_admin: false, email: u.email }; },
     async courses() { return must(await sb.from('courses').select('*').order('position')); },
     async course(id) { return must(await sb.from('courses').select('*').eq('id', id).maybeSingle()); },
     async outline(cid) { return must(await sb.from('lessons_outline').select('*').eq('course_id', cid).order('position')); },
@@ -158,7 +158,7 @@
         '<div class="ac-card-f">' + (mineSet.has(c.id) ? '<span class="ac-badge ok">✓ مشترك</span>' : '<span class="ac-price">' + (Number(c.price) ? money(c) : 'مجاني') + '</span>') +
         (!c.published ? '<span class="ac-badge">مسودة</span>' : '') + '<span class="ac-go">' + (mineSet.has(c.id) ? 'تابع التعلّم' : 'التفاصيل') + ' ←</span></div></div></a>';
       v.innerHTML = '<div class="ac-wrap">' + modeBanner() +
-        '<div class="ac-head"><div><h1>الدورات</h1><p class="muted">دورات مسجّلة بالفيديو مع شروحات وملفات ونقاش.</p></div>' + '<div class="row" style="gap:8px">' + (prof && prof.is_admin ? '<a class="btn" href="#/studio">⚙ لوحة إدارة الدورات</a>' : '') + (mode === 'supabase' && prof ? '<button class="btn ghost" id="acPw">تغيير كلمة المرور</button>' : '') + '</div>' + '</div>' +
+        '<div class="ac-head"><div><h1>الدورات</h1><p class="muted">دورات مسجّلة بالفيديو مع شروحات وملفات ونقاش.</p></div>' + '<div class="row" style="gap:8px">' + (prof && prof.is_admin ? '<a class="btn" href="#/studio">⚙ لوحة إدارة الدورات</a>' : '') + (mode === 'supabase' && prof ? '<span class="muted" dir="ltr" style="align-self:center">' + esc(prof.email || '') + (prof.is_admin ? ' · مشرف' : '') + '</span><button class="btn ghost" id="acPw">تغيير كلمة المرور</button>' : '') + '</div>' + '</div>' +
         (my.length ? '<h2 class="ac-sec">دوراتي</h2><div class="ac-grid">' + my.map(card).join('') + '</div>' : '') +
         '<h2 class="ac-sec">كل الدورات</h2>' + (courses.length ? '<div class="ac-grid">' + courses.map(card).join('') + '</div>' : '<p class="muted">لا توجد دورات منشورة بعد.</p>') + '</div>';
       const pwb = $('#acPw', v); if (pwb) pwb.onclick = changePassword;
@@ -297,7 +297,13 @@
   async function vStudio(v) {
     await READY;
     const prof = await DB.profile().catch(() => null);
-    if (!prof || !prof.is_admin) { v.innerHTML = '<div class="ac-wrap"><div class="ac-box ac-pad"><h2>غير مصرّح</h2><p>هذه الصفحة للمشرف فقط. افتح صفحة <a href="#/courses">الدورات</a> واضغط «🔑 الدخول بالبريد» وادخل ببريد المشرف وكلمة المرور.</p></div></div>'; return; }
+    if (!prof || !prof.is_admin) {
+      const who = prof && prof.email ? '<p>أنت داخل الآن بالحساب <b dir="ltr">' + esc(prof.email) + '</b> وهو ليس حساب مشرف. سجّل الخروج منه وادخل ببريد المشرف.</p><button class="btn ghost" id="stOut">تسجيل الخروج من هذا الحساب</button>' : '<p>ادخل ببريد المشرف وكلمة المرور:</p>';
+      v.innerHTML = '<div class="ac-wrap"><div class="ac-box ac-pad" style="max-width:460px"><h2>لوحة إدارة الدورات</h2>' + who + '<div id="stLogin"></div></div></div>';
+      if (mode === 'supabase' && !(prof && prof.email)) $('#stLogin', v).appendChild(emailForm(() => vStudio(v)));
+      const o = $('#stOut', v); if (o) o.onclick = async () => { await sb.auth.signOut(); vStudio(v); };
+      return;
+    }
     let tab = 'courses', courseId = hq('c'), lessonId = null, openNew = hq('new') === '1';
     const shell = () => {
       v.innerHTML = '<div class="ac-wrap">' + modeBanner() + '<div class="ac-head"><div><h1>إدارة الدورات</h1><p class="muted">أنشئ الدورات، ارفع الفيديوهات والملفات، وفعّل الاشتراكات.</p></div></div>' +
