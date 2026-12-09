@@ -1,0 +1,27 @@
+/* Scholarships guide */
+.sc-wrap { max-width: 920px; margin: 0 auto; padding-bottom: 96px; }
+.sc-bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+.sc-bar input { flex: 1; min-width: 200px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 10px 14px; outline: none; font: inherit; }
+.sc-bar input:focus { border-color: var(--crimson); }
+.sc-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.sc-chip { border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.sc-chip.on { background: var(--crimson); border-color: var(--crimson); color: #fff; }
+#sclist { display: grid; gap: 14px; margin: 16px 0; }
+.sc-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; box-shadow: var(--shadow); }
+.sc-card header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.sc-card h3 { margin: 0 0 2px; font-size: 18px; }
+.sc-card small { color: var(--muted); }
+.sc-card p { margin: 10px 0 0; color: var(--ink-2); }
+.sc-tip { background: var(--gold-soft); border-radius: var(--r-sm); padding: 8px 12px; font-size: 14.5px; }
+.sc-star { border: 0; background: transparent; font-size: 26px; line-height: 1; color: var(--gold); cursor: pointer; }
+.sc-star.on { color: var(--gold); }
+.sc-links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-weight: 600; }
+.sc-links a { direction: ltr; unicode-bidi: isolate; }
+.sc-empty { text-align: center; color: var(--muted); padding: 30px; border: 1px dashed var(--line); border-radius: var(--r); }
+.sc-check-link { display: inline-block; margin-top: 8px; padding: 10px 18px; border-radius: 12px; background: var(--crimson-soft); font-weight: 700; text-decoration: none; }
+.sc-prog { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 14px; }
+.sc-bar-fill { height: 100%; background: var(--ok); transition: width .25s; }
+.sc-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.sc-list li { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 14px; }
+.sc-list label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.sc-list input { width: 18px; height: 18px; accent-color: var(--crimson); }
