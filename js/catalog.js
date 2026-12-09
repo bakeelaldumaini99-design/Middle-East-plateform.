@@ -14,6 +14,7 @@
 
   const KINDS = [
     ['university', '🏛', { ar: 'الجامعات', en: 'Universities', zh: '高校' }],
+    ['scholarship', '🎓', { ar: 'المنح والتمويل', en: 'Scholarships & funding', zh: '奖学金与资助' }],
     ['major', '📚', { ar: 'التخصصات', en: 'Majors', zh: '专业' }],
     ['destination', '🌏', { ar: 'الوجهات', en: 'Destinations', zh: '城市' }],
     ['test', '📝', { ar: 'الاختبارات الدولية', en: 'International tests', zh: '国际考试' }],
@@ -21,6 +22,8 @@
     ['service', '🛎', { ar: 'الخدمات', en: 'Services', zh: '服务' }],
     ['job', '💼', { ar: 'الوظائف', en: 'Jobs', zh: '职位' }]
   ];
+  const COUNTRIES = { CN: { ar: 'الصين', en: 'China', zh: '中国' }, TR: { ar: 'تركيا', en: 'Turkey', zh: '土耳其' }, HU: { ar: 'المجر', en: 'Hungary', zh: '匈牙利' } };
+  const countryName = c => COUNTRIES[c] ? pick(COUNTRIES[c]) : (c || '');
   const kindOf = k => KINDS.find(x => x[0] === k);
 
   /* ------------------------------------------------------------ data layer */
@@ -79,13 +82,24 @@
     return '<a class="cg-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + ' ↗</a>';
   };
   const cityLabel = it => (it.meta && it.meta.cityAr && M.prefs().lang === 'ar') ? it.meta.cityAr : it.city;
+  /* tuition / stipend / coverage / deadline lines from meta, with sources */
+  const FACTS = [['tuition', { ar: 'الرسوم', en: 'Tuition', zh: '学费' }], ['coverage', { ar: 'ما تغطيه', en: 'Covers', zh: '资助内容' }], ['stipend', { ar: 'المخصص الشهري', en: 'Monthly stipend', zh: '月生活费' }], ['scholarships', { ar: 'المنح المتاحة', en: 'Scholarships', zh: '可申请奖学金' }], ['deadline', { ar: 'موعد التقديم', en: 'Deadline', zh: '截止时间' }]];
+  function factsHtml(it) {
+    const m = it.meta || {};
+    const rows = FACTS.filter(f => m[f[0]]).map(f => '<dt>' + esc(pick(f[1])) + '</dt><dd>' + esc(pick(m[f[0]])) + '</dd>').join('');
+    if (!rows) return '';
+    const src = (m.sources || []).filter(u => /^https?:\/\//i.test(u)).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + ' ↗</a>').join(' · ');
+    return '<dl class="cg-facts">' + rows + '</dl>' + (m.caution ? '<p class="cg-warn">⚠ ' + esc(pick(m.caution)) + '</p>' : '') +
+      (src ? '<p class="cg-src">' + X('المصادر', 'Sources', '来源') + (m.asof ? ' (' + esc(m.asof) + ')' : '') + ': ' + src + '</p>' : '');
+  }
+  const shortFact = it => { const m = it.meta || {}; const v = m.tuition || m.stipend; if (!v) return ''; const t = pick(v); return '<p class="cg-short">💰 ' + esc(t.length > 140 ? t.slice(0, 140) + '…' : t) + '</p>'; };
   function card(it) {
     const f = favs()[it.id];
     const k = kindOf(it.kind);
     const href = '#/guide/' + it.kind + '/' + encodeURIComponent(it.slug);
-    return '<article class="cg-card"><header><div><h3><a href="' + href + '">' + esc(textOf(it.title)) + '</a></h3><small>' + (k ? k[1] + ' ' + esc(pick(k[2])) : '') + (it.city ? ' · ' + esc(cityLabel(it)) : '') + '</small></div>' +
+    return '<article class="cg-card"><header><div><h3><a href="' + href + '">' + esc(textOf(it.title)) + '</a></h3><small>' + (k ? k[1] + ' ' + esc(pick(k[2])) : '') + (it.city ? ' · ' + esc(cityLabel(it)) : '') + (it.country && it.country !== 'CN' ? ' · ' + esc(countryName(it.country)) : '') + '</small></div>' +
       '<button class="sc-star' + (f ? ' on' : '') + '" data-fav="' + esc(it.id) + '" aria-pressed="' + (f ? 'true' : 'false') + '" aria-label="' + esc(X('حفظ', 'Save', '收藏')) + '">' + (f ? '★' : '☆') + '</button></header>' +
-      '<p>' + esc(textOf(it.summary)) + '</p>' + ((it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
+      '<p>' + esc(textOf(it.summary)) + '</p>' + shortFact(it) + ((it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
       '<div class="cg-foot"><a class="btn ghost" href="' + href + '">' + X('التفاصيل', 'Details', '详情') + '</a>' + link(it) + (ISADMIN ? '<button class="btn ghost" data-edit="' + esc(it.id) + '">✎</button>' : '') + '</div></article>';
   }
   function wireFavs(v, redraw) {
@@ -99,7 +113,7 @@
     load().then(items => {
       const counts = {}; items.forEach(i => { if (i.published !== false) counts[i.kind] = (counts[i.kind] || 0) + 1; });
       const tiles = KINDS.filter(k => counts[k[0]]).map(k => '<a class="cg-tile" href="#/guide/' + k[0] + '"><span>' + k[1] + '</span><b>' + esc(pick(k[2])) + '</b><small>' + M.N(counts[k[0]]) + '</small></a>').join('') +
-        '<a class="cg-tile" href="#/scholarships"><span>🎓</span><b>' + X('المنح', 'Scholarships', '奖学金') + '</b></a>' +
+        '<a class="cg-tile" href="#/scholarship-checklist"><span>📋</span><b>' + X('مستندات التقديم', 'Document checklist', '申请材料') + '</b></a>' +
         '<a class="cg-tile" href="#/courses"><span>▶</span><b>' + X('الدورات', 'Courses', '课程') + '</b></a>' +
         '<a class="cg-tile" href="#/mocks"><span>⏱</span><b>' + X('اختبارات المحاكاة', 'Mock exams', '模拟考试') + '</b></a>' +
         '<a class="cg-tile" href="#/guide/tools"><span>🧮</span><b>' + X('الأدوات', 'Tools', '工具') + '</b></a>' +
@@ -119,27 +133,30 @@
       $('#gq', v).oninput = draw;
     });
   }
-  const searchText = i => [JSON.stringify(i.title), JSON.stringify(i.summary), i.city || '', (i.tags || []).join(' ')].join(' ').toLowerCase();
+  const searchText = i => [JSON.stringify(i.title), JSON.stringify(i.summary), i.city || '', countryName(i.country), (i.tags || []).join(' ')].join(' ').toLowerCase();
 
   /* ------------------------------------------------------------ list by kind */
-  const st = { q: '', tag: '' };
+  const st = { q: '', tag: '', c: '' };
   function vList(v, kind) {
     const k = kindOf(kind); if (!k) return vGuide(v);
     v.innerHTML = loadingHtml;
     load().then(items => {
       const all = items.filter(i => i.kind === kind && (i.published !== false || ISADMIN));
+      const countries = Array.from(new Set(all.map(i => i.country).filter(Boolean)));
       const tags = Array.from(new Set([].concat.apply([], all.map(i => i.tags || [])))).slice(0, 12);
       v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), esc(pick(k[2]))) + '<h1>' + k[1] + ' ' + esc(pick(k[2])) + '</h1>' +
         '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('بحث…', 'Search…', '搜索…')) + '" value="' + esc(st.q) + '">' + (ISADMIN ? '<button class="btn" id="gadd">+ ' + X('إضافة', 'Add', '添加') + '</button>' : '') + '</div>' +
+        (countries.length > 1 ? '<div class="sc-chips" id="gctry"><button class="sc-chip' + (st.c ? '' : ' on') + '" data-c="">' + X('كل الدول', 'All countries', '全部国家') + '</button>' + countries.map(c => '<button class="sc-chip' + (st.c === c ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(countryName(c)) + '</button>').join('') + '</div>' : '') +
         (tags.length ? '<div class="sc-chips" id="gtags"><button class="sc-chip' + (st.tag ? '' : ' on') + '" data-t="">' + X('الكل', 'All', '全部') + '</button>' + tags.map(t => '<button class="sc-chip' + (st.tag === t ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' : '') +
         '<div id="glist" class="cg-grid"></div></div>';
       const draw = () => {
         const q = st.q.trim().toLowerCase();
-        const rows = all.filter(i => (!st.tag || (i.tags || []).indexOf(st.tag) > -1) && (!q || searchText(i).indexOf(q) > -1));
+        const rows = all.filter(i => (!st.tag || (i.tags || []).indexOf(st.tag) > -1) && (!st.c || i.country === st.c) && (!q || searchText(i).indexOf(q) > -1));
         $('#glist', v).innerHTML = rows.length ? rows.map(card).join('') : '<div class="sc-empty">' + X('لا توجد نتائج.', 'No results.', '没有结果。') + '</div>';
         wireFavs(v, draw); wireEdit(v, items);
       };
       $('#gq', v).oninput = e => { st.q = e.target.value; draw(); };
+      $$('#gctry [data-c]', v).forEach(b => b.onclick = () => { st.c = b.dataset.c; vList(v, kind); });
       $$('#gtags [data-t]', v).forEach(b => b.onclick = () => { st.tag = b.dataset.t; vList(v, kind); });
       if ($('#gadd', v)) $('#gadd', v).onclick = () => editor(v, { kind }, () => vList(v, kind));
       draw();
@@ -157,7 +174,7 @@
       const related = items.filter(i => i.kind === kind && i.slug !== slug && i.published !== false).slice(0, 3);
       v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), '<a href="#/guide/' + kind + '">' + esc(pick(k[2])) + '</a>', esc(textOf(it.title))) +
         '<h1>' + esc(textOf(it.title)) + '</h1><p class="muted">' + k[1] + ' ' + esc(pick(k[2])) + (it.city ? ' · ' + esc(cityLabel(it)) : '') + '</p>' +
-        '<p>' + esc(textOf(it.summary)) + '</p>' + (it.body ? '<div class="cg-body">' + bodyHtml(textOf(it.body)) + '</div>' : '') +
+        '<p>' + esc(textOf(it.summary)) + '</p>' + factsHtml(it) + (it.body ? '<div class="cg-body">' + bodyHtml(textOf(it.body)) + '</div>' : '') +
         ((it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
         '<div class="cg-foot"><button class="btn ghost" id="gfav">' + (f ? '★ ' + X('محفوظ', 'Saved', '已收藏') : '☆ ' + X('احفظ', 'Save', '收藏')) + '</button>' + link(it) + '</div>' +
         (kind === 'service' ? requestForm(it) : '') +

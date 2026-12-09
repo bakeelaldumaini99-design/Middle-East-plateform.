@@ -6,7 +6,7 @@
 
 create table if not exists public.catalog_items (
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('university','major','destination','test','article','service','job')),
+  kind text not null check (kind in ('university','major','destination','test','article','service','job','scholarship')),
   slug text not null,
   title jsonb not null,                 -- {"ar":"..","en":"..","zh":".."}
   summary jsonb,
@@ -66,3 +66,8 @@ create policy p_req_admin on public.service_requests for all using (public.is_ad
 
 grant select on public.catalog_items, public.announcements to anon, authenticated;
 grant insert on public.service_requests to anon, authenticated;
+
+-- Existing databases: allow the 'scholarship' kind (added after the first release).
+alter table public.catalog_items drop constraint if exists catalog_items_kind_check;
+alter table public.catalog_items add constraint catalog_items_kind_check
+  check (kind in ('university','major','destination','test','article','service','job','scholarship'));

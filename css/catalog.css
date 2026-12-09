@@ -25,3 +25,9 @@
 .cg-modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100; overflow-y: auto; padding: 24px 12px; }
 .cg-modal .cg-form { max-width: 560px; margin: 0 auto; background: var(--card); padding: 20px; border-radius: var(--r); }
 section.cg-card { margin: 14px 0; }
+.cg-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 18px; margin: 12px 0; }
+.cg-facts dt { font-weight: 700; color: var(--crimson); }
+.cg-facts dd { margin: 0; }
+.cg-warn { background: var(--gold-soft); border-radius: var(--r-sm); padding: 8px 12px; font-size: 14px; }
+.cg-src { font-size: 13px; color: var(--muted); }
+.cg-short { font-size: 14px; background: var(--card-2); border-radius: var(--r-sm); padding: 6px 10px; }
