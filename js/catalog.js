@@ -1,5 +1,6 @@
-/* Guide: universities, majors, destinations, international tests, articles, services and tools.
-   Data comes from Supabase (table catalog_items) when configured, otherwise from js/catalog_seed.js.
+/* Guide: universities, scholarships, languages, majors, cities, tests, articles, services and tools
+   for China, Turkey, Malaysia (and Hungary for one scholarship).
+   Data comes from Supabase (table catalog_items) when configured, otherwise from the js/catalog_seed*.js files.
    Admins (profiles.role = 'admin') can add / edit / delete items right on the page.
    Loaded after scholarships.js; uses the helpers exposed on window.MEEP. */
 (function () {
@@ -11,20 +12,40 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const X = (ar, en, zh) => M.L({ ar, en, zh });
   const pick = o => M.L(o);
+  const PAGE = 24;
 
   const KINDS = [
     ['university', '🏛', { ar: 'الجامعات', en: 'Universities', zh: '高校' }],
     ['scholarship', '🎓', { ar: 'المنح والتمويل', en: 'Scholarships & funding', zh: '奖学金与资助' }],
+    ['language', '🗣', { ar: 'اللغات', en: 'Languages', zh: '语言' }],
     ['major', '📚', { ar: 'التخصصات', en: 'Majors', zh: '专业' }],
-    ['destination', '🌏', { ar: 'الوجهات', en: 'Destinations', zh: '城市' }],
+    ['destination', '🌏', { ar: 'المدن والوجهات', en: 'Cities & destinations', zh: '城市' }],
     ['test', '📝', { ar: 'الاختبارات الدولية', en: 'International tests', zh: '国际考试' }],
     ['article', '📰', { ar: 'المقالات', en: 'Articles', zh: '文章' }],
     ['service', '🛎', { ar: 'الخدمات', en: 'Services', zh: '服务' }],
     ['job', '💼', { ar: 'الوظائف', en: 'Jobs', zh: '职位' }]
   ];
-  const COUNTRIES = { CN: { ar: 'الصين', en: 'China', zh: '中国' }, TR: { ar: 'تركيا', en: 'Turkey', zh: '土耳其' }, HU: { ar: 'المجر', en: 'Hungary', zh: '匈牙利' } };
-  const countryName = c => COUNTRIES[c] ? pick(COUNTRIES[c]) : (c || '');
+  const COUNTRIES = {
+    CN: { flag: '🇨🇳', name: { ar: 'الصين', en: 'China', zh: '中国' }, blurb: { ar: 'مئات الجامعات، ومنح حكومية وإقليمية وجامعية، واختبارا CSCA وHSK.', en: 'Hundreds of universities, national, provincial and university scholarships, and the CSCA and HSK tests.', zh: '众多高校，国家、地方与高校奖学金，以及 CSCA 和 HSK 考试。' } },
+    TR: { flag: '🇹🇷', name: { ar: 'تركيا', en: 'Turkey', zh: '土耳其' }, blurb: { ar: 'جامعات حكومية ووقفية، ومنحة Türkiye Bursları، واختبار YÖS وسنة اللغة التركية.', en: 'State and foundation universities, the Türkiye Scholarships, the YÖS exam and the Turkish language year.', zh: '公立和基金会大学、土耳其奖学金、YÖS 考试与土耳其语预科年。' } },
+    MY: { flag: '🇲🇾', name: { ar: 'ماليزيا', en: 'Malaysia', zh: '马来西亚' }, blurb: { ar: 'جامعات حكومية وخاصة وفروع لجامعات أجنبية، ومنحتا MIS وMTCP للدراسات العليا.', en: 'Public and private universities, branch campuses of foreign universities, and the MIS and MTCP scholarships for postgraduate study.', zh: '公立、私立大学及外国大学分校，以及面向研究生的 MIS 与 MTCP 奖学金。' } },
+    HU: { flag: '🇭🇺', name: { ar: 'المجر', en: 'Hungary', zh: '匈牙利' }, blurb: { ar: 'منحة Stipendium Hungaricum الحكومية.', en: 'The Stipendium Hungaricum government scholarship.', zh: '匈牙利政府奖学金 Stipendium Hungaricum。' } }
+  };
+  const COUNTRY_ORDER = ['CN', 'TR', 'MY', 'HU'];
+  const countryName = c => COUNTRIES[c] ? pick(COUNTRIES[c].name) : (c || '');
   const kindOf = k => KINDS.find(x => x[0] === k);
+
+  /* Arabic tag -> display label in the other languages (the stored tags are Arabic) */
+  const TAGS = {
+    'هندسة وتقنية': ['Engineering & technology', '工程与技术'], 'طب وصحة': ['Medicine & health', '医学与健康'], 'تربية': ['Education', '教育'], 'زراعة': ['Agriculture', '农林'],
+    'اقتصاد وقانون': ['Economics & law', '经济与法律'], 'لغات': ['Languages', '语言'], 'قوميات': ['Nationalities', '民族'], 'علوم البحار': ['Ocean science', '海洋科学'],
+    'حكومية': ['Public', '公立'], 'خاصة': ['Private', '私立'], 'فرع جامعة أجنبية': ['Foreign branch campus', '外国大学分校'], 'إسلامية': ['Islamic', '伊斯兰'],
+    'هندسة': ['Engineering', '工程'], 'علوم': ['Science', '理科'], 'إنسانيات': ['Humanities', '人文'], 'طب': ['Medicine', '医学'], 'اقتصاد': ['Economics', '经济'], 'حاسوب': ['Computing', '计算机'],
+    'تقنية': ['Technology', '技术'], 'شامل': ['Comprehensive', '综合'], 'رياضيات': ['Maths', '数学'], 'فيزياء': ['Physics', '物理'], 'كيمياء': ['Chemistry', '化学'],
+    'لغة صينية': ['Chinese language', '汉语'], 'صيني': ['Chinese', '汉语'], 'إنجليزي': ['English', '英语'], 'تركي': ['Turkish', '土耳其语'], 'تقديم': ['Applying', '申请'], 'جامعات': ['Universities', '高校'],
+    'بكالوريوس': ['Bachelor', '本科'], 'ماجستير': ['Master', '硕士'], 'دكتوراه': ['PhD', '博士'], 'تركيا': ['Turkey', '土耳其'], 'ماليزيا': ['Malaysia', '马来西亚']
+  };
+  const tagLabel = t => { const m = TAGS[t], l = M.prefs().lang; return m && l !== 'ar' ? (l === 'zh' ? m[1] : m[0]) : t; };
 
   /* ------------------------------------------------------------ data layer */
   let sb = null, ITEMS = null, ANN = [], ISADMIN = false, SRC = 'local', loading = null;
@@ -61,8 +82,8 @@
   }
 
   /* ------------------------------------------------------------ helpers */
+  const fkey = it => it.kind + ':' + it.slug;                 /* favourites are keyed by kind:slug so they survive DB / local switches */
   const favs = () => { const D = M.data(); D.cat = D.cat || { fav: {} }; D.cat.fav = D.cat.fav || {}; return D.cat.fav; };
-  const route = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   const crumbs = (...p) => '<div class="crumbs"><a href="#/home">' + M.t('home') + '</a> / ' + p.join(' / ') + '</div>';
   const gl = () => '<a href="#/guide">' + X('الدليل', 'Guide', '指南') + '</a>';
   const textOf = o => pick(o);
@@ -81,37 +102,62 @@
     if (!/^https?:\/\//i.test(it.url)) return '';
     return '<a class="cg-ext" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + ' ↗</a>';
   };
-  const cityLabel = it => (it.meta && it.meta.cityAr && M.prefs().lang === 'ar') ? it.meta.cityAr : it.city;
+  const cityLabel = it => { const m = it.meta || {}, l = M.prefs().lang; return (l === 'ar' && m.cityAr) || (l === 'zh' && m.cityZh) || it.city; };
+  const tagsHtml = it => (it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(tagLabel(t)) + '</span>').join('') + '</div>' : '';
   /* tuition / stipend / coverage / deadline lines from meta, with sources */
-  const FACTS = [['tuition', { ar: 'الرسوم', en: 'Tuition', zh: '学费' }], ['coverage', { ar: 'ما تغطيه', en: 'Covers', zh: '资助内容' }], ['stipend', { ar: 'المخصص الشهري', en: 'Monthly stipend', zh: '月生活费' }], ['scholarships', { ar: 'المنح المتاحة', en: 'Scholarships', zh: '可申请奖学金' }], ['deadline', { ar: 'موعد التقديم', en: 'Deadline', zh: '截止时间' }]];
+  const FACTS = [['tuition', { ar: 'الرسوم', en: 'Tuition', zh: '学费' }], ['coverage', { ar: 'التفاصيل', en: 'Details', zh: '详情' }], ['stipend', { ar: 'المخصص الشهري', en: 'Monthly stipend', zh: '月生活费' }], ['scholarships', { ar: 'المنح المتاحة', en: 'Scholarships', zh: '可申请奖学金' }], ['deadline', { ar: 'موعد التقديم', en: 'Deadline', zh: '截止时间' }]];
   function factsHtml(it) {
     const m = it.meta || {};
     const rows = FACTS.filter(f => m[f[0]]).map(f => '<dt>' + esc(pick(f[1])) + '</dt><dd>' + esc(pick(m[f[0]])) + '</dd>').join('');
-    if (!rows) return '';
     const src = (m.sources || []).filter(u => /^https?:\/\//i.test(u)).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + ' ↗</a>').join(' · ');
-    return '<dl class="cg-facts">' + rows + '</dl>' + (m.caution ? '<p class="cg-warn">⚠ ' + esc(pick(m.caution)) + '</p>' : '') +
+    const noFee = it.kind === 'university' && !m.tuition ? '<p class="cg-warn">ℹ ' + X('لا تتوفر لدينا رسوم موثقة لهذه الجامعة بعد. راجع صفحة القبول الدولي في موقعها الرسمي.', 'We do not have documented fees for this university yet. Check the international admissions page on its official site.', '我们暂未收录该校的可靠学费数据，请查看学校官网国际招生页面。') + '</p>' : '';
+    if (!rows) return noFee + (src ? '<p class="cg-src">' + X('الموقع', 'Website', '网站') + ': ' + src + '</p>' : '');
+    return '<dl class="cg-facts">' + rows + '</dl>' + (m.caution ? '<p class="cg-warn">⚠ ' + esc(pick(m.caution)) + '</p>' : '') + noFee +
       (src ? '<p class="cg-src">' + X('المصادر', 'Sources', '来源') + (m.asof ? ' (' + esc(m.asof) + ')' : '') + ': ' + src + '</p>' : '');
   }
   const shortFact = it => { const m = it.meta || {}; const v = m.tuition || m.stipend; if (!v) return ''; const t = pick(v); return '<p class="cg-short">💰 ' + esc(t.length > 140 ? t.slice(0, 140) + '…' : t) + '</p>'; };
   function card(it) {
-    const f = favs()[it.id];
+    const f = favs()[fkey(it)];
     const k = kindOf(it.kind);
     const href = '#/guide/' + it.kind + '/' + encodeURIComponent(it.slug);
-    return '<article class="cg-card"><header><div><h3><a href="' + href + '">' + esc(textOf(it.title)) + '</a></h3><small>' + (k ? k[1] + ' ' + esc(pick(k[2])) : '') + (it.city ? ' · ' + esc(cityLabel(it)) : '') + (it.country && it.country !== 'CN' ? ' · ' + esc(countryName(it.country)) : '') + '</small></div>' +
-      '<button class="sc-star' + (f ? ' on' : '') + '" data-fav="' + esc(it.id) + '" aria-pressed="' + (f ? 'true' : 'false') + '" aria-label="' + esc(X('حفظ', 'Save', '收藏')) + '">' + (f ? '★' : '☆') + '</button></header>' +
-      '<p>' + esc(textOf(it.summary)) + '</p>' + shortFact(it) + ((it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
+    return '<article class="cg-card"><header><div><h3><a href="' + href + '">' + esc(textOf(it.title)) + '</a></h3><small>' + (k ? k[1] + ' ' + esc(pick(k[2])) : '') + (it.city ? ' · ' + esc(cityLabel(it)) : '') + (it.country && COUNTRIES[it.country] ? ' · ' + COUNTRIES[it.country].flag + ' ' + esc(countryName(it.country)) : '') + '</small></div>' +
+      '<button class="sc-star' + (f ? ' on' : '') + '" data-fav="' + esc(fkey(it)) + '" aria-pressed="' + (f ? 'true' : 'false') + '" aria-label="' + esc(X('حفظ', 'Save', '收藏')) + '">' + (f ? '★' : '☆') + '</button></header>' +
+      '<p>' + esc(textOf(it.summary)) + '</p>' + shortFact(it) + tagsHtml(it) +
       '<div class="cg-foot"><a class="btn ghost" href="' + href + '">' + X('التفاصيل', 'Details', '详情') + '</a>' + link(it) + (ISADMIN ? '<button class="btn ghost" data-edit="' + esc(it.id) + '">✎</button>' : '') + '</div></article>';
   }
   function wireFavs(v, redraw) {
-    $$('[data-fav]', v).forEach(b => b.onclick = () => { const F = favs(); F[b.dataset.fav] = !F[b.dataset.fav]; if (!F[b.dataset.fav]) delete F[b.dataset.fav]; M.save(); redraw(); });
+    $$('[data-fav]', v).forEach(b => b.onclick = () => { const F = favs(); if (F[b.dataset.fav]) delete F[b.dataset.fav]; else F[b.dataset.fav] = true; M.save(); redraw(); });
   }
   const loadingHtml = '<div class="cg-wrap"><p class="muted">…</p></div>';
+  /* search ignores Arabic hamza / ta marbuta / alef maqsura / diacritics, so "اسطنبول" finds "إسطنبول" */
+  const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');
+  const searchText = i => i._s || (i._s = norm([Object.values(i.title || {}).join(' '), Object.values(i.summary || {}).join(' '), i.city || '', (i.meta && (i.meta.cityAr || i.meta.cityZh)) || '', (COUNTRIES[i.country] ? Object.values(COUNTRIES[i.country].name).join(' ') : ''), (i.tags || []).join(' ')].join(' ')));
+  const params = () => new URLSearchParams((location.hash.split('?')[1]) || '');
+
+  /* general fee notes shown above the university and scholarship lists (built from the figures found, all approximate) */
+  const NOTES = {
+    university: {
+      CN: () => X('الرسوم في الصين: في الجامعات التي وثّقتها يتراوح البكالوريوس بالصينية بين نحو 18,000 و42,000 يوان سنويًا، والبرامج بالإنجليزية أعلى بكثير (من نحو 38,000 للطب إلى 120,000 للهندسة في بعض الجامعات). مصادر متفاوتة التاريخ، وللجامعات غير الموثقة راجع موقعها.', 'Fees in China: at the universities I documented, Chinese-taught bachelor’s programmes run from about CNY 18,000 to 42,000 a year, while English-taught programmes cost much more (from about 38,000 for medicine to 120,000 for engineering at some universities). Sources vary in date; for undocumented universities check their sites.', '中国学费：在已收录的高校中，中文授课本科约 18,000–42,000 元/年，英文授课项目高得多（部分高校医学约 38,000 元，工程约 120,000 元）。来源时间不一，未收录的高校请查看其官网。'),
+      TR: () => X('الرسوم في تركيا: الجامعات الحكومية تحدد رسوم الدوليين كل سنة (أدلة ثانوية غير رسمية تذكر نحو 250–1,500 دولار للبكالوريوس). الجامعات الوقفية أغلى (من نحو 18,000 إلى 36,500 دولار في الأمثلة التي وجدتها) مع إعفاءات جدارة.', 'Fees in Turkey: state universities set international fees every year (unofficial secondary guides cite roughly USD 250–1,500 for bachelor’s). Foundation universities cost more (about USD 18,000 to 36,500 in the examples I found) with merit waivers.', '土耳其学费：公立大学每年自行确定国际生学费（非官方资料称本科约 250–1,500 美元）。基金会大学更贵（所查示例约 18,000–36,500 美元），但有优秀奖学金减免。'),
+      MY: () => X('الرسوم في ماليزيا: بعض الجامعات الحكومية تنشر رسوم البرنامج كاملًا لا للسنة (مثل جامعة ملايا)، بينما تنشر الخاصة وفروع الجامعات الأجنبية رسومًا سنوية (مثال: الهندسة المدنية في هيريوت وات ماليزيا نحو 24,060 رينغت سنويًا).', 'Fees in Malaysia: some public universities publish the fee for the whole programme rather than per year (for example Universiti Malaya), while private universities and branch campuses publish annual fees (for example Civil Engineering at Heriot-Watt Malaysia about RM 24,060 a year).', '马来西亚学费：部分公立大学公布的是整个专业的总费用而非每年（如马来亚大学），私立大学与外国分校多公布年费（如赫瑞瓦特大学马来西亚校区土木工程约 24,060 林吉特/年）。')
+    },
+    scholarship: {
+      '': () => X('تواريخ التقديم المذكورة في أغلب البطاقات هي لدورة 2026 وقد انتهت. راجع الموقع الرسمي لدورة 2027.', 'Most deadlines shown are for the 2026 round and have passed. Check the official site for the 2027 round.', '多数卡片所示截止日期为 2026 年度，现已过期。请查看官网获取 2027 年度信息。')
+    }
+  };
+  const notesHtml = (kind, c) => {
+    const n = NOTES[kind]; if (!n) return '';
+    const list = c ? (n[c] ? [n[c]] : []) : (n[''] ? [n['']] : Object.keys(n).map(k => n[k]));
+    return list.length ? '<div class="cg-warn">' + list.map(f => '<p>ℹ ' + esc(f()) + '</p>').join('') + '</div>' : '';
+  };
 
   /* ------------------------------------------------------------ hub */
   function vGuide(v) {
     M = window.MEEP; v.innerHTML = loadingHtml;
     load().then(items => {
-      const counts = {}; items.forEach(i => { if (i.published !== false) counts[i.kind] = (counts[i.kind] || 0) + 1; });
+      const live = items.filter(i => i.published !== false);
+      const counts = {}, byCountry = {}; live.forEach(i => { counts[i.kind] = (counts[i.kind] || 0) + 1; if (i.country) byCountry[i.country] = (byCountry[i.country] || 0) + 1; });
+      const ctry = COUNTRY_ORDER.filter(c => byCountry[c]).map(c => '<a class="cg-tile cg-country" href="#/guide/country/' + c + '"><span>' + COUNTRIES[c].flag + '</span><b>' + esc(countryName(c)) + '</b><small>' + M.N(byCountry[c]) + '</small></a>').join('');
       const tiles = KINDS.filter(k => counts[k[0]]).map(k => '<a class="cg-tile" href="#/guide/' + k[0] + '"><span>' + k[1] + '</span><b>' + esc(pick(k[2])) + '</b><small>' + M.N(counts[k[0]]) + '</small></a>').join('') +
         '<a class="cg-tile" href="#/scholarship-checklist"><span>📋</span><b>' + X('مستندات التقديم', 'Document checklist', '申请材料') + '</b></a>' +
         '<a class="cg-tile" href="#/courses"><span>▶</span><b>' + X('الدورات', 'Courses', '课程') + '</b></a>' +
@@ -119,46 +165,69 @@
         '<a class="cg-tile" href="#/guide/tools"><span>🧮</span><b>' + X('الأدوات', 'Tools', '工具') + '</b></a>' +
         '<a class="cg-tile" href="#/guide/favs"><span>★</span><b>' + X('المفضلة', 'Saved', '收藏') + '</b><small>' + M.N(Object.keys(favs()).length) + '</small></a>';
       const ann = ANN.filter(a => a.published !== false).map(a => '<div class="cg-ann">📣 <b>' + esc(textOf(a.title)) + '</b>' + (a.body ? ' — ' + esc(textOf(a.body)) : '') + (a.url ? ' ' + link(a) : '') + '</div>').join('');
-      v.innerHTML = '<div class="cg-wrap">' + crumbs(X('الدليل', 'Guide', '指南')) + '<h1>' + X('دليل الدراسة في الصين', 'Study-in-China guide', '赴华留学指南') + '</h1>' +
-        '<p class="muted">' + X('الجامعات والتخصصات والمدن والاختبارات والمقالات في مكان واحد. المعلومات عامة، وتأكد من الرسوم والمواعيد من المواقع الرسمية.', 'Universities, majors, cities, tests and articles in one place. Information is general; confirm fees and deadlines on official sites.', '高校、专业、城市、考试和文章汇总。信息为通用介绍，费用与截止日期请以官网为准。') + '</p>' +
-        ann + '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('ابحث في كل الدليل…', 'Search the whole guide…', '搜索全部内容…')) + '"></div><div id="gres"></div><div class="cg-tiles" id="gtiles">' + tiles + '</div></div>';
+      v.innerHTML = '<div class="cg-wrap">' + crumbs(X('الدليل', 'Guide', '指南')) + '<h1>' + X('دليل الدراسة: الصين وتركيا وماليزيا', 'Study guide: China, Turkey and Malaysia', '留学指南：中国、土耳其、马来西亚') + '</h1>' +
+        '<p class="muted">' + X('الجامعات والمنح واللغات والتخصصات والمدن والاختبارات والمقالات في مكان واحد، مع التركيز على الصين. المعلومات عامة وبعضها من مصادر غير رسمية، فتأكد من الرسوم والمواعيد من المواقع الرسمية.', 'Universities, scholarships, languages, majors, cities, tests and articles in one place, with a focus on China. Information is general and some comes from unofficial sources; confirm fees and deadlines on official sites.', '高校、奖学金、语言、专业、城市、考试和文章汇总，以中国为主。信息为通用介绍，部分来自非官方来源，费用与截止日期请以官网为准。') + '</p>' +
+        ann + '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('ابحث في كل الدليل…', 'Search the whole guide…', '搜索全部内容…')) + '"></div><div id="gres"></div>' +
+        '<div id="gtiles"><h3>' + X('تصفح حسب الدولة', 'Browse by country', '按国家浏览') + '</h3><div class="cg-tiles">' + ctry + '</div><h3>' + X('تصفح حسب النوع', 'Browse by type', '按类型浏览') + '</h3><div class="cg-tiles">' + tiles + '</div></div></div>';
       const draw = () => {
-        const q = $('#gq', v).value.trim().toLowerCase(), box = $('#gres', v);
+        const q = norm($('#gq', v).value.trim()), box = $('#gres', v);
         $('#gtiles', v).classList.toggle('hidden', !!q);
         if (!q) { box.innerHTML = ''; return; }
-        const rows = items.filter(i => i.published !== false && searchText(i).indexOf(q) > -1).slice(0, 30);
+        const rows = live.filter(i => searchText(i).indexOf(q) > -1).slice(0, 30);
         box.innerHTML = rows.length ? '<div class="cg-grid">' + rows.map(card).join('') + '</div>' : '<div class="sc-empty">' + X('لا توجد نتائج.', 'No results.', '没有结果。') + '</div>';
         wireFavs(v, draw); wireEdit(v, items);
       };
       $('#gq', v).oninput = draw;
     });
   }
-  const searchText = i => [JSON.stringify(i.title), JSON.stringify(i.summary), i.city || '', countryName(i.country), (i.tags || []).join(' ')].join(' ').toLowerCase();
+
+  /* ------------------------------------------------------------ one country */
+  function vCountry(v, code) {
+    const c = COUNTRIES[code]; if (!c) return vGuide(v);
+    v.innerHTML = loadingHtml;
+    load().then(items => {
+      const live = items.filter(i => i.published !== false && i.country === code), counts = {};
+      live.forEach(i => counts[i.kind] = (counts[i.kind] || 0) + 1);
+      const tiles = KINDS.filter(k => counts[k[0]]).map(k => '<a class="cg-tile" href="#/guide/' + k[0] + '?c=' + code + '"><span>' + k[1] + '</span><b>' + esc(pick(k[2])) + '</b><small>' + M.N(counts[k[0]]) + '</small></a>').join('');
+      v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), esc(countryName(code))) + '<h1>' + c.flag + ' ' + esc(countryName(code)) + '</h1><p class="muted">' + esc(pick(c.blurb)) + '</p><div class="cg-tiles">' + tiles + '</div></div>';
+    });
+  }
 
   /* ------------------------------------------------------------ list by kind */
-  const st = { q: '', tag: '', c: '' };
+  const st = { kind: '', q: '', tag: '', c: '', city: '', n: PAGE };
   function vList(v, kind) {
     const k = kindOf(kind); if (!k) return vGuide(v);
     v.innerHTML = loadingHtml;
+    const pc = params().get('c');
+    if (st.kind !== kind || pc !== null) { Object.assign(st, { kind, q: '', tag: '', c: COUNTRIES[pc] ? pc : '', city: '', n: PAGE }); if (pc !== null) history.replaceState(null, '', location.hash.split('?')[0]); }
     load().then(items => {
       const all = items.filter(i => i.kind === kind && (i.published !== false || ISADMIN));
-      const countries = Array.from(new Set(all.map(i => i.country).filter(Boolean)));
-      const tags = Array.from(new Set([].concat.apply([], all.map(i => i.tags || [])))).slice(0, 12);
+      const countries = COUNTRY_ORDER.filter(c => all.some(i => i.country === c));
+      const inCountry = all.filter(i => !st.c || i.country === st.c);
+      const freq = {}; inCountry.forEach(i => (i.tags || []).forEach(t => freq[t] = (freq[t] || 0) + 1));
+      const tags = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 12);
+      const cities = Array.from(new Set(inCountry.map(i => i.city).filter(Boolean))).sort();
+      const cityOpt = c => { const it = inCountry.find(i => i.city === c); return it ? cityLabel(it) : c; };
       v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), esc(pick(k[2]))) + '<h1>' + k[1] + ' ' + esc(pick(k[2])) + '</h1>' +
-        '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('بحث…', 'Search…', '搜索…')) + '" value="' + esc(st.q) + '">' + (ISADMIN ? '<button class="btn" id="gadd">+ ' + X('إضافة', 'Add', '添加') + '</button>' : '') + '</div>' +
-        (countries.length > 1 ? '<div class="sc-chips" id="gctry"><button class="sc-chip' + (st.c ? '' : ' on') + '" data-c="">' + X('كل الدول', 'All countries', '全部国家') + '</button>' + countries.map(c => '<button class="sc-chip' + (st.c === c ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(countryName(c)) + '</button>').join('') + '</div>' : '') +
-        (tags.length ? '<div class="sc-chips" id="gtags"><button class="sc-chip' + (st.tag ? '' : ' on') + '" data-t="">' + X('الكل', 'All', '全部') + '</button>' + tags.map(t => '<button class="sc-chip' + (st.tag === t ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' : '') +
-        '<div id="glist" class="cg-grid"></div></div>';
+        '<div class="sc-bar"><input id="gq" type="search" placeholder="' + esc(X('بحث…', 'Search…', '搜索…')) + '" value="' + esc(st.q) + '">' + (cities.length > 8 ? '<select id="gcity"><option value="">' + X('كل المدن', 'All cities', '全部城市') + '</option>' + cities.map(c => '<option value="' + esc(c) + '"' + (st.city === c ? ' selected' : '') + '>' + esc(cityOpt(c)) + '</option>').join('') + '</select>' : '') + (ISADMIN ? '<button class="btn" id="gadd">+ ' + X('إضافة', 'Add', '添加') + '</button>' : '') + '</div>' +
+        (countries.length > 1 ? '<div class="sc-chips" id="gctry"><button class="sc-chip' + (st.c ? '' : ' on') + '" data-c="">' + X('كل الدول', 'All countries', '全部国家') + '</button>' + countries.map(c => '<button class="sc-chip' + (st.c === c ? ' on' : '') + '" data-c="' + c + '">' + COUNTRIES[c].flag + ' ' + esc(countryName(c)) + '</button>').join('') + '</div>' : '') +
+        (tags.length ? '<div class="sc-chips" id="gtags"><button class="sc-chip' + (st.tag ? '' : ' on') + '" data-t="">' + X('الكل', 'All', '全部') + '</button>' + tags.map(t => '<button class="sc-chip' + (st.tag === t ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(tagLabel(t)) + '</button>').join('') + '</div>' : '') +
+        notesHtml(kind, st.c) + '<p class="muted" id="gcount"></p><div id="glist" class="cg-grid"></div><div class="cg-more"><button class="btn ghost hidden" id="gmore"></button></div></div>';
       const draw = () => {
-        const q = st.q.trim().toLowerCase();
-        const rows = all.filter(i => (!st.tag || (i.tags || []).indexOf(st.tag) > -1) && (!st.c || i.country === st.c) && (!q || searchText(i).indexOf(q) > -1));
-        $('#glist', v).innerHTML = rows.length ? rows.map(card).join('') : '<div class="sc-empty">' + X('لا توجد نتائج.', 'No results.', '没有结果。') + '</div>';
+        const q = norm(st.q.trim());
+        const rows = inCountry.filter(i => (!st.tag || (i.tags || []).indexOf(st.tag) > -1) && (!st.city || i.city === st.city) && (!q || searchText(i).indexOf(q) > -1));
+        $('#glist', v).innerHTML = rows.length ? rows.slice(0, st.n).map(card).join('') : '<div class="sc-empty">' + X('لا توجد نتائج.', 'No results.', '没有结果。') + '</div>';
+        $('#gcount', v).textContent = rows.length ? X('يعرض ', 'Showing ', '显示 ') + M.N(Math.min(st.n, rows.length)) + X(' من ', ' of ', ' / ') + M.N(rows.length) : '';
+        const more = $('#gmore', v), left = rows.length - st.n;
+        more.classList.toggle('hidden', left <= 0); more.textContent = X('عرض المزيد', 'Show more', '显示更多') + ' (' + M.N(Math.max(0, left)) + ')';
+        more.onclick = () => { st.n += PAGE; draw(); };
         wireFavs(v, draw); wireEdit(v, items);
       };
-      $('#gq', v).oninput = e => { st.q = e.target.value; draw(); };
-      $$('#gctry [data-c]', v).forEach(b => b.onclick = () => { st.c = b.dataset.c; vList(v, kind); });
-      $$('#gtags [data-t]', v).forEach(b => b.onclick = () => { st.tag = b.dataset.t; vList(v, kind); });
-      if ($('#gadd', v)) $('#gadd', v).onclick = () => editor(v, { kind }, () => vList(v, kind));
+      $('#gq', v).oninput = e => { st.q = e.target.value; st.n = PAGE; draw(); };
+      if ($('#gcity', v)) $('#gcity', v).onchange = e => { st.city = e.target.value; st.n = PAGE; draw(); };
+      $$('#gctry [data-c]', v).forEach(b => b.onclick = () => { st.c = b.dataset.c; st.city = ''; st.tag = ''; st.n = PAGE; vList(v, kind); });
+      $$('#gtags [data-t]', v).forEach(b => b.onclick = () => { st.tag = b.dataset.t; st.n = PAGE; vList(v, kind); });
+      if ($('#gadd', v)) $('#gadd', v).onclick = () => editor(v, { kind, country: st.c || 'CN' }, () => load(true).then(() => vList(v, kind)));
       draw();
     });
   }
@@ -170,17 +239,17 @@
       const it = items.find(i => i.kind === kind && i.slug === slug);
       const k = kindOf(kind);
       if (!it || !k) return vList(v, kind);
-      const f = favs()[it.id];
-      const related = items.filter(i => i.kind === kind && i.slug !== slug && i.published !== false).slice(0, 3);
+      const f = favs()[fkey(it)];
+      const related = items.filter(i => i.kind === kind && i.slug !== slug && i.published !== false && i.country === it.country).slice(0, 3);
       v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), '<a href="#/guide/' + kind + '">' + esc(pick(k[2])) + '</a>', esc(textOf(it.title))) +
-        '<h1>' + esc(textOf(it.title)) + '</h1><p class="muted">' + k[1] + ' ' + esc(pick(k[2])) + (it.city ? ' · ' + esc(cityLabel(it)) : '') + '</p>' +
-        '<p>' + esc(textOf(it.summary)) + '</p>' + factsHtml(it) + (it.body ? '<div class="cg-body">' + bodyHtml(textOf(it.body)) + '</div>' : '') +
-        ((it.tags || []).length ? '<div class="cg-tags">' + it.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
-        '<div class="cg-foot"><button class="btn ghost" id="gfav">' + (f ? '★ ' + X('محفوظ', 'Saved', '已收藏') : '☆ ' + X('احفظ', 'Save', '收藏')) + '</button>' + link(it) + '</div>' +
+        '<h1>' + esc(textOf(it.title)) + '</h1><p class="muted">' + k[1] + ' ' + esc(pick(k[2])) + (it.city ? ' · ' + esc(cityLabel(it)) : '') + (it.country && COUNTRIES[it.country] ? ' · ' + COUNTRIES[it.country].flag + ' ' + esc(countryName(it.country)) : '') + '</p>' +
+        '<p>' + esc(textOf(it.summary)) + '</p>' + factsHtml(it) + (it.body ? '<div class="cg-body">' + bodyHtml(textOf(it.body)) + '</div>' : '') + tagsHtml(it) +
+        '<div class="cg-foot"><button class="btn ghost" id="gfav">' + (f ? '★ ' + X('محفوظ', 'Saved', '已收藏') : '☆ ' + X('احفظ', 'Save', '收藏')) + '</button>' + link(it) + (ISADMIN ? '<button class="btn ghost" id="gedit">✎</button>' : '') + '</div>' +
         (kind === 'service' ? requestForm(it) : '') +
         (related.length ? '<h3>' + X('المزيد', 'More', '更多') + '</h3><div class="cg-grid">' + related.map(card).join('') + '</div>' : '') + '</div>';
-      $('#gfav', v).onclick = () => { const F = favs(); if (F[it.id]) delete F[it.id]; else F[it.id] = true; M.save(); vItem(v, kind, slug); };
-      wireFavs(v, () => vItem(v, kind, slug));
+      $('#gfav', v).onclick = () => { const F = favs(), key = fkey(it); if (F[key]) delete F[key]; else F[key] = true; M.save(); vItem(v, kind, slug); };
+      if ($('#gedit', v)) $('#gedit', v).onclick = () => editor(v, it, () => load(true).then(() => vItem(v, kind, slug)));
+      wireFavs(v, () => vItem(v, kind, slug)); wireEdit(v, items);
       if (kind === 'service') wireRequest(v, it);
     });
   }
@@ -208,7 +277,7 @@
     v.innerHTML = loadingHtml;
     load().then(items => {
       const draw = () => {
-        const F = favs(), rows = items.filter(i => F[i.id] && i.published !== false);
+        const F = favs(), rows = items.filter(i => F[fkey(i)] && i.published !== false);
         v.innerHTML = '<div class="cg-wrap">' + crumbs(gl(), X('المفضلة', 'Saved', '收藏')) + '<h1>★ ' + X('المفضلة', 'Saved', '收藏') + '</h1>' +
           (rows.length ? '<div class="cg-grid">' + rows.map(card).join('') + '</div>' : '<div class="sc-empty">' + X('لم تحفظ شيئًا بعد. اضغط ☆ على أي بطاقة.', 'Nothing saved yet. Tap ☆ on any card.', '还没有收藏，点击卡片上的 ☆。') + '</div>') + '</div>';
         wireFavs(v, draw);
@@ -242,18 +311,20 @@
   }
 
   /* ------------------------------------------------------------ admin editor */
-  function wireEdit(v, items) { $$('[data-edit]', v).forEach(b => b.onclick = () => { const it = items.find(i => i.id === b.dataset.edit); if (it) editor(v, it, () => { load(true).then(() => route()[1] ? vList(v, route()[1]) : vGuide(v)); }); }); }
+  function wireEdit(v, items) { $$('[data-edit]', v).forEach(b => b.onclick = () => { const it = items.find(i => i.id === b.dataset.edit); if (it) editor(v, it, () => load(true).then(() => vGuideRouter(v))); }); }
   function editor(v, it, done) {
     const T = (o, l) => (o && o[l]) || '';
     const box = document.createElement('div'); box.className = 'cg-modal';
     box.innerHTML = '<form class="cg-form" id="ged"><h3>' + (it.id ? '✎' : '+') + ' ' + esc(pick((kindOf(it.kind) || KINDS[0])[2])) + '</h3>' +
       '<select name="kind">' + KINDS.map(k => '<option value="' + k[0] + '"' + (k[0] === it.kind ? ' selected' : '') + '>' + esc(pick(k[2])) + '</option>').join('') + '</select>' +
+      '<input name="country" placeholder="Country code (CN, TR, MY, HU…)" maxlength="3" value="' + esc(it.country || 'CN') + '">' +
       '<input name="slug" placeholder="slug (a-z, 0-9, -)" pattern="[a-z0-9\\-]+" value="' + esc(it.slug || '') + '">' +
       ['ar', 'en', 'zh'].map(l => '<input name="t_' + l + '" placeholder="Title ' + l + '" value="' + esc(T(it.title, l)) + '">').join('') +
       ['ar', 'en', 'zh'].map(l => '<textarea name="s_' + l + '" rows="2" placeholder="Summary ' + l + '">' + esc(T(it.summary, l)) + '</textarea>').join('') +
       ['ar', 'en', 'zh'].map(l => '<textarea name="b_' + l + '" rows="3" placeholder="Body ' + l + ' (- for bullets)">' + esc(T(it.body, l)) + '</textarea>').join('') +
       '<input name="city" placeholder="City" value="' + esc(it.city || '') + '"><input name="url" placeholder="https://…" value="' + esc(it.url || '') + '">' +
       '<input name="tags" placeholder="tags, comma separated" value="' + esc((it.tags || []).join(', ')) + '">' +
+      '<textarea name="meta" rows="6" dir="ltr" placeholder=\'meta JSON: {"tuition":{"ar":"…","en":"…"},"sources":["https://…"],"asof":"2026"}\'>' + esc(JSON.stringify(it.meta || {}, null, 1)) + '</textarea>' +
       '<label><input type="checkbox" name="pub"' + (it.published === false ? '' : ' checked') + '> published</label>' +
       '<div class="cg-foot"><button class="btn" type="submit">✓</button><button class="btn ghost" type="button" id="gcx">✕</button>' + (it.id && SRC === 'db' ? '<button class="btn ghost" type="button" id="gdel">🗑</button>' : '') + '</div><p class="muted" id="gem"></p></form>';
     document.body.appendChild(box);
@@ -264,8 +335,10 @@
     $('#ged', box).onsubmit = async e => {
       e.preventDefault(); const f = e.target, c = await client();
       if (!c || SRC !== 'db') { $('#gem', box).textContent = 'Database not connected: run supabase/catalog.sql and catalog_seed.sql first.'; return; }
-      const row = { kind: f.kind.value, slug: f.slug.value.trim() || (obj(f, 't') && (obj(f, 't').en || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || ('item-' + Date.now()),
-        title: obj(f, 't'), summary: obj(f, 's'), body: obj(f, 'b'), city: f.city.value.trim() || null, url: f.url.value.trim() || null,
+      let meta = {};
+      try { meta = f.meta.value.trim() ? JSON.parse(f.meta.value) : {}; if (!meta || typeof meta !== 'object' || Array.isArray(meta)) throw new Error('not an object'); } catch (err) { $('#gem', box).textContent = 'meta must be a JSON object'; return; }
+      const row = { kind: f.kind.value, country: (f.country.value.trim() || 'CN').toUpperCase(), slug: f.slug.value.trim() || (obj(f, 't') && (obj(f, 't').en || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) || ('item-' + Date.now()),
+        title: obj(f, 't'), summary: obj(f, 's'), body: obj(f, 'b'), city: f.city.value.trim() || null, url: f.url.value.trim() || null, meta,
         tags: f.tags.value.split(',').map(s => s.trim()).filter(Boolean), published: f.pub.checked };
       if (!row.title) { $('#gem', box).textContent = 'Title required'; return; }
       if (row.url && !/^(https?:\/\/|#\/|wa$)/i.test(row.url)) { $('#gem', box).textContent = 'URL must start with https://'; return; }
@@ -279,10 +352,11 @@
   /* ------------------------------------------------------------ router glue */
   function vGuideRouter(v) {
     M = window.MEEP;
-    const p = route(), a = p[1], b = p[2] && decodeURIComponent(p[2]);
+    const p = location.hash.replace(/^#\/?/, '').split('?')[0].split('/'), a = p[1], b = p[2] && decodeURIComponent(p[2]);
     if (!a) return vGuide(v);
     if (a === 'tools') return vTools(v);
     if (a === 'favs') return vFavs(v);
+    if (a === 'country') return vCountry(v, b);
     if (b) return vItem(v, a, b);
     return vList(v, a);
   }

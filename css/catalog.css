@@ -31,3 +31,11 @@ section.cg-card { margin: 14px 0; }
 .cg-warn { background: var(--gold-soft); border-radius: var(--r-sm); padding: 8px 12px; font-size: 14px; }
 .cg-src { font-size: 13px; color: var(--muted); }
 .cg-short { font-size: 14px; background: var(--card-2); border-radius: var(--r-sm); padding: 6px 10px; }
+.cg-warn p { margin: 4px 0; color: inherit; }
+.cg-warn { margin: 10px 0; line-height: 1.7; }
+p.cg-warn { margin: 8px 0; }
+.sc-bar select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 10px 14px; font: inherit; min-width: 160px; }
+.cg-more { text-align: center; margin: 14px 0 6px; }
+.cg-country span { font-size: 36px; }
+.cg-country { border-color: var(--gold); }
+.cg-wrap > h3, #gtiles > h3 { margin: 22px 0 4px; }
