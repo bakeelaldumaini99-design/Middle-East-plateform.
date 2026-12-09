@@ -19,6 +19,8 @@
   function rnd(seed) { let x = seed | 0 || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 1e6) / 1e6; }; }
   function shuffle(a, seed) { const r = rnd(seed); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const crumbs = label => '<div class="crumbs"><a href="#/home">' + M.t('home') + '</a> / ' + label + '</div>';
+  /* pages that belong to the CSCA academy start their trail at the academy page, not at the portal */
+  const ccrumbs = label => '<div class="crumbs"><a href="#/csca">' + M.t('csca') + '</a> / ' + label + '</div>';
 
   /* ------------------------------------------------------------ placement test */
   const PL_SUBJ = ['math', 'chinese'];
@@ -38,7 +40,7 @@
     const s = params.get('s');
     if (!s || PL_SUBJ.indexOf(s) === -1) {
       const last = M.data().placement || {};
-      v.innerHTML = crumbs(X('اختبار تحديد المستوى', 'Placement test', '水平测试')) +
+      v.innerHTML = ccrumbs(X('اختبار تحديد المستوى', 'Placement test', '水平测试')) +
         '<h1>🎯 ' + X('اختبار تحديد المستوى المجاني', 'Free placement test', '免费水平测试') + '</h1>' +
         '<p class="muted">' + X('10 أسئلة متدرجة الصعوبة (سهل ← متوسط ← صعب) من بنك أسئلة CSCA. تحصل فورًا على مستواك، ونقاط ضعفك، وخطة مذاكرة مقترحة.', '10 questions of rising difficulty (easy → medium → hard) from the CSCA bank. Get your level, weak topics and a suggested study plan instantly.', '从CSCA题库抽取10道由易到难的题目，立即获得你的水平、薄弱知识点和推荐学习计划。') + '</p>' +
         '<div class="grid g2">' + PL_SUBJ.map(id => {
@@ -54,7 +56,7 @@
     function draw() {
       if (i >= qs.length) return result();
       const q = qs[i];
-      v.innerHTML = crumbs('<a href="#/placement">' + X('اختبار تحديد المستوى', 'Placement test', '水平测试') + '</a> / ' + M.L(M.SUBJ[s].name)) +
+      v.innerHTML = ccrumbs('<a href="#/placement">' + X('اختبار تحديد المستوى', 'Placement test', '水平测试') + '</a> / ' + M.L(M.SUBJ[s].name)) +
         '<div class="row" style="justify-content:space-between;margin-bottom:12px"><b>' + M.N(i + 1) + ' ' + M.t('of') + ' ' + M.N(qs.length) + '</b><div class="bar" style="flex:1;max-width:400px"><i style="width:' + (i / qs.length * 100) + '%"></i></div></div>';
       v.appendChild(M.questionCard(q, { num: i + 1, mock: { sel: sel[i], onSelect: k => { sel[i] = k; nb.disabled = false; } } }));
       v.insertAdjacentHTML('beforeend', '<div class="qnav"><button class="btn ghost" id="pv" ' + (i === 0 ? 'disabled' : '') + '>' + M.t('prev') + '</button><button class="btn" id="nx" ' + (sel[i] == null ? 'disabled' : '') + '>' + (i === qs.length - 1 ? X('أنهِ واعرض النتيجة', 'Finish & see result', '交卷并查看结果') : M.t('next')) + '</button></div>');
@@ -77,7 +79,7 @@
       const res = Object.assign({}, M.data().placement || {}); res[s] = { score, lvl, at: Date.now() };
       M.data().placement = res; M.save();
       const weakL = Object.keys(weak).map(id => M.CUR.lessonById[id]).filter(Boolean);
-      v.innerHTML = crumbs('<a href="#/placement">' + X('اختبار تحديد المستوى', 'Placement test', '水平测试') + '</a> / ' + M.L(M.SUBJ[s].name)) +
+      v.innerHTML = ccrumbs('<a href="#/placement">' + X('اختبار تحديد المستوى', 'Placement test', '水平测试') + '</a> / ' + M.L(M.SUBJ[s].name)) +
         '<div class="card" style="text-align:center;max-width:640px;margin:10px auto 18px"><div class="score-big">' + M.N(score) + '/' + M.N(qs.length) + '</div>' +
         '<h2 style="margin:6px 0">' + X('مستواك', 'Your level', '你的水平') + ': <span style="color:var(--crimson)">' + names[lvl] + '</span></h2><p>' + advice + '</p>' +
         '<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn gold" href="#/plan?d=' + days + '">🗓 ' + X('أنشئ خطتي المقترحة', 'Create my suggested plan', '生成推荐计划') + ' (' + M.N(days) + ' ' + X('يومًا', 'days', '天') + ')</a><a class="btn ghost" href="#/placement">' + M.t('tryAgain') + '</a></div></div>' +
@@ -412,7 +414,7 @@
     ACTIVE = (params.get('s') || 'math') === 'chinese' ? LANGS.concat([['zh', '中文', 'ltr']]) : LANGS;
     const s = params.get('s') || 'math', mode = params.get('m') || 'l', lid = params.get('l') || '';
     const sj = M.SUBJ[s];
-    const head = crumbs(X('عربي + إنجليزي معًا', 'Arabic + English together', '阿英对照')) +
+    const head = ccrumbs(X('عربي + إنجليزي معًا', 'Arabic + English together', '阿英对照')) +
       '<h1>🌐 ' + X('القسم الثنائي: عربي · English', 'Bilingual section: عربي · English', '双语对照：عربي · English') + '</h1>' +
       '<p class="muted">' + X('كل درس وكل سؤال معروض بالعربية والإنجليزية تحت بعضهما — مفيد لتتعلم المصطلحات كما ستراها في الاختبار. هذا القسم مستقل ولا يغيّر لغة بقية الأقسام.', 'Every lesson and question shown in Arabic and English, stacked — great for learning terms as they appear in the exam. This section is independent and does not change the language of other sections.', '每个课程和题目都以阿拉伯语和英语上下对照显示。本栏目独立，不影响其他栏目的语言。') + '</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">' + ['math', 'physics', 'chemistry', 'chinese'].map(id => '<a class="btn sm ' + (id === s ? '' : 'ghost') + '" href="#/tri?s=' + id + '&m=' + mode + '">' + M.SUBJ[id].sym + ' ' + M.L(M.SUBJ[id].name) + '</a>').join('') + '</div>' +
@@ -479,7 +481,7 @@
     const cats = [['math', '∑', M.L(M.SUBJ.math.name)], ['physics', '⚛', M.L(M.SUBJ.physics.name)], ['chemistry', '⚗', M.L(M.SUBJ.chemistry.name)], ['chinese', '中', X('مفردات صينية عامة', 'General Chinese vocabulary', '常用汉语词汇')], ['exam', '📝', X('لغة الاختبار', 'Exam language', '考试用语')]];
     let cat = params.get('c') || 'math', q = '', flash = false;
     const total = Object.values(B).reduce((a, x) => a + x.length, 0);
-    v.innerHTML = crumbs(X('بنك الكلمات', 'Word bank', '词汇库')) +
+    v.innerHTML = ccrumbs(X('بنك الكلمات', 'Word bank', '词汇库')) +
       '<h1>📖 ' + X('بنك الكلمات الثلاثي', 'Trilingual word bank', '三语词汇库') + '</h1>' +
       '<p class="muted">' + M.N(total) + ' ' + X('مصطلحًا بالعربية والإنجليزية والصينية مع النطق (pinyin). اضغط 🔊 لسماع النطق الصيني.', 'terms in Arabic, English and Chinese with pinyin. Tap 🔊 to hear the Chinese pronunciation.', '个术语，含阿拉伯语、英语、中文及拼音。点击🔊收听中文发音。') + '</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px" id="wcats">' + cats.map(c => '<button class="btn sm ' + (c[0] === cat ? '' : 'ghost') + '" data-c="' + c[0] + '">' + c[1] + ' ' + c[2] + ' <small>(' + M.N(B[c[0]].length) + ')</small></button>').join('') + '</div>' +

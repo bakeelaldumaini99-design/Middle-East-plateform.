@@ -112,7 +112,7 @@
     const h = document.documentElement;
     h.lang = prefs.lang; h.dir = prefs.lang === 'ar' ? 'rtl' : 'ltr';
     if (prefs.theme === 'auto') h.removeAttribute('data-theme'); else h.setAttribute('data-theme', prefs.theme);
-    document.title = t('brandSub') + ' | ' + t('brand');
+    document.title = t('brand') + ' | ' + t('brandTag');
   }
   function langPills() {
     return '<div class="lang-pills" role="group" aria-label="Language">' +
@@ -124,45 +124,42 @@
   function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
 
   /* ----------------------------------------------------------------- login gate */
-  function renderGate() {
-    const counts = bankCounts();
-    $('#root').innerHTML = `
-    <div class="gate">
-      <section class="gate-art">
-        <div class="row" style="justify-content:space-between;position:relative;z-index:1">
-          <div class="brand"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandSub')}</small></div></div>
-          ${langPills()}
-        </div>
-        <svg class="gate-orbit" viewBox="0 0 400 400" aria-hidden="true">
-          <g fill="none" stroke="rgba(229,199,122,.5)"><ellipse cx="200" cy="200" rx="180" ry="70"/><ellipse cx="200" cy="200" rx="180" ry="70" transform="rotate(60 200 200)"/><ellipse cx="200" cy="200" rx="180" ry="70" transform="rotate(120 200 200)"/></g>
-          <circle cx="200" cy="200" r="18" fill="rgba(229,199,122,.8)"/>
-          <circle r="7" fill="#fff"><animateMotion dur="6s" repeatCount="indefinite" path="M20,200 a180,70 0 1,0 360,0 a180,70 0 1,0 -360,0"/></circle>
-        </svg>
-        <div style="position:relative;z-index:1">
-          <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(229,199,122,.5)">CSCA · 2026–2027</span>
-          <h1>${t('heroTitle')}</h1>
-          <p>${t('heroSub')}</p>
-        </div>
-        <div class="gate-stats">
-          <div><b>${N(counts.total)}</b>${t('totalQ')}</div>
-          <div><b>${N(counts.exam)}</b>${t('examSourced')}</div>
-          <div><b>${N(Object.keys(window.SIMS || {}).length)}</b>${t('interactiveCount')}</div>
-        </div>
-      </section>
-      <section class="gate-form">
-        <div class="gate-card">
-          <img class="logo-lg" src="assets/logo.svg" alt="">
-          <h2>${t('brand')}</h2>
-          <div class="muted" style="font-weight:700;color:var(--gold)">${t('brandSub')}</div>
-          <div class="gbtn-wrap" id="gbtn"></div>
-          <p class="gate-note">${t('signInNote')}</p>
-          <div id="previewBox" class="hidden"><p class="gate-note" style="color:var(--bad)">${t('previewNote')}</p><button class="btn ghost" id="previewBtn">${t('previewEnter')}</button></div>
-        </div>
-        <div class="gate-designer">${t('designer').replace(t('designerName'), '<b>' + t('designerName') + '</b>')}</div>
-        <div class="gate-note" style="max-width:420px;text-align:center">${t('disclaimer')}</div>
-      </section>
+  /* The entry gate is the portal (js/portal.js) with the sign-in card beside the hero. Any link in it first enters as a guest. */
+  function loginCard() {
+    return `<div class="gate-card">
+      <img class="logo-lg" src="assets/logo.svg" alt="">
+      <h2>${t('brand')}</h2>
+      <div class="muted" style="font-weight:700;color:var(--gold)">${t('brandTag')}</div>
+      <div class="gbtn-wrap" id="gbtn"></div>
+      <p class="gate-note">${t('signInNote')}</p>
+      <div id="previewBox" class="hidden"><p class="gate-note" style="color:var(--bad)">${t('previewNote')}</p><button class="btn ghost" id="previewBtn">${t('previewEnter')}</button></div>
+      <a class="pt-guest" href="#/home">${t('browseGuest')}</a>
     </div>`;
+  }
+  /* a guest is a local profile on this device (like the preview entry): the guide opens without an account */
+  function enterGuest(h) {
+    if (h) history.replaceState(null, '', h);
+    signIn({ sub: 'guest', name: '', email: '', picture: '', guest: true });
+  }
+  function renderGate() {
+    $('#root').innerHTML = `
+    <div class="gate2">
+      <header class="pt-head">
+        <a class="brand" href="#/home"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandTag')}</small></div></a>
+        <div class="pt-head-r">${langPills()}<button class="btn sm" id="ptSignIn">${t('signIn')}</button></div>
+      </header>
+      <main class="gate2-main" id="ptBody"></main>
+      <footer class="gate2-foot">
+        <span class="gate-designer">${t('designer').replace(t('designerName'), '<b>' + t('designerName') + '</b>')}</span>
+        <span class="gate-note">${t('disclaimer')}</span>
+      </footer>
+    </div>`;
+    const body = $('#ptBody');
+    if (window.MEEP_PORTAL) MEEP_PORTAL.mount(body, { gate: true, side: loginCard(), onGo: enterGuest });
+    else body.innerHTML = '<div style="display:flex;justify-content:center;padding:24px 0">' + loginCard() + '</div>';
     bindLang($('#root'));
+    $('#ptSignIn').onclick = () => { if (window.MEEP_PORTAL) MEEP_PORTAL.openLogin(); else { const c = $('.gate-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+    $('.pt-head .brand').onclick = e => { e.preventDefault(); window.scrollTo(0, 0); };
     setupGoogle();
     if (window.MEEP_ACADEMY) MEEP_ACADEMY.mountEmailLogin();
   }
@@ -188,7 +185,8 @@
   }
   function signIn(u) { user = u; safeSet('meep:session', u); loadData(); act('l', 0); saveData(); if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/home'; boot(); }
   window.MEEP_SIGNIN = u => signIn(u);
-  function signOut() { if (window.MEEP_ACADEMY) MEEP_ACADEMY.onSignOut(); try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; boot(); }
+  const userName = () => !user ? '' : user.guest ? t('guest') : user.name;
+  function signOut() { if (window.MEEP_ACADEMY) MEEP_ACADEMY.onSignOut(); try { localStorage.removeItem('meep:session'); } catch (e) { } if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); user = null; history.replaceState(null, '', '#/home'); boot(); }
 
   function bankCounts() {
     let exam = 0, trial = 0; BANK.forEach(q => { if (q.src && q.src.k !== 'trial') exam++; else trial++; });
@@ -206,41 +204,45 @@
     const hasGuide = !!(F && F.views && F.views.guide);
     /* an item is [route, icon, label, subject-key, alt]; alt lists other routes that keep it highlighted */
     const G = (r, ico, ar, en, zh, alt) => [r, ico, L({ ar, en, zh }), null, alt];
-    const feat = (r, label, alt) => { const n = fx[r]; if (!n) return null; used[r] = 1; return [n[0], n[1], label ? L(label) : n[2], n[3] || null, alt]; };
+    const feat = (r, label, alt, ico) => { const n = fx[r]; if (!n) return null; used[r] = 1; return [n[0], ico || n[1], label ? L(label) : n[2], n[3] || null, alt]; };
     const core = {
       home: ['home', '⌂', t('home')], bank: ['bank', '❖', t('bank'), null, 'practice q'], mocks: ['mocks', '⏱', t('mocks'), null, 'mock'], plan: ['plan', '🗓', t('plan')],
       progress: ['progress', '▥', t('progress')], settings: ['settings', '⚙', t('settings')], about: ['about', 'ℹ', t('about')]
     };
     const subjects = [['subject/math', '∑', t('math'), 'math'], ['subject/physics', '⚛', t('physics'), 'physics'], ['subject/chemistry', '⚗', t('chemistry'), 'chemistry'], ['subject/chinese', '中', t('chinese'), 'chinese']];
     const personal = [core.home, hasGuide && G('guide/tools', '🧮', 'الأدوات', 'Tools', '工具'), core.progress, core.plan,
-      hasGuide && G('guide/favs', '★', 'المفضلة والمحفوظات', 'Saved items', '收藏夹'), feat('certs'), core.settings];
+      hasGuide && G('guide/favs', '★', 'المفضلة والمحفوظات', 'Saved items', '收藏夹'), feat('certs'), core.settings, core.about];
     const directories = hasGuide ? [G('guide', '🧭', 'الدليل الشامل', 'Guide overview', '指南总览'), G('guide/scholarship', '🎓', 'المنح الدراسية', 'Scholarships', '奖学金', 'scholarship-checklist'),
       G('guide/university', '🏛', 'دليل الجامعات', 'Universities', '高校指南'), G('guide/major', '📚', 'دليل التخصصات', 'Majors', '专业指南'),
       G('guide/country', '🌏', 'الدول والوجهات الدراسية', 'Countries & destinations', '国家与留学目的地', 'guide/destination'),
-      feat('courses', { ar: 'الدورات التدريبية', en: 'Training courses', zh: '培训课程' }, 'course watch studio'),
+      feat('courses', { ar: 'الدورات التدريبية', en: 'Training courses', zh: '培训课程' }, 'course watch studio', '▶'),
       G('guide/test', '📝', 'الاختبارات الدولية', 'International tests', '国际考试'), G('guide/language', '🗣', 'اللغات', 'Languages', '语言')] : [];
     const knowledge = hasGuide ? [G('guide/article', '📰', 'المقالات والأدلة', 'Articles & guides', '文章与指南'),
       G('guide/service', '🛎', 'الخدمات الطلابية والعامة', 'Student & general services', '学生与综合服务'), G('guide/job', '💼', 'الوظائف والتدريب', 'Jobs & internships', '职位与实习')] : [];
-    const csca = [core.bank, core.mocks, feat('placement'), feat('tri'), feat('words')];
+    /* the CSCA academy is its own box with its own page (#/csca); nothing from the study guide sits in it */
+    const csca = [['csca', '📘', t('csca')]].concat(subjects, [core.bank, core.mocks, feat('placement'), feat('tri'), feat('words')]);
     const groups = [
       { cap: L({ ar: 'المساحة الشخصية والأدوات', en: 'Personal space & tools', zh: '个人空间与工具' }), items: personal },
       { cap: L({ ar: 'الأدلة الأكاديمية والفرص', en: 'Academic directories & opportunities', zh: '学术指南与机会' }), items: directories },
       { cap: L({ ar: 'المعرفة والخدمات والمهن', en: 'Knowledge, services & careers', zh: '知识、服务与职业' }), items: knowledge },
-      { cap: t('subjects'), items: subjects },
-      { cap: 'CSCA', items: csca }
+      { cap: t('csca'), items: csca }
     ];
     Object.keys(fx).filter(r => !used[r]).forEach(r => csca.push(fx[r]));
-    csca.push(core.about);
     return groups.map(g => ({ cap: g.cap, items: g.items.filter(Boolean) })).filter(g => g.items.length);
   }
   function renderShell() {
     const cnt = s => N(BANK.filter(q => q.s === s).length);
     const navHtml = menuGroups().map(g => '<div class="nav-cap">' + g.cap + '</div>' + g.items.map(n => navItem(n, n[3] ? cnt(n[3]) : null)).join('')).join('');
+    const guest = !!user.guest;
+    /* account card at the top of the menu, like the Manaratak drawer: a guest gets the sign-in button */
+    const acc = `<div class="side-acc"><div class="who"><span class="av">${user.picture ? '<img src="' + esc(user.picture) + '" alt="" referrerpolicy="no-referrer">' : '👤'}</span><div><b>${esc(userName())}</b><small>${esc(guest ? L({ ar: 'تصفّح بدون حساب', en: 'Browsing without an account', zh: '未登录浏览' }) : (user.email || ''))}</small></div></div>
+      <button class="btn ${guest ? 'gold' : 'ghost'} sm" id="sideBtn">${guest ? t('signInUp') : t('signOut')}</button></div>`;
     $('#root').innerHTML = `
     <div class="shell">
       <aside class="side" id="side">
-        <a class="brand" href="#/home"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandSub')}</small></div></a>
-        <nav class="nav" id="nav">${navHtml}</nav>
+        <a class="brand" href="#/home"><img src="assets/logo.svg" alt=""><div><b>${t('brand')}</b><small>${t('brandTag')}</small></div></a>
+        ${acc}
+        <nav class="nav" id="nav" aria-label="${esc(t('mainMenu'))}">${navHtml}</nav>
         <div class="side-foot">
           <div class="des"><span class="av">ب</span><div><b>${t('designerName')}</b>${t('designerRole')}</div></div>
           <a href="${CFG.officialSite}" target="_blank" rel="noopener">${t('officialSite')} ↗</a>
@@ -252,13 +254,13 @@
           <div class="search"><input id="q" placeholder="${t('search')}" autocomplete="off"><div class="search-res hidden" id="qres"></div></div>
           <div class="top-right">
             ${langPills()}
-            <div class="user-chip">${user.picture ? '<img src="' + esc(user.picture) + '" alt="" referrerpolicy="no-referrer">' : '<span class="ph">👤</span>'}<span>${esc(user.name)}</span></div>
-            <button class="btn ghost sm" id="outBtn" title="${t('signOut')}">⎋</button>
+            <div class="user-chip">${user.picture ? '<img src="' + esc(user.picture) + '" alt="" referrerpolicy="no-referrer">' : '<span class="ph">👤</span>'}<span>${esc(userName())}</span></div>
+            ${guest ? '<button class="btn sm" id="outBtn">' + t('signIn') + '</button>' : '<button class="btn ghost sm" id="outBtn" title="' + esc(t('signOut')) + '">⎋</button>'}
           </div>
         </header>
         <main class="view" id="view" tabindex="-1"></main>
         <footer class="foot">
-          <span>© ${new Date().getFullYear()} <b>${t('brand')}</b> — ${t('brandSub')}</span>
+          <span>© ${new Date().getFullYear()} <b>${t('brand')}</b> — ${t('brandTag')}</span>
           <span>${t('designer')}</span>
           <span>${t('disclaimer')}</span>
         </footer>
@@ -266,6 +268,7 @@
     </div>`;
     bindLang($('#root'));
     $('#outBtn').onclick = signOut;
+    $('#sideBtn').onclick = signOut;
     $('#menuBtn').onclick = () => toggleSide(true);
     setupSearch();
   }
@@ -283,11 +286,15 @@
     const inp = $('#q'), res = $('#qres');
     const items = [];
     CUR.subjects.forEach(s => s.units.forEach(u => u.lessons.forEach(l => items.push({ h: '#/lesson/' + l.id, t: L(l.title), sub: L(s.name) + ' · ' + L(u.title), k: [l.title.ar, l.title.en, l.title.zh, (l.kw || '')].join(' ').toLowerCase() }))));
+    const G = window.MEEP_GUIDE;
+    if (G) G.items().catch(() => { });   /* load the guide in the background so this bar also finds scholarships, universities and majors */
     inp.oninput = () => {
-      const v = inp.value.trim().toLowerCase();
+      const raw = inp.value.trim(), v = raw.toLowerCase();
       if (!v) { res.classList.add('hidden'); return; }
-      const m = items.filter(i => i.k.includes(v)).slice(0, 8);
-      res.innerHTML = m.length ? m.map(i => '<a href="' + i.h + '">' + esc(i.t) + '<small>' + esc(i.sub) + '</small></a>').join('') : '<a>—</a>';
+      const rows = (G ? G.find(raw, 6) : []).map(i => '<a href="#/guide/' + i.kind + '/' + encodeURIComponent(i.slug) + '">' + esc(L(i.title)) + '<small>' + esc(G.kindLabel(i.kind)) + '</small></a>')
+        .concat(items.filter(i => i.k.includes(v)).slice(0, 5).map(i => '<a href="' + i.h + '">' + esc(i.t) + '<small>' + esc(i.sub) + '</small></a>'));
+      if (G) rows.push('<a href="#/guide?q=' + encodeURIComponent(raw) + '">🔎 ' + esc(L({ ar: 'بحث في الدليل عن «' + raw + '»', en: 'Search the guide for “' + raw + '”', zh: '在指南中搜索“' + raw + '”' })) + '</a>');
+      res.innerHTML = rows.length ? rows.join('') : '<a>—</a>';
       res.classList.remove('hidden');
     };
     inp.onblur = () => setTimeout(() => res.classList.add('hidden'), 200);
@@ -303,7 +310,7 @@
     const [path, qs] = h.split('?');
     const parts = path.split('/');
     const params = new URLSearchParams(qs || '');
-    $$('#nav a').forEach(a => a.classList.toggle('on', path === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s)));
+    $$('#nav a').forEach(a => a.classList.toggle('on', !!(path === a.dataset.r || (parts[0] === 'subject' && a.dataset.r === path) || (parts[0] === 'lesson' && CUR.lessonById[parts[1]] && a.dataset.r === 'subject/' + CUR.lessonById[parts[1]].s))));
     /* sub-pages (guide/university/tsinghua) highlight the menu item whose route, or alternative route, is the longest one containing the page */
     if (!$$('#nav a.on').length) {
       let best = null, bl = -1;
@@ -312,9 +319,9 @@
     }
     toggleSide(false);
     const v = $('#view');
-    const views = { home: vHome, subject: () => vSubject(parts[1]), lesson: () => vLesson(parts[1]), bank: vBank, practice: vPractice, mocks: vMocks, mock: () => vMockRun(parts[1], params), plan: vPlan, progress: vProgress, settings: vSettings, about: vAbout, q: () => vSingle(parts[1]) };
+    const views = { home: vPortal, csca: vCsca, subject: () => vSubject(parts[1]), lesson: () => vLesson(parts[1]), bank: vBank, practice: vPractice, mocks: vMocks, mock: () => vMockRun(parts[1], params), plan: vPlan, progress: vProgress, settings: vSettings, about: vAbout, q: () => vSingle(parts[1]) };
     if (window.MEEP_FEATURES) Object.assign(views, MEEP_FEATURES.views);
-    (views[parts[0]] || vHome)(v, params);
+    (views[parts[0]] || vPortal)(v, params);
     v.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -397,16 +404,25 @@
   }
 
   /* ----------------------------------------------------------------------- views */
-  function vHome(v) {
+  /* home: the portal (js/portal.js). The old dashboard is now the CSCA academy's own page, #/csca. */
+  function vPortal(v) {
+    if (!window.MEEP_PORTAL) return vCsca(v);
+    MEEP_PORTAL.mount(v, { name: userName() });
+  }
+  function vCsca(v) {
     const lv = levelInfo(), st = streak();
     let solved = 0, correct = 0; Object.values(D.ans).forEach(r => { solved++; correct += r[0]; });
     const mins = Object.values(D.act).reduce((s, a) => s + (a.m || 0), 0);
     const counts = bankCounts();
+    const fx = {}; (window.MEEP_FEATURES ? MEEP_FEATURES.nav() : []).forEach(n => { fx[n[0]] = n; });
+    const quick = [['bank', '❖', t('bank')], ['mocks', '⏱', t('mocks')], fx.tri && [fx.tri[0], fx.tri[1], fx.tri[2]], fx.words && [fx.words[0], fx.words[1], fx.words[2]], ['plan', '🗓', t('plan')], ['progress', '▥', t('progress')]].filter(Boolean)
+      .map(c => '<a class="pt-cat" href="#/' + c[0] + '"><i>' + c[1] + '</i><span>' + c[2] + '</span></a>').join('');
     v.innerHTML = `
+      <div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('csca')}</div>
       <section class="hero">
         <div class="row" style="justify-content:space-between;position:relative">
           <div>
-            <div style="opacity:.85;font-weight:700">${t('welcome')}، ${esc(user.name)} 👋</div>
+            <div style="opacity:.85;font-weight:700">${t('welcome')}، ${esc(userName())} 👋</div>
             <h1>${t('heroTitle')}</h1>
             <p>${t('heroSub')}</p>
           </div>
@@ -419,6 +435,7 @@
         </div>
       </section>
       <a class="card place-cta" href="#/placement"><span class="ic">🎯</span><span><b>${L({ ar: 'اختبار تحديد المستوى المجاني — 10 أسئلة', en: 'Free placement test — 10 questions', zh: '免费水平测试 — 10道题' })}</b><small>${L({ ar: 'رياضيات أو لغة صينية · نتيجة فورية وخطة مذاكرة مقترحة', en: 'Math or Chinese · instant result and a suggested study plan', zh: '数学或中文 · 即时出分并推荐学习计划' })}</small></span><span class="btn gold sm">${L({ ar: 'ابدأ', en: 'Start', zh: '开始' })}</span></a>
+      <div class="pt-cats c3" style="margin-top:18px">${quick}</div>
       <div class="grid g4" style="margin-top:18px">
         <div class="card kpi"><span class="l">${t('level')} ${N(lv.lv)}</span><span class="v">${lv.name}</span><div class="bar"><i style="width:${lv.pct * 100}%"></i></div><span class="l">${N(lv.xp)} ${t('xp')}</span></div>
         <div class="card kpi"><span class="l">${t('solved')}</span><span class="v">${N(solved)}</span><span class="l">${t('accuracy')}: ${solved ? N(Math.round(correct / solved * 100)) + '%' : '—'}</span></div>
@@ -503,10 +520,10 @@
 
   function vSubject(sid, v) {
     v = v || $('#view');
-    const s = SUBJ[sid]; if (!s) return vHome(v);
+    const s = SUBJ[sid]; if (!s) return vCsca(v);
     const st = subjectStats(sid);
     v.innerHTML = `
-      <div class="crumbs"><a href="#/home">${t('home')}</a> / ${L(s.name)}</div>
+      <div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${L(s.name)}</div>
       <div class="subj-head"><span class="sym" style="background:${s.color}">${s.sym}</span><div><h1 style="margin:0">${L(s.name)}</h1><div class="muted">${L(s.desc)}</div></div></div>
       <div class="grid g4" style="margin-bottom:22px">
         <div class="card kpi"><span class="l">${t('lessonsDone')}</span><span class="v">${N(st.lessonsDone)} / ${N(st.lessons)}</span></div>
@@ -530,7 +547,7 @@
 
   function vLesson(lid, v) {
     v = v || $('#view');
-    const l = CUR.lessonById[lid]; if (!l) return vHome(v);
+    const l = CUR.lessonById[lid]; if (!l) return vCsca(v);
     const s = SUBJ[l.s], u = CUR.unitById[l.u];
     const c = LESSON_CONTENT[lid] || {};
     const ctx = l.ctx || SUBJ_CTX[l.s];
@@ -539,7 +556,7 @@
     const qs = BANK.filter(q => q.l === lid);
     const sec = [];
     v.innerHTML = `
-      <div class="crumbs"><a href="#/home">${t('home')}</a> / <a href="#/subject/${s.id}">${L(s.name)}</a> / ${L(u.title)}</div>
+      <div class="crumbs"><a href="#/csca">${t('csca')}</a> / <a href="#/subject/${s.id}">${L(s.name)}</a> / ${L(u.title)}</div>
       <div class="lesson">
         <div class="lesson-body">
           <div class="row" style="gap:8px;margin-bottom:6px"><span class="pill" style="background:${s.color};color:#fff;border:0">${L(s.name)}</span><span class="pill">${L(u.title)}</span>${D.les[lid] ? '<span class="pill ok">✓ ' + t('done') + '</span>' : ''}</div>
@@ -601,7 +618,7 @@
       const list = filtered(); const per = 25; const shown = list.slice(0, st.page * per);
       const lessons = st.s === 'all' ? [] : SUBJ[st.s].units.flatMap(u => u.lessons);
       v.innerHTML = `
-        <div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('bank')}</div>
+        <div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('bank')}</div>
         <h1>❖ ${t('bank')}</h1>
         <div class="filters">
           <div class="seg" id="fs">${['all', 'math', 'physics', 'chemistry', 'chinese'].map(k => '<button data-v="' + k + '" class="' + (st.s === k ? 'on' : '') + '">' + (k === 'all' ? t('filterAll') : t(k)) + '</button>').join('')}</div>
@@ -636,7 +653,7 @@
   function vSingle(id, v) {
     v = v || $('#view');
     const q = QBY[id]; if (!q) return vBank(v, new URLSearchParams());
-    v.innerHTML = '<div class="crumbs"><a href="#/home">' + t('home') + '</a> / <a href="#/bank?s=' + q.s + '">' + t('bank') + '</a> / ' + esc(q.id) + '</div>';
+    v.innerHTML = '<div class="crumbs"><a href="#/csca">' + t('csca') + '</a> / <a href="#/bank?s=' + q.s + '">' + t('bank') + '</a> / ' + esc(q.id) + '</div>';
     v.appendChild(questionCard(q, { num: q.src && q.src.n ? q.src.n : '•' }));
     v.insertAdjacentHTML('beforeend', '<div class="qnav"><a class="btn ghost" href="#/bank?s=' + q.s + '">' + t('back') + '</a></div>');
   }
@@ -660,11 +677,11 @@
     function draw() {
       if (i >= qs.length) {
         v.innerHTML = `<div class="card" style="text-align:center;max-width:560px;margin:20px auto"><div class="score-big">${N(score)}/${N(qs.length)}</div><p class="muted">${t('accuracy')}: ${N(Math.round(score / Math.max(1, qs.length) * 100))}%</p>
-          <div class="row" style="justify-content:center"><a class="btn" href="${location.hash}">${t('tryAgain')}</a><a class="btn ghost" href="#/home">${t('home')}</a></div></div>`;
+          <div class="row" style="justify-content:center"><a class="btn" href="${location.hash}">${t('tryAgain')}</a><a class="btn ghost" href="#/csca">${t('csca')}</a></div></div>`;
         return;
       }
       const q = qs[i];
-      v.innerHTML = `<div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('randomPractice')}</div>
+      v.innerHTML = `<div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('randomPractice')}</div>
         <div class="row" style="justify-content:space-between;margin-bottom:12px"><b>${N(i + 1)} ${t('of')} ${N(qs.length)}</b><div class="bar" style="flex:1;max-width:400px"><i style="width:${(i) / qs.length * 100}%"></i></div><span class="pill ok">✓ ${N(score)}</span></div>`;
       const c = questionCard(q, { num: i + 1, onAnswer: ok => { if (!answered[i]) { answered[i] = 1; if (ok) score++; } nb.disabled = false; } });
       v.appendChild(c);
@@ -683,7 +700,7 @@
     const papers = Object.keys(EXAMS).map(k => ({ k, ex: EXAMS[k], qs: BANK.filter(q => q.src && q.src.exam === k) })).filter(p => p.qs.length >= 10);
     const bySub = {}; papers.forEach(p => p.qs.forEach(q => { const key = p.k + '|' + q.s; bySub[key] = (bySub[key] || 0) + 1; }));
     v.innerHTML = `
-      <div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('mocks')}</div>
+      <div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('mocks')}</div>
       <h1>⏱ ${t('mockTitle')}</h1><p class="muted">${t('mockDesc')}</p>
       <div class="grid g4">${CUR.subjects.map(s => `<div class="card subj-card"><span class="sym" style="background:${s.color}">${s.sym}</span><h3>${L(s.name)}</h3>
         <div class="muted">${N(MOCK_FMT[s.id].n)} ${t('questions')} · ${N(MOCK_FMT[s.id].min)} ${t('minutes')}</div>
@@ -793,7 +810,7 @@
   function vPlan(v, params) {
     if (D.plan) return drawPlan(v);
     const def = new Date(); def.setDate(def.getDate() + 30);
-    v.innerHTML = `<div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('plan')}</div>
+    v.innerHTML = `<div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('plan')}</div>
       <h1>🗓 ${t('planTitle')}</h1><p class="muted">${t('planDesc')}</p>
       <div class="card"><div class="choice" id="dur">
         <label><input type="radio" name="d" value="14"><b>⚡ ${t('plan2w')}</b><span class="muted">14 ${t('day') === 'اليوم' ? 'يومًا' : 'days'}</span></label>
@@ -813,7 +830,7 @@
     const p = D.plan, di = planDayIndex();
     const left = p.examDate ? Math.round((new Date(p.examDate) - new Date(today())) / 86400000) : null;
     let doneC = 0, totC = 0; p.days.forEach((d, i) => d.tasks.forEach((x, j) => { totC++; if (taskDone(Object.assign({ key: i + ':' + j }, x))) doneC++; }));
-    v.innerHTML = `<div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('plan')}</div>
+    v.innerHTML = `<div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('plan')}</div>
       <div class="row" style="justify-content:space-between"><h1>🗓 ${t('planReady')}</h1><div class="row no-print"><button class="btn ghost sm" onclick="window.print()">🖨 ${t('exportPlan')}</button><button class="btn ghost sm" id="rp">↺ ${t('resetPlan')}</button></div></div>
       <div class="grid g3" style="margin-bottom:18px"><div class="card kpi"><span class="l">${t('track')}</span><span class="v" style="font-size:18px">${p.track === 'hum' ? t('trackHum') : t('trackSci')}</span></div>
       <div class="card kpi"><span class="l">${t('examDate')}</span><span class="v">${left != null ? N(Math.max(0, left)) + ' ' + t('daysLeft') : '—'}</span></div>
@@ -836,7 +853,7 @@
     const strong = lessonAcc.slice().sort((a, b) => b.st.acc - a.st.acc).slice(0, 6);
     const days = []; const d = new Date(); for (let i = 13; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); const k = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); days.push({ k, a: D.act[k] || {} }); }
     const maxQ = Math.max(5, ...days.map(x => x.a.q || 0));
-    v.innerHTML = `<div class="crumbs"><a href="#/home">${t('home')}</a> / ${t('progress')}</div>
+    v.innerHTML = `<div class="crumbs"><a href="#/csca">${t('csca')}</a> / ${t('progress')}</div>
       <h1>▥ ${t('progress')}</h1>
       <div class="grid g3"><div class="card kpi" style="align-items:center;text-align:center"><span class="l">${t('level')}</span>${ring(lv.pct)}<span class="v">${N(lv.lv)} · ${lv.name}</span><span class="l">${N(lv.xp)} ${t('xp')}</span></div>
       <div class="card" style="grid-column:span 2"><h3>${t('dailyActivity')} (14)</h3>
@@ -886,6 +903,8 @@
   function boot() {
     applyPrefs();
     if (window.Assistant) Assistant.unmount();
+    /* a shared link into the guide opens as a guest instead of stopping at the gate */
+    if (!user && /^#\/(guide|scholarships?|scholarship-checklist)(\/|\?|$)/.test(location.hash)) { enterGuest(); return; }
     if (!user) { renderGate(); return; }
     loadData();
     renderShell();

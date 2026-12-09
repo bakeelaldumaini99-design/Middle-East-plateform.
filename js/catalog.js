@@ -128,6 +128,12 @@
       '<p>' + esc(textOf(it.summary)) + '</p>' + shortFact(it) + tagsHtml(it) +
       '<div class="cg-foot"><a class="btn ghost" href="' + href + '">' + X('التفاصيل', 'Details', '详情') + '</a>' + link(it) + (ISADMIN ? '<button class="btn ghost" data-edit="' + esc(it.id) + '">✎</button>' : '') + '</div></article>';
   }
+  /* compact card for the portal sections: no favourites, so it also works before anyone has signed in */
+  function miniCard(it) {
+    const c = COUNTRIES[it.country], href = '#/guide/' + it.kind + '/' + encodeURIComponent(it.slug);
+    const meta = (c ? c.flag + ' ' + countryName(it.country) : '') + (it.city ? (c ? ' · ' : '') + cityLabel(it) : '');
+    return '<a class="pt-card" href="' + href + '">' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '<b>' + esc(textOf(it.title)) + '</b><p>' + esc(textOf(it.summary)) + '</p><span class="pt-go">' + X('التفاصيل', 'Details', '详情') + '</span></a>';
+  }
   function wireFavs(v, redraw) {
     $$('[data-fav]', v).forEach(b => b.onclick = () => { const F = favs(); if (F[b.dataset.fav]) delete F[b.dataset.fav]; else F[b.dataset.fav] = true; M.save(); redraw(); });
   }
@@ -182,6 +188,8 @@
         wireFavs(v, draw); wireEdit(v, items);
       };
       $('#gq', v).oninput = draw;
+      const q0 = params().get('q');   /* the portal and the top search bar link here as #/guide?q=… */
+      if (q0) { $('#gq', v).value = q0; draw(); }
     });
   }
 
@@ -392,4 +400,14 @@
   if (F) {
     Object.assign(F.views, { guide: v => vGuideRouter(v) });   /* the app passes (v, params); only edits pass the second flag */
   }
+  /* read by the portal (js/portal.js) for its featured sections */
+  window.MEEP_GUIDE = {
+    KINDS, COUNTRIES, COUNTRY_ORDER,
+    items() { M = window.MEEP; return load().then(a => a.filter(i => i.published !== false).sort((x, y) => (x.position == null ? 1e9 : x.position) - (y.position == null ? 1e9 : y.position))); },
+    mini(it) { M = window.MEEP; return miniCard(it); },
+    countryName(c) { M = window.MEEP; return countryName(c); },
+    /* quick matches for the top search bar (empty until the items have loaded) */
+    find(q, n) { M = window.MEEP; const nq = norm(String(q || '').trim()); if (!ITEMS || !nq) return []; return ITEMS.filter(i => i.published !== false && searchText(i).indexOf(nq) > -1).slice(0, n || 6); },
+    kindLabel(k) { M = window.MEEP; const x = kindOf(k); return x ? x[1] + ' ' + pick(x[2]) : ''; }
+  };
 })();
