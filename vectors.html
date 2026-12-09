@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر المتجهات n بُعد — n-Dimensional Vectors Lab — n 维向量实验室</title>
+<meta name="claude:search" content="Interactive trilingual (Arabic, English, Chinese) linear algebra lab for Chapter 4: n-dimensional vectors, linear dependence and independence, rank, vector spaces, basis and coordinates, change of basis, inner product, Gram-Schmidt and orthogonal matrices. Draggable vector canvases, editable matrices with step-by-step row reduction, glossary with term quiz and exercises.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf6f4;--card:#fff;--ink:#241c1f;--mut:#6f6468;--line:#eadfe2;--brand:#8e1b2b;--brand2:#5b0f1b;--dom:#2563eb;--rng:#ea580c;--ok:#15803d;--bad:#dc2626;--gold:#f5b301}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 'IBM Plex Sans Arabic','Noto Sans SC',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body.en{font-family:Manrope,'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.7}
+body.zh{font-family:'Noto Sans SC','IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.85}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+/* hero */
+.hero{background:radial-gradient(1200px 400px at 85% -10%,#b3283b 0,transparent 60%),linear-gradient(135deg,#8e1b2b,#4b0c17);color:#fff;padding:22px 0 30px;position:relative;overflow:hidden}
+.hero .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.hero .brand{font-weight:700;opacity:.9;font-size:.95rem;letter-spacing:.2px}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:#fff;padding:5px 15px;border-radius:999px;font-weight:600}
+.seg button.on{background:#fff;color:var(--brand)}
+.tri-btn{border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600}
+.tri-btn.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}
+.hero h1{margin:22px 0 6px;font-size:clamp(1.7rem,4.6vw,2.8rem);line-height:1.25;font-weight:800}
+.hero p{margin:0;max-width:640px;opacity:.92;font-size:1.05rem}
+.hero .trio{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.hero .trio span{background:rgba(255,255,255,.14);border-radius:10px;padding:3px 12px;font-size:.9rem}
+.hero svg.deco{position:absolute;inset-inline-end:-30px;bottom:-10px;width:min(52%,520px);opacity:.28;pointer-events:none}
+/* nav */
+nav.top{position:sticky;top:0;z-index:30;background:rgba(250,246,244,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:thin}
+nav.top button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 13px;font-size:.88rem;color:var(--ink);white-space:nowrap}
+nav.top button:hover,nav.top button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* sections */
+.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin:22px 0;box-shadow:0 8px 28px rgba(80,20,35,.06);scroll-margin-top:62px}
+.sec>h2{margin:0 0 4px;font-size:1.5rem;display:flex;gap:12px;align-items:center;line-height:1.35}
+.sec>h2 .n{flex:none;width:38px;height:38px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:1.05rem}
+.sec h3{margin:20px 0 6px;font-size:1.15rem}
+.lead{color:var(--mut);margin:0 0 14px}
+.tri{display:none;font-style:normal;font-size:.72em;color:var(--mut);font-weight:400;margin-inline-start:.45em}
+body.t3 .tri{display:inline}
+body.t3 h2 .tri,body.t3 h3 .tri{display:block}
+h2 .tri,h3 .tri{display:block;margin:0}
+.term{color:var(--brand);font-weight:600;border-bottom:1.5px dotted var(--brand);cursor:help;position:relative;outline:0}
+.term::after{content:attr(data-tip);position:absolute;bottom:135%;left:50%;transform:translateX(-50%);background:#2a1a1f;color:#fff;padding:6px 12px;border-radius:10px;white-space:pre;font-size:.85rem;font-weight:500;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:.15s;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.term:hover::after,.term:focus::after{opacity:1}
+.m{direction:ltr;unicode-bidi:isolate;font-family:'STIX Two Math','Cambria Math','Noto Serif',Georgia,serif;font-size:1.06em;white-space:normal;overflow-wrap:anywhere;color:#1b1450}
+.box{border-radius:14px;padding:12px 16px;margin:12px 0;border-inline-start:5px solid}
+.box.def{background:#f1f5ff;border-color:var(--dom)}
+.box.tip{background:#fff8e3;border-color:var(--gold)}
+.box.idea{background:#f6f2ff;border-color:#7c3aed}
+.box.warn{background:#fff1f0;border-color:var(--bad)}
+.box.ok{background:#effaf1;border-color:var(--ok)}
+.box b.h{display:block;margin-bottom:2px}
+/* labs */
+.lab{border:1.5px solid var(--line);border-radius:18px;background:linear-gradient(#fff,#fdfaf9);padding:14px;margin:14px 0}
+.lab>.t{font-weight:700;color:var(--brand);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.lab>.t::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--rng);box-shadow:0 0 0 4px #ffe4d5}
+.cv{display:block;width:100%;aspect-ratio:16/10;background:#fff;border:1px solid var(--line);border-radius:14px}
+.cv.drag{cursor:ew-resize;touch-action:pan-y}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 13px;font-size:.92rem;color:var(--ink)}
+.chip:hover{border-color:var(--brand)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn{border:0;background:var(--brand);color:#fff;border-radius:12px;padding:7px 16px;font-weight:600}
+.btn.alt{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+.btn:disabled{opacity:.45;cursor:default}
+.sl{display:flex;align-items:center;gap:8px;flex:1 1 210px;font-size:.92rem}
+.sl>span{min-width:3.2em;font-weight:600}
+.sl input[type=range]{flex:1;accent-color:var(--brand);min-width:80px}
+.sl output{min-width:3em;text-align:center;font-family:'STIX Two Math',Georgia,serif;background:#f4ecee;border-radius:8px;padding:0 6px;direction:ltr}
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}
+.ro>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.95rem}
+.ro .k{font-size:.78rem;color:var(--mut);display:block}
+.ro .dom{border-color:#bcd0ff;background:#f3f7ff}
+.ro .rng{border-color:#ffd2b8;background:#fff6f0}
+.ro .good{border-color:#a7e3b5;background:#effaf1}
+.ro .badc{border-color:#f5b5b0;background:#fff1f0}
+input[type=text],select{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:5px 10px;background:#fff;min-width:0}
+input[type=text]{direction:ltr;flex:1 1 200px}
+input[type=text].sm{flex:0 0 64px;width:64px;text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:8px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+/* table */
+table.t{border-collapse:collapse;width:100%;font-size:.95rem}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 10px;text-align:center}
+table.t th{background:#f7eef0;color:var(--brand)}
+table.t tr.hl td{background:#fff3c9}
+table.t tbody tr:hover td{background:#fff8ea}
+.scroll{overflow-x:auto}
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.rule{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+.rule .ic{font-size:1.3rem}
+.rule b{display:block;color:var(--brand)}
+.rule .cond{margin-top:4px}
+.nl{width:100%;height:auto;display:block}
+.cond-card{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;margin:6px 0}
+.cond-card.res{background:#f3f7ff;border-color:#bcd0ff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:12px 12px 0 0;padding:6px 14px;font-weight:600;color:var(--mut)}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pane{display:none}.pane.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.mist{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}
+.mist .x,.mist .v{padding:5px 10px;border-radius:10px;margin:5px 0}
+.mist .x{background:#fff1f0}.mist .v{background:#effaf1}
+.mist .x::before{content:"✗ ";color:var(--bad);font-weight:700}
+.mist .v::before{content:"✓ ";color:var(--ok);font-weight:700}
+.ex{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:#fff}
+.ex.done{border-color:#86d79a;background:#f6fcf7}
+.ex .q{font-weight:600}
+.ex .a{display:none;margin-top:8px}
+.ex.show .a{display:block}
+.prog{height:10px;background:#f1e6e8;border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--rng),var(--brand));width:0;transition:width .4s}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin-top:10px}
+.gc{border:1.5px solid var(--line);border-radius:14px;padding:10px 13px;background:#fff}
+.gc .nm{display:flex;flex-direction:column;gap:0;margin-bottom:4px;line-height:1.5}
+.gc .nm span{display:flex;gap:8px;align-items:baseline}
+.gc .nm em{font-style:normal;font-size:.68rem;font-weight:700;color:#fff;background:var(--mut);border-radius:6px;padding:0 5px;flex:none}
+.gc .nm .cur{font-weight:700;color:var(--brand)}
+.gc .nm small{color:var(--mut)}
+.gc p{margin:4px 0 0;font-size:.92rem;color:#3d3236}
+.quiz .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}
+.quiz .opts button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px;font-weight:600}
+.quiz .opts button.good{background:#d8f5e0;border-color:var(--ok)}
+.quiz .opts button.bad{background:#ffe0dd;border-color:var(--bad)}
+.q-big{font-size:1.6rem;font-weight:800;color:var(--brand);text-align:center;margin:6px 0}
+footer{text-align:center;color:var(--mut);font-size:.88rem;padding:20px 16px 40px}
+@media(max-width:600px){.sec{padding:15px;border-radius:16px}.cv{aspect-ratio:4/3}.sec>h2{font-size:1.25rem}}
+
+.mx{display:inline-table;border-collapse:separate;border-spacing:0;vertical-align:middle;margin:2px 6px;direction:ltr;font-family:'STIX Two Math',Georgia,serif}
+.mx td{padding:2px 9px;text-align:center;min-width:34px}
+.mx td.pv{background:#ffe9d9;color:#b23c00;font-weight:700;border-radius:6px}
+.mx td.fv{background:#e6efff;border-radius:6px}
+.mx{border-left:2px solid #333;border-right:2px solid #333;border-radius:6px}
+.mx.ed td{padding:2px}
+.mx.ed input{width:52px;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:3px 2px;font:inherit;direction:ltr;background:#fff}
+.mx.ed input.bad{border-color:var(--bad);background:#fff1f0}
+.mx th{font-weight:600;font-size:.78rem;color:var(--brand);padding:0 4px}
+.vc{display:inline-flex;align-items:center;direction:ltr;vertical-align:middle;margin:0 4px}
+.vc>span{display:inline-flex;flex-direction:column;border-left:2px solid #333;border-right:2px solid #333;border-radius:5px;padding:0 6px;line-height:1.3;font-family:'STIX Two Math',Georgia,serif;text-align:center}
+.steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.opx{font-family:'STIX Two Math',Georgia,serif;direction:ltr;background:#fff8e3;border-radius:8px;padding:2px 10px;border:1px solid #f1dc9b}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow .nd{background:#fff;border:1.5px solid var(--brand);color:var(--brand);border-radius:12px;padding:3px 12px;font-weight:600;font-size:.9rem;cursor:pointer}
+.flow .nd:hover{background:var(--brand);color:#fff}
+.flow .ar{color:var(--mut)}
+.goal{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.goal input{margin-top:7px;accent-color:var(--brand);width:18px;height:18px}
+.cv.hd{cursor:grab;touch-action:none}
+.cv.hd:active{cursor:grabbing}
+.ok-t{color:var(--ok);font-weight:700}.bad-t{color:var(--bad);font-weight:700}
+.sm-note{font-size:.85rem;color:var(--mut)}
+table.t td.l{text-align:start}
+.bars{display:flex;align-items:flex-end;gap:5px;height:70px;direction:ltr}
+.bars i{flex:1;min-width:10px;background:var(--brand);border-radius:4px 4px 0 0;opacity:.85;position:relative}
+.bars i.ng{background:var(--rng)}
+details.pf{border:1.5px dashed var(--line);border-radius:12px;padding:6px 12px;margin:8px 0;background:#fffdf8}
+details.pf summary{cursor:pointer;font-weight:600;color:var(--brand)}
+details.pf div{padding:6px 0}
+.ex .a{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ========== state / helpers ========== */
+let LI=0,TRI=false;
+const LS={get(k,d){try{const v=localStorage.getItem('vecLab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('vecLab.'+k,JSON.stringify(v))}catch(e){}}};
+LI=LS.get('lang',0);TRI=LS.get('tri',false);
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const T=a=>a[LI];
+const ST={};            // lab states survive language switches
+const LAB={};           // lab api registry
+const LNAME=['ar','en','zh'];
+/* math markup: `...` => math, ^{..} sup, _{..} sub */
+function M(s){return s.replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>').replace(/_\{([^}]*)\}/g,'<sub>$1</sub>').replace(/\^([A-Za-z0-9′'])/g,'<sup>$1</sup>').replace(/_([A-Za-z0-9])/g,'<sub>$1</sub>').replace(/ℝ/g,LI===0?'ℝ':'ℝ')}
+const MM=s=>'<span class="m">'+M(s)+'</span>';
+function termHTML(k){const g=G[k];if(!g)return k;const nm=g.n[LI],oth=g.n.filter((_,i)=>i!==LI).join(' · ');const tip=g.n.join('\n')+'\n'+g.py;return `<span class="term" tabindex="0" data-tip="${tip}">${nm}<i class="tri">${oth}</i></span>`}
+function R(s){return s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,(_,m)=>MM(m)).replace(/\[\[(\w+)\]\]/g,(_,k)=>termHTML(k))}
+const RT=a=>R(T(a));
+function H(a){const o=a.filter((_,i)=>i!==LI).join(' · ');return a[LI]+`<small class="tri">${o}</small>`}
+function toast(){}
+/* ========== exact fractions ========== */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+class Fr{constructor(n,d=1){if(d<0){n=-n;d=-d}const g=gcd(n,d);this.n=n/g;this.d=d/g}
+ add(o){return new Fr(this.n*o.d+o.n*this.d,this.d*o.d)}sub(o){return new Fr(this.n*o.d-o.n*this.d,this.d*o.d)}
+ mul(o){return new Fr(this.n*o.n,this.d*o.d)}div(o){return new Fr(this.n*o.d,this.d*o.n)}
+ neg(){return new Fr(-this.n,this.d)}z(){return this.n===0}v(){return this.n/this.d}eq(o){return this.n===o.n&&this.d===o.d}
+ toString(){const s=this.n<0?'−':'';return s+Math.abs(this.n)+(this.d===1?'':'/'+this.d)}}
+const F0=new Fr(0),F1=new Fr(1);
+function parseFr(t){t=String(t).trim().replace(/−/g,'-').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);const m=t.match(/^(-?)(\d+)(?:\.(\d+))?(?:\/(\d+))?$/);if(!m)return null;let n=+m[2],d=1;if(m[3]){d=Math.pow(10,m[3].length);n=n*d+ +m[3]}if(m[4]){if(+m[4]===0)return null;d*=+m[4]}return new Fr(m[1]?-n:n,d)}
+const fr=v=>v instanceof Fr?v:new Fr(v);
+const mat=a=>a.map(r=>r.map(fr));
+const mT=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mMul=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,x,k)=>s.add(x.mul(B[k][j])),F0)));
+const dot=(a,b)=>a.reduce((s,x,i)=>s.add(x.mul(b[i])),F0);
+function rref(M){const A=M.map(r=>r.slice()),n=A.length,m=A[0].length;let r=0;const piv=[],steps=[];const snap=(t)=>steps.push({t,A:A.map(x=>x.slice()),piv:piv.slice()});snap(null);
+ for(let c=0;c<m&&r<n;c++){let p=-1;for(let i=r;i<n;i++)if(!A[i][c].z()){p=i;break}if(p<0)continue;
+  if(p!==r){[A[p],A[r]]=[A[r],A[p]];snap(`R_{${r+1}} ↔ R_{${p+1}}`)}
+  const pv=A[r][c];if(!pv.eq(F1)){const inv=F1.div(pv);A[r]=A[r].map(x=>x.mul(inv));snap(`R_{${r+1}} ← (1/${pv})·R_{${r+1}}`)}
+  for(let i=0;i<n;i++)if(i!==r&&!A[i][c].z()){const f=A[i][c];A[i]=A[i].map((x,j)=>x.sub(f.mul(A[r][j])));snap(`R_{${i+1}} ← R_{${i+1}} ${f.n<0?'+':'−'} ${f.n<0?f.neg():f}·R_{${r+1}}`)}
+  piv.push(c);r++}
+ return{R:A,piv,steps}}
+function det(M){const A=M.map(r=>r.slice()),n=A.length;let d=F1;for(let c=0;c<n;c++){let p=-1;for(let i=c;i<n;i++)if(!A[i][c].z()){p=i;break}if(p<0)return F0;if(p!==c){[A[p],A[c]]=[A[c],A[p]];d=d.neg()}d=d.mul(A[c][c]);for(let i=c+1;i<n;i++){const f=A[i][c].div(A[c][c]);A[i]=A[i].map((x,j)=>x.sub(f.mul(A[c][j])))}}return d}
+function inv(M){const n=M.length;const aug=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?F1:F0)]);const {R,piv}=rref(aug);if(piv.length<n||piv[n-1]>=n)return null;return R.map(r=>r.slice(n))}
+const rankOf=M=>rref(M).piv.length;
+const fmtD=(x,k=4)=>{const s=(+x.toFixed(k)).toString().replace('-','−');return s};
+/* ========== matrix render / editor ========== */
+function mxHTML(A,o={}){const pv=o.piv||[];return '<table class="mx">'+A.map((r,i)=>'<tr>'+r.map((x,j)=>{let c='';if(o.hl&&o.hl(i,j))c=' class="pv"';else if(pv.length&&pv.includes(j)&&o.colhl)c=' class="fv"';return `<td${c}>${x}</td>`}).join('')+'</tr>').join('')+'</table>'}
+function vecCol(a){return `<span class="vc"><span>${a.map(x=>`<span>${x}</span>`).join('')}</span></span>`}
+const vecRow=a=>MM('('+a.join(', ')+')');
+function mxEditor(host,state,onChange,opt={}){ // state:{r,c,v:[[str]]}
+ const lab=opt.colLabel||'α';
+ function build(){const{r,c,v}=state;let h='<table class="mx ed">';if(!opt.noHead)h+='<tr>'+Array.from({length:c},(_,j)=>`<th>${lab}${opt.sub!==false?'<sub>'+(j+1)+'</sub>':''}</th>`).join('')+'</tr>';
+  for(let i=0;i<r;i++){h+='<tr>';for(let j=0;j<c;j++)h+=`<td><input type="text" inputmode="text" data-i="${i}" data-j="${j}" value="${v[i][j]}" aria-label="${i+1},${j+1}"></td>`;h+='</tr>'}h+='</table>';
+  if(!opt.fixed)h+=`<div class="row"><button class="chip" data-a="r+">＋ ${T(['صف','row','行'])}</button><button class="chip" data-a="r-">－ ${T(['صف','row','行'])}</button><button class="chip" data-a="c+">＋ ${T(['عمود (متجه)','column (vector)','列（向量）'])}</button><button class="chip" data-a="c-">－ ${T(['عمود','column','列'])}</button></div>`;
+  host.innerHTML=h;
+  $$('input',host).forEach(inp=>{inp.addEventListener('input',()=>{state.v[+inp.dataset.i][+inp.dataset.j]=inp.value;inp.classList.toggle('bad',!parseFr(inp.value));onChange()});inp.addEventListener('focus',()=>inp.select())});
+  $$('button',host).forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.a;const lim=opt.max||6;
+   if(a==='r+'&&state.r<lim){state.v.push(Array(state.c).fill('0'));state.r++}
+   if(a==='r-'&&state.r>1){state.v.pop();state.r--}
+   if(a==='c+'&&state.c<lim){state.v.forEach(x=>x.push('0'));state.c++}
+   if(a==='c-'&&state.c>1){state.v.forEach(x=>x.pop());state.c--}
+   build();onChange()}))}
+ build();return{rebuild:build}}
+function readMx(state){const A=[];for(const row of state.v){const r=[];for(const s of row){const f=parseFr(s);if(!f)return null;r.push(f)}A.push(r)}return A}
+const mk=(rows)=>({r:rows.length,c:rows[0].length,v:rows.map(r=>r.map(String))});
+/* ========== canvas with draggable handles ========== */
+class Cv{
+ constructor(cv,view,o={}){this.cv=cv;this.g=cv.getContext('2d');this.view=view;this.hs=[];this.snap=o.snap||0;this.draw_=()=>{};this.onChange=()=>{};this.drag=null;
+  cv.addEventListener('pointerdown',e=>{const p=this.pt(e);let best=null,bd=26;for(const h of this.hs){const[x,y]=h.get();const d=Math.hypot(this.X(x)-p[0],this.Y(y)-p[1]);if(d<bd){bd=d;best=h}}if(best){this.drag=best;cv.setPointerCapture(e.pointerId);this.move(e)}});
+  cv.addEventListener('pointermove',e=>{if(this.drag)this.move(e)});
+  const up=()=>{this.drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  new ResizeObserver(()=>this.draw()).observe(cv)}
+ pt(e){const r=this.cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+ move(e){const p=this.pt(e);let x=this.ix(p[0]),y=this.iy(p[1]);if(this.snap){x=Math.round(x/this.snap)*this.snap;y=Math.round(y/this.snap)*this.snap}const v=this.view;x=Math.max(v[0]+.2,Math.min(v[1]-.2,x));y=Math.max(v[2]+.2,Math.min(v[3]-.2,y));this.drag.set(x,y);this.onChange();this.draw()}
+ X(x){return(x-this.view[0])/(this.view[1]-this.view[0])*this.w}Y(y){return this.h-(y-this.view[2])/(this.view[3]-this.view[2])*this.h}
+ ix(px){return this.view[0]+px/this.w*(this.view[1]-this.view[0])}iy(py){return this.view[2]+(this.h-py)/this.h*(this.view[3]-this.view[2])}
+ draw(){const cv=this.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  this.w=w;this.h=h;const g=this.g;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);const v=this.view;
+  g.lineWidth=1;g.font='11px sans-serif';g.textAlign='center';g.direction='ltr';
+  for(let x=Math.ceil(v[0]);x<=v[1];x++){g.strokeStyle=x===0?'#333':'#eee2e4';g.lineWidth=x===0?1.6:1;g.beginPath();g.moveTo(this.X(x),0);g.lineTo(this.X(x),h);g.stroke();if(x&&x%2===0){g.fillStyle='#9a8d92';g.fillText(x,this.X(x),Math.min(h-3,this.Y(0)+13))}}
+  for(let y=Math.ceil(v[2]);y<=v[3];y++){g.strokeStyle=y===0?'#333':'#eee2e4';g.lineWidth=y===0?1.6:1;g.beginPath();g.moveTo(0,this.Y(y));g.lineTo(w,this.Y(y));g.stroke()}
+  g.lineWidth=1;this.draw_(this,g);
+  for(const hd of this.hs){const[x,y]=hd.get();g.beginPath();g.arc(this.X(x),this.Y(y),9,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=3;g.strokeStyle=hd.color;g.stroke();g.beginPath();g.arc(this.X(x),this.Y(y),3.5,0,7);g.fillStyle=hd.color;g.fill()}}
+ arrow(x0,y0,x1,y1,col,w=3,dash){const g=this.g,a=[this.X(x0),this.Y(y0)],b=[this.X(x1),this.Y(y1)];g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();g.setLineDash([]);const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),L=11;if(Math.hypot(b[0]-a[0],b[1]-a[1])>8){g.beginPath();g.moveTo(...b);g.lineTo(b[0]-L*Math.cos(ang-.4),b[1]-L*Math.sin(ang-.4));g.lineTo(b[0]-L*Math.cos(ang+.4),b[1]-L*Math.sin(ang+.4));g.closePath();g.fill()}}
+ line(x0,y0,x1,y1,col,w=1.5,dash){const g=this.g;g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(this.X(x0),this.Y(y0));g.lineTo(this.X(x1),this.Y(y1));g.stroke();g.setLineDash([])}
+ text(t,x,y,col='#333',sz=14){const g=this.g;g.font=`700 ${sz}px 'STIX Two Math',Georgia,serif`;g.fillStyle=col;g.textAlign='center';g.fillText(t,this.X(x),this.Y(y))}
+ poly(pts,fill){const g=this.g;g.fillStyle=fill;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(this.X(p[0]),this.Y(p[1])):g.moveTo(this.X(p[0]),this.Y(p[1])));g.closePath();g.fill()}
+}
+function slider(id,label,min,max,step,val){return `<label class="sl"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}o">${val}</output></label>`}
+function bindSl(root,id,fn){const e=$('#'+id,root),o=$('#'+id+'o',root);e.addEventListener('input',()=>{o.textContent=e.value;fn(+e.value)})}
+const sg=(x,first)=>{const s=fmtD(x);return first?s:(x<0?'− '+fmtD(-x):'+ '+s)};
+/* ========== glossary data ========== */
+const G={
+nvec:{n:['المتجه ذو n بُعد','n-dimensional vector','n 维向量'],py:'n wéi xiàngliàng',d:['مصفوفة مرتبة من n عددًا من حقل الأعداد F: α = (a₁, a₂, …, aₙ). تعميم للمتجهات الهندسية في المستوى والفضاء.','An ordered list of n numbers from a number field F: α = (a₁, a₂, …, aₙ). It generalises plane and space vectors to any dimension.','数域 F 内 n 个数组成的有序数组 α = (a₁, a₂, …, aₙ)，是平面、空间几何向量的推广。']},
+comp:{n:['المركّبة (المكوّن)','component','分量'],py:'fēnliàng',d:['العدد رقم i في المتجه، يسمّى المركّبة i.','The i-th number inside a vector.','向量中的第 i 个数 aᵢ。']},
+rowv:{n:['متجه صفّي','row vector','行向量'],py:'xíng xiàngliàng',d:['يُكتب المتجه أفقيًا (a₁, …, aₙ).','A vector written horizontally (a₁, …, aₙ).','横着写的向量 (a₁, …, aₙ)。']},
+colv:{n:['متجه عمودي','column vector','列向量'],py:'liè xiàngliàng',d:['يُكتب المتجه رأسيًا؛ هو الأنسب للتعامل مع المصفوفات.','A vector written vertically; the natural form when working with matrices.','竖着写的向量，与矩阵运算最匹配。']},
+zerov:{n:['المتجه الصفري','zero vector','零向量'],py:'líng xiàngliàng',d:['كل مركّباته أصفار، يُرمز 0. وجوده في أي مجموعة يجعلها مرتبطة خطيًا.','All components are 0, written 0. Any set containing it is linearly dependent.','分量都是 0 的向量。含零向量的向量组一定线性相关。']},
+negv:{n:['المتجه المعاكس','negative vector','负向量'],py:'fù xiàngliàng',d:['−α = (−a₁, …, −aₙ)، وبه تُعرَّف عملية الطرح.','−α = (−a₁, …, −aₙ); it defines subtraction.','−α = (−a₁, …, −aₙ)，用来定义向量减法。']},
+linop:{n:['العمليات الخطية','linear operations','线性运算'],py:'xiànxìng yùnsuàn',d:['جمع المتجهات والضرب في عدد (سلّمي) معًا.','Vector addition together with scalar multiplication.','向量加法与数乘的统称。']},
+field:{n:['حقل الأعداد','number field','数域'],py:'shùyù',d:['مجموعة أعداد تُغلق تحت الجمع والطرح والضرب والقسمة (مثل ℝ و ℂ).','A set of numbers closed under + − × ÷ (such as ℝ and ℂ).','对加减乘除封闭的数集，如 ℝ、ℂ。']},
+lcomb:{n:['التركيب الخطي','linear combination','线性组合'],py:'xiànxìng zǔhé',d:['β = k₁α₁ + … + kₘαₘ: جمع متجهات مضروبة في أعداد.','β = k₁α₁ + … + kₘαₘ: a sum of scaled vectors.','β = k₁α₁ + … + kₘαₘ，若干向量数乘后相加。']},
+repr:{n:['التمثيل الخطي','linear representation','线性表示'],py:'xiànxìng biǎoshì',d:['نقول β «يُمثَّل خطيًا» بالمتجهات α إذا كان تركيبًا خطيًا لها.','β is linearly represented by the αᵢ when it is a linear combination of them.','β 可由 α₁,…,αₘ 线性表示：β 是它们的线性组合。']},
+coef:{n:['معاملات التمثيل','coefficients','组合系数'],py:'zǔhé xìshù',d:['الأعداد k₁,…,kₘ في التركيب الخطي.','The numbers k₁,…,kₘ in a linear combination.','线性组合中的数 k₁,…,kₘ。']},
+dep:{n:['الارتباط الخطي','linearly dependent','线性相关'],py:'xiànxìng xiāngguān',d:['توجد أعداد k غير كلها أصفار بحيث Σkᵢαᵢ = 0؛ أي أن أحد المتجهات «زائد» ويمكن تمثيله بالباقي.','There exist scalars, not all zero, with Σkᵢαᵢ = 0; one vector is redundant and is built from the others.','存在不全为零的 kᵢ 使 Σkᵢαᵢ = 0；即至少有一个向量可由其余向量表示。']},
+indep:{n:['الاستقلال الخطي','linearly independent','线性无关'],py:'xiànxìng wúguān',d:['Σkᵢαᵢ = 0 لا يتحقق إلا بكل kᵢ = 0؛ لا متجه زائد.','Σkᵢαᵢ = 0 forces every kᵢ = 0; no vector is redundant.','Σkᵢαᵢ = 0 只有 kᵢ 全为 0 时才成立；没有“多余”的向量。']},
+equiv:{n:['مجموعتان متكافئتان','equivalent vector sets','向量组等价'],py:'xiàngliàngzǔ děngjià',d:['كل منهما يُمثَّل خطيًا بالأخرى (تمثيل متبادل).','Each set is linearly represented by the other.','两个向量组可以互相线性表示。']},
+maxind:{n:['المجموعة المستقلة العظمى','maximal independent subset','极大线性无关组'],py:'jídà xiànxìng wúguānzǔ',d:['جزء مستقل من المجموعة إذا أضفنا إليه أي متجه آخر منها صار مرتبطًا. ليست وحيدة غالبًا.','An independent part of the set that becomes dependent when any other vector of the set is added. Usually not unique.','向量组中线性无关的部分组，再添任意一个向量即线性相关；一般不唯一。']},
+rank:{n:['الرتبة','rank','秩'],py:'zhì',d:['عدد متجهات المجموعة المستقلة العظمى. وهي تساوي رتبة المصفوفة: R(A) = رتبة الأعمدة = رتبة الصفوف.','The number of vectors in a maximal independent subset. It equals the matrix rank: R(A) = column rank = row rank.','极大无关组所含向量个数；等于矩阵的秩：R(A) = 列向量组的秩 = 行向量组的秩。']},
+vsp:{n:['الفضاء المتجهي','vector space','向量空间'],py:'xiàngliàng kōngjiān',d:['مجموعة غير خالية مغلقة تحت الجمع والضرب في عدد.','A non-empty set closed under addition and scalar multiplication.','非空向量集合，对加法与数乘封闭。']},
+subsp:{n:['الفضاء الجزئي','subspace','子空间'],py:'zǐ kōngjiān',d:['فضاء متجهي V₁ محتوى في فضاء آخر V₂.','A vector space V₁ contained in another space V₂.','包含于另一向量空间 V₂ 的向量空间 V₁。']},
+span:{n:['الفضاء المولَّد','span','生成的向量空间'],py:'shēngchéng de xiàngliàng kōngjiān',d:['L(α₁,…,αₘ): مجموعة كل التراكيب الخطية للمتجهات.','L(α₁,…,αₘ): the set of all linear combinations of the vectors.','L(α₁,…,αₘ)：所有线性组合构成的集合。']},
+basis:{n:['القاعدة','basis','基'],py:'jī',d:['مجموعة مرتبة مستقلة خطيًا تولّد الفضاء كله.','An ordered, linearly independent set that spans the whole space.','V 中线性无关且能表示 V 中任一向量的有序向量组。']},
+dim:{n:['البُعد','dimension','维数'],py:'wéishù',d:['عدد متجهات أي قاعدة للفضاء (كل القواعد لها العدد نفسه).','The number of vectors in any basis (all bases have the same size).','基所含向量的个数（任意两组基个数相同）。']},
+coord:{n:['الإحداثيات','coordinates','坐标'],py:'zuòbiāo',d:['معاملات تمثيل α بدلالة القاعدة: α = x₁α₁ + … + xᵣαᵣ. وحيدة لكل قاعدة.','The coefficients writing α in a basis: α = x₁α₁ + … + xᵣαᵣ. Unique for a given basis.','α = x₁α₁ + … + xᵣαᵣ 中的 (x₁,…,xᵣ)，对给定基唯一确定。']},
+transm:{n:['مصفوفة الانتقال','transition matrix','过渡矩阵'],py:'guòdù jǔzhèn',d:['P في (β) = (α)P؛ تنقل من قاعدة α إلى قاعدة β، وهي دائمًا قابلة للعكس.','P in (β) = (α)P; it goes from basis α to basis β and is always invertible.','(β) = (α)P 中的 P，由基 α 到基 β，必可逆。']},
+inner:{n:['الجداء الداخلي','inner product','内积'],py:'nèijī',d:['(α,β) = a₁b₁ + … + aₙbₙ؛ تعميم الجداء السلّمي (النقطي).','(α,β) = a₁b₁ + … + aₙbₙ; generalises the dot product.','(α,β) = a₁b₁ + … + aₙbₙ，几何向量数量积的推广。']},
+eucl:{n:['الفضاء الإقليدي','Euclidean space','欧氏空间'],py:'ōushì kōngjiān',d:['ℝⁿ مزوَّدًا بالعمليات الخطية والجداء الداخلي.','ℝⁿ equipped with the linear operations and the inner product.','定义了线性运算与内积的 ℝⁿ。']},
+len:{n:['الطول (النظيم)','length (norm)','长度'],py:'chángdù',d:['|α| = √(α,α).','|α| = √(α,α).','|α| = √(α,α) = √(a₁²+…+aₙ²)。']},
+unit:{n:['متجه الوحدة','unit vector','单位向量'],py:'dānwèi xiàngliàng',d:['متجه طوله 1.','A vector of length 1.','长度为 1 的向量。']},
+angle:{n:['الزاوية','angle','夹角'],py:'jiájiǎo',d:['φ = arccos((α,β)/(|α||β|)) حيث 0 ≤ φ ≤ π.','φ = arccos((α,β)/(|α||β|)), 0 ≤ φ ≤ π.','φ = arccos((α,β)/(|α||β|))，0 ≤ φ ≤ π。']},
+orth:{n:['التعامد','orthogonal','正交'],py:'zhèngjiāo',d:['(α,β) = 0؛ ويُكتب α ⊥ β. المتجه الصفري متعامد مع الجميع.','(α,β) = 0, written α ⊥ β. The zero vector is orthogonal to everything.','(α,β) = 0，记作 α ⊥ β；零向量与任何向量正交。']},
+orthset:{n:['مجموعة متعامدة','orthogonal set','正交向量组'],py:'zhèngjiāo xiàngliàngzǔ',d:['متجهات غير صفرية متعامدة مثنى مثنى؛ وهي دائمًا مستقلة خطيًا.','Non-zero vectors that are pairwise orthogonal; always linearly independent.','两两正交的非零向量组，一定线性无关。']},
+onb:{n:['قاعدة متعامدة ومعيارية','orthonormal basis','规范正交基'],py:'guīfàn zhèngjiāo jī',d:['قاعدة متعامدة مثنى مثنى وكل متجه فيها طوله 1: (αᵢ,αⱼ) = δᵢⱼ.','A basis that is pairwise orthogonal with every vector of length 1: (αᵢ,αⱼ) = δᵢⱼ.','两两正交且每个向量都是单位向量的基。']},
+schmidt:{n:['تعامد غرام–شميت','Gram–Schmidt process','Schmidt 正交化'],py:'Schmidt zhèngjiāohuà',d:['طريقة تحوّل مجموعة مستقلة إلى مجموعة متعامدة مكافئة بطرح المساقط.','A method turning an independent set into an equivalent orthogonal set by subtracting projections.','把线性无关向量组化成等价正交向量组的方法：逐个减去投影。']},
+normal:{n:['التطبيع (التوحيد)','normalisation','规范化（单位化）'],py:'guīfànhuà',d:['قسمة المتجه على طوله ليصبح متجه وحدة: γ = β/|β|.','Dividing a vector by its length to get a unit vector: γ = β/|β|.','令 γ = β/|β|，把向量化为单位向量。']},
+orthm:{n:['المصفوفة المتعامدة','orthogonal matrix','正交矩阵'],py:'zhèngjiāo jǔzhèn',d:['مصفوفة مربعة حقيقية تحقق AᵀA = E؛ أعمدتها (وصفوفها) قاعدة متعامدة معيارية.','A real square matrix with AᵀA = E; its columns (and rows) form an orthonormal basis.','满足 A′A = E 的实方阵；其列（行）向量组是规范正交基。']},
+rref:{n:['الصورة الدرجية المختزلة','reduced row echelon form','行最简形'],py:'xíng zuìjiǎnxíng',d:['ناتج الحذف الغاوسي–الجوردني: العناصر المحورية 1 وبقية عمودها أصفار.','Result of Gauss–Jordan elimination: pivots are 1 and the rest of their column is 0.','经初等行变换得到的阶梯形：首非零元为 1，所在列其余元素为 0。']},
+pivot:{n:['العنصر المحوري','pivot','主元'],py:'zhǔyuán',d:['أول عنصر غير صفري في صف بعد الاختزال؛ أعمدته تعطي المجموعة المستقلة العظمى.','The first non-zero entry of a row after reduction; pivot columns give a maximal independent set.','行最简形每个非零行的首非零元，其所在列即极大无关组。']},
+erow:{n:['العمليات الصفية الأولية','elementary row operations','初等行变换'],py:'chūděng xíng biànhuàn',d:['تبديل صفين، ضرب صف بعدد غير صفري، إضافة مضاعف صف إلى آخر؛ تحفظ العلاقات الخطية بين الأعمدة.','Swap two rows, scale a row by a non-zero number, add a multiple of one row to another; they preserve linear relations among columns.','交换两行、数乘某行、某行的倍数加到另一行；保持列向量的线性关系。']},
+detm:{n:['المحدِّد','determinant','行列式'],py:'hángliè shì',d:['عدد |A| مرتبط بمصفوفة مربعة؛ |A| ≠ 0 ⇔ الأعمدة مستقلة ⇔ A قابلة للعكس.','The number |A| of a square matrix; |A| ≠ 0 ⇔ columns independent ⇔ A invertible.','方阵的 |A|；|A| ≠ 0 ⇔ 列向量组线性无关 ⇔ A 可逆。']},
+trans:{n:['المنقول','transpose','转置'],py:'zhuǎnzhì',d:['A′ (أو Aᵀ): تبديل الصفوف بالأعمدة.','A′ (or Aᵀ): swap rows and columns.','A′（或 Aᵀ）：行列互换。']},
+schwarz:{n:['متباينة شوارتز','Schwarz inequality','Schwarz 不等式'],py:'Schwarz bùděngshì',d:['|(α,β)| ≤ |α||β|؛ أساس تعريف الزاوية.','|(α,β)| ≤ |α||β|; it is what makes the angle well defined.','|(α,β)| ≤ |α||β|，保证夹角有定义。']},
+tri:{n:['متباينة المثلث','triangle inequality','三角不等式'],py:'sānjiǎo bùděngshì',d:['|α+β| ≤ |α| + |β|.','|α+β| ≤ |α| + |β|.','|α+β| ≤ |α| + |β|。']},
+iff:{n:['شرط لازم وكافٍ','necessary and sufficient','充要条件'],py:'chōngyào tiáojiàn',d:['«إذا وفقط إذا» (⇔): كل من الطرفين يستلزم الآخر.','“If and only if” (⇔): each side implies the other.','“当且仅当”（⇔）：两边互为推出。']},
+contra:{n:['البرهان بالتناقض','proof by contradiction','反证法'],py:'fǎnzhèngfǎ',d:['نفترض نقيض المطلوب ونصل إلى تناقض.','Assume the opposite of the claim and reach a contradiction.','假设结论不成立，推出矛盾。']}
+};
+const GKEYS=Object.keys(G);
+/* ========== page content ========== */
+const p=a=>'<p>'+RT(a)+'</p>';
+const TT={def:['تعريف','Definition','定义'],thm:['نظرية','Theorem','定理'],tip:['نصيحة','Tip','提示'],warn:['انتبه — فخ شائع','Watch out — common trap','注意 — 常见陷阱'],ex:['مثال','Example','例'],proof:['فكرة البرهان','Proof idea','证明思路'],idea:['الفكرة بالحدس','Intuition','直观理解']};
+const box=(c,t,a)=>'<div class="box '+(c==='thm'?'def':c)+'"><b class="h">'+T(t)+'</b>'+RT(a)+'</div>';
+const dt=(sum,a)=>'<details class="pf"><summary>'+T(sum)+'</summary><div>'+RT(a)+'</div></details>';
+const lab=(id,title)=>'<div class="lab"><div class="t">'+T(title)+'</div><div id="'+id+'"></div></div>';
+const SEC=[
+ ['road',['خريطة الفصل','Chapter map','本章导览']],
+ ['s41',['4.1 المتجه وعملياته','4.1 Vectors & operations','4.1 向量及其运算']],
+ ['s42',['4.2 الارتباط والاستقلال الخطي','4.2 Dependence & independence','4.2 线性相关与无关']],
+ ['s43',['4.3 رتبة مجموعة متجهات','4.3 Rank of a vector set','4.3 向量组的秩']],
+ ['s44',['4.4 الفضاء المتجهي','4.4 Vector spaces','4.4 向量空间']],
+ ['s45',['4.5 الفضاء الإقليدي','4.5 Euclidean space','4.5 欧氏空间']],
+ ['gl',['المصطلحات بثلاث لغات','Trilingual glossary','三语术语表']],
+ ['exs',['تمارين','Exercises','习题']],
+ ['sum',['الخلاصة','Summary','本章小结']]];
+const secH=(n,t)=>'<h2><span class="n">'+n+'</span><span>'+H(t)+'</span></h2>';
+
+function secRoad(){
+ const goals=[
+  ['أفهم المتجه ذا n بُعد، والتمثيل الخطي، والارتباط والاستقلال الخطي، وأتقن خواصهما وطرق الحكم عليهما.','Understand n-vectors, linear representation, dependence and independence, with their properties and tests.','理解 n 维向量及向量的线性表示、线性相关、线性无关的概念，掌握有关性质及判别法。'],
+  ['أفهم المجموعة المستقلة العظمى ورتبة المجموعة، وأجدهما.','Understand maximal independent sets and the rank of a vector set, and compute them.','理解极大线性无关向量组和向量组的秩，会求极大无关组及秩。'],
+  ['أفهم تكافؤ المجموعات وعلاقة رتبة المصفوفة برتبة صفوفها (أعمدتها).','Understand equivalence of sets and how matrix rank relates to row (column) rank.','理解向量组等价，理解矩阵的秩与其行（列）向量组的秩的关系。'],
+  ['أعرف الفضاء المتجهي والفضاء الجزئي والقاعدة والبُعد والإحداثيات.','Know vector spaces, subspaces, basis, dimension and coordinates.','了解 n 维向量空间、子空间、基、维数、坐标等概念。'],
+  ['أعرف معادلة تغيير القاعدة والإحداثيات، وأجد مصفوفة الانتقال.','Know the change-of-basis and coordinate formulas; find the transition matrix.','了解基变换公式和坐标变换公式，会求过渡矩阵。'],
+  ['أعرف الجداء الداخلي وأحوّل مجموعة مستقلة إلى متعامدة معيارية بطريقة شميت.','Know the inner product; orthonormalise an independent set by Gram–Schmidt.','了解内积，会用 Schmidt 正交化方法将线性无关向量组规范正交化。'],
+  ['أعرف القاعدة المتعامدة المعيارية والمصفوفة المتعامدة وخواصهما.','Know orthonormal bases, orthogonal matrices and their properties.','了解规范正交基、正交矩阵的概念及它们的性质。']];
+ const done=LS.get('goals',[]);
+ return '<section class="sec" id="road">'+secH('0',SEC[0][1])+
+ p(['هذا الموقع يشرح الفصل الرابع من الجبر الخطي (ملف الشرائح الصيني) شرحًا تفاعليًا بثلاث لغات. اسحب المتجهات، عدّل المصفوفات، شاهد خطوات الحذف الغاوسي، واختبر مصطلحاتك. الزر **«٣ لغات»** في الأعلى يُظهر مقابل كل مصطلح باللغتين الأخريين، ومرّر المؤشر على أي مصطلح بخط أحمر لترى ترجمته ونطقه الصيني.','This site is an interactive, trilingual walk-through of Chapter 4 of linear algebra (from the Chinese lecture slides). Drag vectors, edit matrices, watch Gauss–Jordan elimination step by step and quiz yourself on terms. The **“3 languages”** button above shows every term in all three languages; hover any red term for its translations and Chinese pinyin.','本站把线性代数第四章（中文课件）做成三语互动讲解：拖动向量、编辑矩阵、逐步观看初等行变换、测验术语。顶部的“三语”按钮会在每个术语旁显示另外两种语言；鼠标悬停红色术语可看到译名与拼音。'])+
+ box('def',['لماذا نحتاج متجهات n بُعد؟','Why n dimensions?','为什么引入 n 维向量'],['المتجهات الهندسية تكفي للمستقيمات والمستويات، لكن الواقع أغنى: نظرية النسبية تعمل في فضاء رباعي (ثلاثة أبعاد مكانية + الزمن)، وتنبؤ الطقس يحتاج موضع السحب ودرجة الحرارة والضغط والرطوبة وسرعة الرياح واتجاهها… فنستعمل [[nvec]] أي «قائمة من n عددًا».','Geometric vectors handle lines and planes, but reality is richer: relativity lives in four dimensions (3 of space + time) and a weather forecast mixes cloud position, temperature, pressure, humidity, wind speed and direction. So we use an [[nvec]] — simply “a list of n numbers”.','几何向量只能处理直线、平面等问题。爱因斯坦的相对论建立在三维空间加时间的四维空间中；天气预报要同时考虑云团位置、气温、气压、湿度、风速、风向。于是引入由 n 个数组成的 [[nvec]]。'])+
+ '<h3>'+T(['سلسلة الأفكار — اضغط للانتقال','The chain of ideas — click to jump','知识主线（点击跳转）'])+'</h3><div class="flow">'+
+ [['s41',['متجه','Vector','向量']],['s41',['عمليات خطية','Linear ops','线性运算']],['s42',['ارتباط/استقلال','Dependence','相关/无关']],['s43',['رتبة','Rank','秩']],['s44',['فضاء وقاعدة','Space & basis','空间与基']],['s44',['إحداثيات','Coordinates','坐标']],['s45',['جداء داخلي','Inner product','内积']],['s45',['تعامد (شميت)','Orthogonality','正交化']],['s45',['مصفوفة متعامدة','Orthogonal matrix','正交矩阵']]].map((x,i,a)=>`<button class="nd" data-go="${x[0]}">${T(x[1])}</button>`+(i<a.length-1?'<span class="ar">→</span>':'')).join('')+'</div>'+
+ '<h3>'+T(['أهداف الفصل (علّم ما أتقنته)','Learning goals (tick what you master)','本章要求（掌握后打勾）'])+'</h3><div id="goals">'+goals.map((g,i)=>`<label class="goal"><input type="checkbox" data-g="${i}" ${done.includes(i)?'checked':''}><span>${T(g)}</span></label>`).join('')+'</div><div class="prog"><i id="gprog" style="width:'+Math.round(done.length/7*100)+'%"></i></div>'+
+ '</section>'}
+
+function sec41(){return '<section class="sec" id="s41">'+secH('1',SEC[1][1])+
+ box('def',TT.def,['**[[nvec]]**: مجموعة مرتبة من n عددًا من [[field]] F تُكتب `α = (a_{1}, a_{2}, …, a_{n})`. يسمّى `a_{i}` المركّبة رقم i ([[comp]]). إذا كان F = ℝ فهو متجه حقيقي، وإذا كان F = ℂ فهو متجه مركّب. نرمز بـ `ℝ^{n}` لمجموعة كل المتجهات الحقيقية ذات n مركّبة.','An **[[nvec]]** is an ordered list of n numbers from a [[field]] F: `α = (a_{1}, a_{2}, …, a_{n})`. The number `a_{i}` is the i-th [[comp]]. If F = ℝ it is a real vector, if F = ℂ a complex one. `ℝ^{n}` denotes the set of all real n-vectors.','数域 F 内的 n 个数 a₁,…,aₙ 组成的有序数组 `α = (a_{1}, a_{2}, …, a_{n})` 叫做 **[[nvec]]**，`a_{i}` 为第 i 个[[comp]]。F 为实数域时称实向量，为复数域时称复向量；`ℝ^{n}` 表示全体 n 维实向量。'])+
+ p(['يمكن كتابته أفقيًا كـ [[rowv]] `(a_{1}, …, a_{n})` أو رأسيًا كـ [[colv]]. الاثنان متجه واحد؛ نختار الأنسب حسب السياق (الأعمدة مع المصفوفات).','It can be written horizontally as a [[rowv]] or vertically as a [[colv]] — same object, different notation. Columns are the usual choice when matrices are involved.','前者称为[[rowv]]，后者称为[[colv]]，是同一对象的两种写法；与矩阵打交道时通常用列向量。'])+
+ p(['**تساوي متجهين**: α = β إذا وفقط إذا `a_{i} = b_{i}` لكل i. **المتجه الصفري** [[zerov]]: `0 = (0, 0, …, 0)`. **المعاكس** [[negv]]: `−α = (−a_{1}, …, −a_{n})`.','**Equality**: α = β iff `a_{i} = b_{i}` for every i. The [[zerov]] is `0 = (0, 0, …, 0)`. The [[negv]] of α is `−α = (−a_{1}, …, −a_{n})`.','**相等**：当且仅当 `a_{i} = b_{i}`（i = 1,…,n）时 α = β。[[zerov]] 记作 `0 = (0, 0, …, 0)`；α 的[[negv]]为 `−α = (−a_{1}, …, −a_{n})`。'])+
+ box('def',TT.def,['**الجمع**: `α + β = (a_{1}+b_{1}, …, a_{n}+b_{n})`. **الطرح**: `α − β = α + (−β)`. **الضرب في عدد**: `kα = (ka_{1}, …, ka_{n})`. الجمع والضرب في عدد معًا يسمّيان [[linop]].','**Addition**: `α + β = (a_{1}+b_{1}, …, a_{n}+b_{n})`. **Subtraction**: `α − β = α + (−β)`. **Scalar multiplication**: `kα = (ka_{1}, …, ka_{n})`. Together they are the [[linop]].','**加法** `α + β = (a_{1}+b_{1}, …, a_{n}+b_{n})`；**减法** `α − β = α + (−β)`；**数乘** `kα = (ka_{1}, …, ka_{n})`。加法与数乘统称为[[linop]]。'])+
+ lab('L-props',['مختبر ١: ثمانية خواص للعمليات الخطية','Lab 1: the eight properties of linear operations','实验 1：线性运算的八条性质'])+
+ box('tip',TT.tip,['كل العمليات تُجرى «مركّبة بمركّبة»، لذا تُورَّث الخواص الثمانية من خواص الأعداد. ستجد في المختبر أن الطرفين متساويان مهما غيّرت الأعداد.','Everything is done component by component, so the eight properties are inherited from ordinary numbers. In the lab both sides always agree, whatever numbers you enter.','运算是“分量对分量”进行的，所以八条性质直接继承自数的运算。在实验中无论怎么改数，等式两边总相等。'])+
+ '</section>'}
+
+function sec42(){return '<section class="sec" id="s42">'+secH('2',SEC[2][1])+
+ box('def',TT.def,['إذا وُجدت أعداد `k_{1},…,k_{m}` بحيث `β = k_{1}α_{1} + … + k_{m}α_{m}` فإن β **[[lcomb]]** للمتجهات α، أو β **[[repr]]** بها، والأعداد k هي [[coef]]. مثال: كل `β = (b_{1},b_{2},b_{3})` يساوي `b_{1}ε_{1} + b_{2}ε_{2} + b_{3}ε_{3}` حيث ε المتجهات الأساسية.','If there are numbers `k_{1},…,k_{m}` with `β = k_{1}α_{1} + … + k_{m}α_{m}`, then β is a **[[lcomb]]** of the α’s (β is **[[repr]]** by them) and the k’s are the [[coef]]. Example: every `β = (b_{1},b_{2},b_{3})` equals `b_{1}ε_{1} + b_{2}ε_{2} + b_{3}ε_{3}` with ε the unit vectors.','若有一组数 `k_{1},…,k_{m}` 使 `β = k_{1}α_{1} + … + k_{m}α_{m}`，则称 β 是 α₁,…,αₘ 的 **[[lcomb]]**，或 β 可由它们**[[repr]]**，k 称为[[coef]]。例：`β = (b_{1},b_{2},b_{3}) = b_{1}ε_{1} + b_{2}ε_{2} + b_{3}ε_{3}`。'])+
+ box('idea',TT.idea,['في المستوى: متجهان على استقامة واحدة ⇔ يوجد `λ_{1}a + λ_{2}b = 0` بأعداد ليست كلها أصفارًا. ثلاثة متجهات في الفضاء في مستوى واحد ⇔ شيء مماثل. «الارتباط الخطي» هو تعميم هذه الفكرة: **متجه زائد يمكن الاستغناء عنه**.','In the plane two vectors are collinear ⇔ `λ_{1}a + λ_{2}b = 0` with λ not both zero; three vectors in space are coplanar ⇔ a similar relation. “Linear dependence” generalises this: **some vector is redundant**.','两个几何向量共线 ⇔ 存在不全为零的 λ₁,λ₂ 使 `λ_{1}a + λ_{2}b = 0`；三个向量共面同理。“线性相关”是它们的推广：**存在多余的向量**。'])+
+ box('def',TT.def,['لتكن α₁,…,αₘ مجموعة متجهات n بُعد. إن وُجدت أعداد **ليست كلها أصفارًا** بحيث `k_{1}α_{1} + … + k_{m}α_{m} = 0` فالمجموعة **[[dep]]**، وإلا فهي **[[indep]]**. أي: `Σk_{i}α_{i} = 0 ⇒ كل k_{i} = 0` تعني استقلالًا.','For vectors α₁,…,αₘ: if there are numbers **not all zero** with `k_{1}α_{1} + … + k_{m}α_{m} = 0` the set is **[[dep]]**; otherwise it is **[[indep]]**. Independence means: `Σk_{i}α_{i} = 0 ⇒ every k_{i} = 0`.','若存在**不全为零**的 `k_{1},…,k_{m}` 使 `k_{1}α_{1} + … + k_{m}α_{m} = 0`，则向量组**[[dep]]**，否则**[[indep]]**。即：`Σk_{i}α_{i} = 0 ⇒ k_{i}` 全为 0 时为线性无关。'])+
+ lab('L-span',['مختبر ٢: رؤية الارتباط والتمثيل في ℝ²','Lab 2: seeing dependence & representation in ℝ²','实验 2：在 ℝ² 中直观看相关性与线性表示'])+
+ '<h3>'+T(['خواص أساسية','Basic properties','基本性质'])+'</h3><ol>'+
+ ['<li>'+RT(['مجموعة تحوي [[zerov]] **مرتبطة** دائمًا (خذ k = 1 للصفر وبقية الأعداد أصفارًا).','A set containing the [[zerov]] is **always dependent** (take k = 1 on the zero vector, 0 elsewhere).','含[[zerov]]的向量组一定线性相关。'])+'</li>',
+ '<li>'+RT(['إذا كان **جزء** من المجموعة مرتبطًا فالمجموعة كلها مرتبطة (يُكمل بأصفار).','If **part** of a set is dependent, the whole set is dependent (pad the relation with zeros).','若部分向量组线性相关，则整个向量组线性相关（判别法 2）。'])+'</li>',
+ '<li>'+RT(['إذا كانت المجموعة مستقلة فكل جزء منها مستقل (عكس نقيض ما سبق).','If a set is independent, every part of it is independent (contrapositive of the above).','若向量组线性无关，则其任一部分组也线性无关。'])+'</li>',
+ '<li>'+RT(['`m = 2`: α₁، α₂ مرتبطان ⇔ متناسبان (`α_{1} = kα_{2}`).','For `m = 2`: α₁, α₂ are dependent ⇔ proportional (`α_{1} = kα_{2}`).','`m = 2` 时：α₁,α₂ 线性相关 ⇔ 成比例。'])+'</li>'].join('')+'</ol>'+
+ box('thm',TT.thm,['**نظرية 4.1 (اختبار 3)**: α₁,…,αₘ (m ≥ 2) مرتبطة ⇔ **واحد منها على الأقل** تمثيل خطي للبقية. وعكس النقيض: مستقلة ⇔ لا متجه منها يُمثَّل بالبقية.','**Theorem 4.1 (test 3)**: α₁,…,αₘ (m ≥ 2) are dependent ⇔ **at least one** is a linear combination of the others. Contrapositive: independent ⇔ no vector is a combination of the rest.','**定理 4.1（判别法 3）**：α₁,…,αₘ (m ⩾ 2) 线性相关 ⇔ 其中**至少有一个**向量可由其余 m−1 个向量线性表示。逆否：线性无关 ⇔ 每个向量都不能由其余向量表示。'])+
+ dt(TT.proof,['**البرهان على الخاصية 2**: لو كانت α₁…αᵣ مرتبطة فهناك `k_{1}…k_{r}` ليست كلها أصفارًا مع `Σk_{i}α_{i} = 0`؛ نضيف `0·α_{r+1} + … + 0·α_{s}` فتبقى العلاقة صحيحة وأعدادها ليست كلها أصفارًا، فالمجموعة الكبرى مرتبطة.','**Proof of property 2**: if α₁…αᵣ are dependent there are `k_{1}…k_{r}`, not all zero, with `Σk_{i}α_{i} = 0`. Append `0·α_{r+1} + … + 0·α_{s}`: the relation still holds and the coefficients are still not all zero, so the larger set is dependent.','**性质 (2) 证明**：设 α₁,…,αᵣ 线性相关，则有不全为 0 的 k₁,…,kᵣ 使 `Σk_{i}α_{i} = 0`；于是 `k_{1}α_{1}+…+k_{r}α_{r}+0α_{r+1}+…+0α_{s} = 0`，系数不全为 0，故整个向量组线性相关。'])+
+ '<h3>'+T(['من الأعمدة إلى الرتبة: الاختبار المصفوفي','From columns to rank: the matrix test','矩阵判别法'])+'</h3>'+
+ box('thm',TT.thm,['اجعل المتجهات أعمدة المصفوفة `A = (α_{1}, …, α_{m})` (حجمها n×m). عندئذٍ: **مستقلة ⇔ R(A) = m** و**مرتبطة ⇔ R(A) < m**. وللصفوف: مستقلة ⇔ الرتبة = عدد الصفوف. وإذا كانت A مربعة: مستقلة ⇔ `|A| ≠ 0`.','Put the vectors as columns of `A = (α_{1}, …, α_{m})` (size n×m). Then: **independent ⇔ R(A) = m** and **dependent ⇔ R(A) < m**. For rows: independent ⇔ rank = number of rows. If A is square: independent ⇔ `|A| ≠ 0`.','把向量作为列：`A = (α_{1}, …, α_{m})`（n×m）。则 **线性无关 ⇔ R(A) = m**，**线性相关 ⇔ R(A) < m**；行向量组无关 ⇔ R(A) 等于行数。A 为方阵时：无关 ⇔ `|A| ≠ 0`。'])+
+ dt(TT.proof,['**لماذا؟** `k_{1}α_{1}+…+k_{m}α_{m} = A·k` حيث k عمود المعاملات. فوجود حل غير صفري لـ `Ak = 0` يعني ارتباطًا. ولهذا النظام حل غير صفري ⇔ `R(A) < m` (عدد المجاهيل أكبر من الرتبة).','**Why?** `k_{1}α_{1}+…+k_{m}α_{m} = A·k` where k is the column of coefficients. A dependence is exactly a non-zero solution of `Ak = 0`, and that exists ⇔ `R(A) < m` (more unknowns than the rank).','**原因**：`k_{1}α_{1}+…+k_{m}α_{m} = A·k`，线性相关即 `Ak = 0` 有非零解，而这当且仅当 `R(A) < m`。'])+
+ lab('L-dep',['مختبر ٣: اختبر مجموعتك بنفسك (الأعمدة = المتجهات)','Lab 3: test your own set (columns = vectors)','实验 3：自己判断（列 = 向量）'])+
+ box('thm',TT.thm,['**استنتاجان سريعان**. (٥) إذا كانت مجموعة r-بُعدية مستقلة فتمديدها إلى r+s مركّبة يبقى مستقلًا (ومرتبطة بعد التمديد تعني مرتبطة قبله). (٦) **إذا m > n فالمجموعة مرتبطة** (لأن `R(A) ≤ n < m`).','**Two quick consequences.** (5) If r-dimensional vectors are independent, lengthening them to r+s components keeps them independent (and if the lengthened ones are dependent, so were the originals). (6) **If m > n the set is dependent** (since `R(A) ≤ n < m`).','**两个推论**。(5) 若 r 维向量组线性无关，则其延伸组也线性无关；延伸组相关则原组相关。(6) **m > n 时必线性相关**（因 `R(A) ≤ n < m`）。'])+
+ box('thm',TT.thm,['**اختبار ٧ (ضرب مصفوفة)**: إذا كانت α₁…αᵣ مستقلة و `(β_{1}…β_{t}) = (α_{1}…α_{r})K` فإن β مستقلة ⇔ `R(K) = t` (ومرتبطة ⇔ `R(K) < t`). مفيد جدًا في البراهين المجرّدة.','**Test 7 (matrix product)**: if α₁…αᵣ are independent and `(β_{1}…β_{t}) = (α_{1}…α_{r})K` then β is independent ⇔ `R(K) = t` (dependent ⇔ `R(K) < t`). Very handy in abstract proofs.','**判别法 7**：若 α₁,…,αᵣ 线性无关且 `(β_{1}…β_{t}) = (α_{1}…α_{r})K`，则 β 线性无关 ⇔ `R(K) = t`，线性相关 ⇔ `R(K) < t`。抽象向量组的证明很好用。'])+
+ '<h3>'+T(['خريطة الاختبارات السبعة: أيّها أستعمل؟','The seven tests: which one when?','七种判别法：何时用哪个？'])+'</h3><div class="scroll"><table class="t"><thead><tr><th>#</th><th>'+T(['الاختبار','Test','判别法'])+'</th><th>'+T(['متى أستعمله','Use it when','适用场合'])+'</th></tr></thead><tbody>'+
+ [['1',['التعريف `Σkα = 0 ⇒ k = 0`','Definition `Σkα = 0 ⇒ k = 0`','定义 `Σkα = 0 ⇒ k = 0`'],['متجهات مجرّدة (α₁, α₂, α₃ مستقلة…)','abstract vectors (“α₁, α₂, α₃ independent…”)','抽象向量组']],
+ ['2',['جزء مرتبط ⇒ الكل مرتبط','dependent part ⇒ whole dependent','部分相关 ⇒ 整体相关'],['وجود صفر أو متجهين متناسبين','a zero vector or two proportional ones','含零向量或成比例的向量']],
+ ['3',['أحدها تركيب من البقية','one is a combination of the rest','某个可由其余表示'],['ملاحظة علاقة واضحة مثل `α₃ = α₁ + α₂`','you can see a relation like `α₃ = α₁ + α₂`','能看出明显关系']],
+ ['4',['الرتبة `R(A)` مقابل m','rank `R(A)` vs m','秩 `R(A)` 与 m 比较'],['أعداد معطاة — الطريقة العامة','numbers given — the general method','具体数值 — 通法']],
+ ['5',['التمديد / الاختصار','extending / shortening','延伸组 / 缩短组'],['جزء من المركّبات مستقل','a block of components is independent','部分分量构成的子组无关']],
+ ['6',['`m > n` ⇒ مرتبطة','`m > n` ⇒ dependent','`m > n` ⇒ 相关'],['متجهات أكثر من البُعد','more vectors than the dimension','向量个数多于维数']],
+ ['7',['`B = AK`','`B = AK`','`B = AK`'],['β عبارة عن تراكيب من α المستقلة','β are combinations of independent α','β 是无关组 α 的线性组合']]].map(r=>'<tr><td>'+r[0]+'</td><td class="l">'+RT(r[1])+'</td><td class="l">'+RT(r[2])+'</td></tr>').join('')+'</tbody></table></div>'+
+ box('warn',TT.warn,['`m ≤ n` **لا** تعني الاستقلال (قد توجد علاقة). و«جزء مرتبط ⇒ الكل مرتبط» لا ينعكس: الكل قد يكون مرتبطًا وكل جزء فيه مستقل.','`m ≤ n` does **not** imply independence (a relation may still exist). And “dependent part ⇒ dependent whole” does not reverse: a dependent set can have all its proper parts independent.','`m ≤ n` **不能**推出线性无关；“部分相关 ⇒ 整体相关”反过来不成立：整体相关时真子组可能都无关。'])+
+ '</section>'}
+
+function sec43(){return '<section class="sec" id="s43">'+secH('3',SEC[3][1])+
+ box('def',TT.def,['المجموعة (١) **تُمثَّل** بالمجموعة (٢) إذا كان كل متجه من (١) تركيبًا خطيًا لمتجهات (٢)، أي `(α_{1}…α_{r}) = (β_{1}…β_{s})K`. وإذا مثّلتا بعضهما فهما **[[equiv]]**. التكافؤ انعكاسي ومتناظر ومتعدٍّ.','Set (1) is **represented** by set (2) if every vector of (1) is a combination of vectors of (2), i.e. `(α_{1}…α_{r}) = (β_{1}…β_{s})K`. If each represents the other they are **[[equiv]]** — a reflexive, symmetric, transitive relation.','若向量组 (1) 的每个向量都可由 (2) 线性表示，即 `(α_{1}…α_{r}) = (β_{1}…β_{s})K`，称 (1) 可由 (2) 表示；互相表示则称两组**[[equiv]]**。等价具有自反、对称、传递性。'])+
+ box('def',TT.def,['في مجموعة S نختار r متجهًا `α_{1}…α_{r}` بحيث (١) مستقلة، و(٢) إضافة **أي** متجه آخر من S تجعلها مرتبطة؛ فهي **[[maxind]]**. مثال 5: لـ `α_{1}=(1,3,4,5)، α_{2}=(0,1,3,1)، α_{3}=(1,2,1,4)` كل من {α₁,α₂}، {α₁,α₃}، {α₂,α₃} مجموعة مستقلة عظمى — أي **ليست وحيدة**.','Pick r vectors from S such that (1) they are independent and (2) adding **any** other vector of S makes them dependent: that is a **[[maxind]]**. Example 5: for `α_{1}=(1,3,4,5), α_{2}=(0,1,3,1), α_{3}=(1,2,1,4)` each of {α₁,α₂}, {α₁,α₃}, {α₂,α₃} is a maximal independent set — so it is **not unique**.','在 S 中取 r 个向量 `α_{1}…α_{r}`，满足 (1) 线性无关；(2) 任取 S 中向量，添入后线性相关；则称为 S 的一个**[[maxind]]**。例 5：`α_{1}=(1,3,4,5), α_{2}=(0,1,3,1), α_{3}=(1,2,1,4)` 中 {α₁,α₂}、{α₁,α₃}、{α₂,α₃} 都是极大无关组，故**不唯一**。'])+
+ box('thm',TT.thm,['**نظرية 4.2**: إذا كانت α₁…αₘ مستقلة وα₁…αₘ,α مرتبطة فإن α **تُمثَّل** بالأولى **بطريقة وحيدة**. نتيجة: كل متجه في S يُمثَّل بمجموعتها المستقلة العظمى، فهي **تكافئ** S، وأي مجموعتين مستقلتين عظميين متكافئتان.','**Theorem 4.2**: if α₁…αₘ are independent and α₁…αₘ,α are dependent, then α is represented by α₁…αₘ **in exactly one way**. Consequence: every vector of S is represented by its maximal independent set, so the two are **equivalent**, and any two maximal independent sets are equivalent.','**定理 4.2**：若 α₁…αₘ 线性无关而 α₁…αₘ,α 线性相关，则 α 可由 α₁…αₘ 线性表示，且**表示法唯一**。故向量组与其极大无关组等价，同一向量组的任意两个极大无关组等价。'])+
+ dt(TT.proof,['من الارتباط: `k_{1}α_{1}+…+k_{m}α_{m}+kα = 0` بأعداد ليست كلها أصفارًا. لو كان k = 0 لناقض استقلال α₁…αₘ، إذن k ≠ 0 فيُمثَّل α. للوحدانية: لو كان `α = Σk_{i}α_{i} = Σk′_{i}α_{i}` فإن `Σ(k_{i} − k′_{i})α_{i} = 0` وبالاستقلال `k_{i} = k′_{i}`.','From dependence: `k_{1}α_{1}+…+k_{m}α_{m}+kα = 0`, not all zero. If k = 0 this contradicts independence of α₁…αₘ, so k ≠ 0 and α is represented. Uniqueness: if `α = Σk_{i}α_{i} = Σk′_{i}α_{i}` then `Σ(k_{i} − k′_{i})α_{i} = 0`, so `k_{i} = k′_{i}` by independence.','由相关知存在不全为零的 k₁…kₘ,k 使 `Σk_{i}α_{i}+kα = 0`；若 k = 0 则与 α₁…αₘ 无关矛盾，故 k ≠ 0，α 可表示。唯一性：若 `α = Σk_{i}α_{i} = Σk′_{i}α_{i}`，则 `Σ(k_{i}−k′_{i})α_{i} = 0`，由无关知 `k_{i} = k′_{i}`。'])+
+ box('thm',TT.thm,['**نظرية 4.3**: إذا كانت (١) مستقلة وتُمثَّل بالمجموعة (٢) فإن `r ≤ s`. **نتيجة**: مجموعتان مستقلتان متكافئتان لهما العدد نفسه من المتجهات؛ فكل المجموعات المستقلة العظمى لمجموعة واحدة **لها العدد نفسه**. هذا العدد هو **[[rank]] المجموعة**.','**Theorem 4.3**: if (1) is independent and represented by (2) then `r ≤ s`. **Corollary**: two independent equivalent sets have the same size, so all maximal independent sets of one set **have the same size**. That size is the **[[rank]]** of the set.','**定理 4.3**：若 (1) 线性无关且可由 (2) 表示，则 `r ≤ s`。**推论**：两个等价的无关组含向量个数相同，所以同一向量组的所有极大无关组个数相同，这个个数就是向量组的**[[rank]]**。'])+
+ box('thm',TT.thm,['**نظرية 4.4**: `R(A) = رتبة مجموعة أعمدة A = رتبة مجموعة صفوف A`. وإذا كان `D_{r} ≠ 0` موجودًا في الأعمدة k₁…kᵣ فهذه الأعمدة مجموعة مستقلة عظمى. ومن **العمليات الصفية الأولية** `A → B`: تبقى العلاقات الخطية بين الأعمدة نفسها، أي إذا `β_{i} = Σk_{j}β_{j}` فإن `α_{i} = Σk_{j}α_{j}`.','**Theorem 4.4**: `R(A) = rank of the columns of A = rank of the rows of A`. If a non-zero r×r minor `D_{r}` lies in columns k₁…kᵣ, those columns form a maximal independent set. **Elementary row operations** `A → B` preserve linear relations among the columns: if `β_{i} = Σk_{j}β_{j}` then `α_{i} = Σk_{j}α_{j}`.','**定理 4.4**：`R(A) = 列向量组的秩 = 行向量组的秩`；若非零 r 阶子式 `D_{r}` 位于第 k₁…kᵣ 列，则这 r 列是极大无关组。**初等行变换**保持列向量的线性关系：若 `β_{i} = Σk_{j}β_{j}` 则 `α_{i} = Σk_{j}α_{j}`。'])+
+ '<h3>'+T(['الطريقة بأربع خطوات (الأهم في الامتحان)','The four-step method (the exam workhorse)','四步法（考试最常用）'])+'</h3><ol>'+
+ ['<li>'+RT(['اكتب المتجهات أعمدة مصفوفة A وحوّلها بعمليات صفية إلى [[rref]] Â.','Write the vectors as columns of A and reduce it with [[erow]] to the [[rref]] Â.','把向量组写成矩阵 A，经[[erow]]化为[[rref]] Â。'])+'</li>','<li>'+RT(['عدد الصفوف غير الصفرية في Â هو **الرتبة**.','The number of non-zero rows of Â is the **rank**.','Â 中非零行的行数即向量组的秩。'])+'</li>','<li>'+RT(['الأعمدة التي فيها [[pivot]] هي **مجموعة مستقلة عظمى** (من A الأصلية!).','The columns containing a [[pivot]] form a **maximal independent set** (taken from the original A!).','首非零元（[[pivot]]）所在的列是**极大无关组**（取原矩阵 A 的列）。'])+'</li>','<li>'+RT(['مدخلات الأعمدة الأخرى في Â هي **معاملات التمثيل** بدلالة الأعمدة المحورية.','The entries of the other columns in Â are the **coefficients** expressing them by the pivot columns.','Â 中其余列的元素就是用极大无关组表示它们的系数。'])+'</li>'].join('')+'</ol>'+
+ lab('L-rank',['مختبر ٤: الرتبة والمجموعة المستقلة العظمى وخطوات الحذف','Lab 4: rank, maximal independent set & elimination steps','实验 4：秩、极大无关组与消元步骤'])+
+ box('warn',TT.warn,['المجموعة المستقلة العظمى **ليست وحيدة** لكن **عدد** متجهاتها وحيد (هو الرتبة). ولا تأخذ الأعمدة من Â بل من A الأصلية.','A maximal independent set is **not unique**, but its **size** is (the rank). And take the columns from the original A, not from Â.','极大无关组**不唯一**，但所含向量**个数唯一**（即秩）；并且取的是原矩阵 A 的列，而不是 Â 的列。'])+
+ '</section>'}
+
+function sec44(){return '<section class="sec" id="s44">'+secH('4',SEC[4][1])+
+ box('def',TT.def,['مجموعة V غير خالية من متجهات n بُعد فوق F تسمّى **[[vsp]]** إذا: (١) `α,β ∈ V ⇒ α+β ∈ V`، و(٢) `α ∈ V, k ∈ F ⇒ kα ∈ V`. أي أنها **مغلقة** تحت الجمع والضرب في عدد. وإذا كانت `V₁ ⊆ V₂` فـ V₁ **[[subsp]]**. كل فضاء يحوي 0 (لأن `0 = 0·α`).','A non-empty set V of n-vectors over F is a **[[vsp]]** if (1) `α,β ∈ V ⇒ α+β ∈ V` and (2) `α ∈ V, k ∈ F ⇒ kα ∈ V` — it is **closed** under addition and scalar multiplication. If `V₁ ⊆ V₂`, V₁ is a **[[subsp]]**. Every space contains 0 (since `0 = 0·α`).','设 V 是数域 F 上 n 维向量构成的非空集合，若 (1) `α,β ∈ V ⇒ α+β ∈ V`，(2) `α ∈ V, k ∈ F ⇒ kα ∈ V`（对加法与数乘封闭），则称 V 为**[[vsp]]**。`V₁ ⊆ V₂` 时称 V₁ 是 V₂ 的**[[subsp]]**。任何向量空间都含零向量。'])+
+ lab('L-clos',['مختبر ٥: هل هي فضاء متجهي؟ اختبر الانغلاق','Lab 5: is it a vector space? test closure','实验 5：它是向量空间吗？检验封闭性'])+
+ box('def',TT.def,['**[[span]]** `L(α_{1},…,α_{m}) = {k_{1}α_{1}+…+k_{m}α_{m}}` فضاء متجهي دائمًا. **[[basis]]** لفضاء V: مجموعة مرتبة **مستقلة** و**كل** متجه في V تركيب منها. **[[dim]]** = عدد متجهات القاعدة. مثال 9: `ε_{1},…,ε_{n}` قاعدة طبيعية لـ ℝⁿ فبُعده n. و`dim{0} = 0`.','The **[[span]]** `L(α_{1},…,α_{m}) = {k_{1}α_{1}+…+k_{m}α_{m}}` is always a vector space. A **[[basis]]** of V is an ordered, **independent** set such that **every** vector of V is a combination of it. The **[[dim]]** is the number of basis vectors. Example 9: `ε_{1},…,ε_{n}` is the natural basis of ℝⁿ, so its dimension is n; `dim{0} = 0`.','`L(α_{1},…,α_{m}) = {k_{1}α_{1}+…+k_{m}α_{m}}` 称为由向量组**[[span]]**，它总是向量空间。V 的**[[basis]]**：V 中线性无关且能表示 V 中任一向量的有序向量组；基所含向量个数为**[[dim]]**。例 9：`ε_{1},…,ε_{n}` 是 ℝⁿ 的自然基，维数为 n；规定 `{0}` 的维数为 0。'])+
+ '<ul>'+['<li>'+RT(['أي مجموعتين أساسيتين لنفس الفضاء لهما العدد نفسه من المتجهات (لأنهما متكافئتان).','Any two bases of a space have the same size (they are equivalent).','同一向量空间的任意两组基含向量个数相同（它们等价）。'])+'</li>','<li>'+RT(['في فضاء بُعده r: **أي r متجهًا مستقلًا** قاعدة. وإن مثّلت r متجهات كل الفضاء فهي قاعدة.','In an r-dimensional space **any r independent vectors** form a basis; and r vectors that represent the whole space also form a basis.','r 维空间中任意 r 个线性无关的向量都是基；能表示整个空间的 r 个向量也是基。'])+'</li>','<li>'+RT(['رتبة المجموعة = بُعد الفضاء الذي تولّده، وإذا كان `V ⊆ ℝ^{n}` فـ `dim V ≤ n`، والتساوي يعني `V = ℝ^{n}`.','Rank of a set = dimension of its span; if `V ⊆ ℝ^{n}` then `dim V ≤ n`, with equality meaning `V = ℝ^{n}`.','向量组的秩 = 其生成空间的维数；`V ⊆ ℝ^{n}` 时 `dim V ≤ n`，等号成立时 `V = ℝ^{n}`。'])+'</li>'].join('')+'</ul>'+
+ box('def',TT.def,['إذا كانت α₁…αᵣ قاعدة لـ V فلكل α في V يوجد **وحيدًا** `α = x_{1}α_{1}+…+x_{r}α_{r}` ويسمّى `(x_{1},…,x_{r})` **[[coord]]** α في هذه القاعدة. الوحدانية من نظرية 4.2. **الإحداثيات تعتمد على القاعدة**، فالمتجه نفسه له إحداثيات مختلفة في قواعد مختلفة.','If α₁…αᵣ is a basis of V then every α in V has a **unique** `α = x_{1}α_{1}+…+x_{r}α_{r}`, and `(x_{1},…,x_{r})` are the **[[coord]]** of α in that basis. Uniqueness comes from Theorem 4.2. **Coordinates depend on the basis** — the same vector has different coordinates in different bases.','设 α₁…αᵣ 是 V 的基，对任意 α ∈ V 有唯一的 `α = x_{1}α_{1}+…+x_{r}α_{r}`，称 `(x_{1},…,x_{r})` 为 α 在该基下的**[[coord]]**。唯一性来自定理 4.2。**坐标依赖于基**。'])+
+ lab('L-skew',['مختبر ٦: إحداثيات متجه في قاعدة (اسحب القاعدة!)','Lab 6: coordinates in a basis (drag the basis!)','实验 6：向量在基下的坐标（拖动基向量！）'])+
+ box('def',TT.def,['لقاعدتين α وβ لـ V ، `(β_{1}…β_{n}) = (α_{1}…α_{n})P` تسمّى **معادلة تغيير القاعدة**، و P هي **[[transm]]** من α إلى β وهي دائمًا **قابلة للعكس**. **نظرية 4.6 (تحويل الإحداثيات)**: `x = P·x′` أي `x′ = P^{−1}x`، حيث x إحداثيات α في القاعدة القديمة وx′ في الجديدة.','For two bases α, β of V, `(β_{1}…β_{n}) = (α_{1}…α_{n})P` is the **change-of-basis formula** and P is the **[[transm]]** from α to β; it is always **invertible**. **Theorem 4.6 (coordinate transformation)**: `x = P·x′`, i.e. `x′ = P^{−1}x`, where x are the coordinates in the old basis and x′ in the new one.','`(β_{1}…β_{n}) = (α_{1}…α_{n})P` 称为**基变换公式**，P 为由基 α 到基 β 的**[[transm]]**，必**可逆**。**定理 4.6（坐标变换公式）**：`x = P·x′`，即 `x′ = P^{−1}x`，其中 x 是旧基下坐标，x′ 是新基下坐标。'])+
+ lab('L-cb',['مختبر ٧: الإحداثيات ومصفوفة الانتقال في ℝ³','Lab 7: coordinates & transition matrix in ℝ³','实验 7：ℝ³ 中的坐标与过渡矩阵'])+
+ box('tip',TT.tip,['للحصول على P: `P = A^{−1}B` حيث الأعمدة هي المتجهات. أسهل طريقة عمليًا: حوّل المصفوفة الموسّعة `(A | B)` بعمليات صفية إلى `(E | P)`.','To get P: `P = A^{−1}B` with the vectors as columns. The practical shortcut: row-reduce the augmented matrix `(A | B)` to `(E | P)`.','求 P：`P = A^{−1}B`（向量为列）。实用做法：对增广矩阵 `(A | B)` 作初等行变换化为 `(E | P)`。'])+
+ '</section>'}
+
+function sec45(){return '<section class="sec" id="s45">'+secH('5',SEC[5][1])+
+ box('def',TT.def,['**[[inner]]** لمتجهين في ℝⁿ: `(α,β) = a_{1}b_{1}+…+a_{n}b_{n} = Σa_{k}b_{k}`. وهو تعميم الجداء السلّمي. ℝⁿ مع العمليات الخطية والجداء الداخلي يسمّى **[[eucl]]**. قوانينه: `(α,β)=(β,α)`، `(kα,β)=k(α,β)`، `(α+β,γ)=(α,γ)+(β,γ)`، `(α,α) ≥ 0` مع `(α,α)=0 ⇔ α=0`.','The **[[inner]]** of two vectors in ℝⁿ is `(α,β) = a_{1}b_{1}+…+a_{n}b_{n} = Σa_{k}b_{k}` — the generalised dot product. ℝⁿ with linear operations and inner product is a **[[eucl]]**. Rules: `(α,β)=(β,α)`, `(kα,β)=k(α,β)`, `(α+β,γ)=(α,γ)+(β,γ)`, `(α,α) ≥ 0` with `(α,α)=0 ⇔ α=0`.','ℝⁿ 中 `(α,β) = a_{1}b_{1}+…+a_{n}b_{n} = Σa_{k}b_{k}` 称为 α 与 β 的**[[inner]]**，是几何向量数量积的推广；定义了线性运算和内积的 ℝⁿ 称为**[[eucl]]**。运算律：`(α,β)=(β,α)`、`(kα,β)=k(α,β)`、`(α+β,γ)=(α,γ)+(β,γ)`、`(α,α) ≥ 0` 且 `(α,α)=0 ⇔ α=0`。'])+
+ box('def',TT.def,['**[[len]]**: `|α| = √(α,α)`، و[[unit]] طوله 1. **[[angle]]**: `φ = arccos((α,β)/(|α||β|))`. **[[orth]]**: `(α,β) = 0` ونكتب α ⊥ β. **[[schwarz]]**: `|(α,β)| ≤ |α||β|` (وهي التي تجعل arccos معرَّفة). **[[tri]]**: `|α+β| ≤ |α|+|β|`.','**[[len]]**: `|α| = √(α,α)`; a [[unit]] has length 1. **[[angle]]**: `φ = arccos((α,β)/(|α||β|))`. **[[orth]]**: `(α,β) = 0`, written α ⊥ β. **[[schwarz]]**: `|(α,β)| ≤ |α||β|` (what makes arccos well defined). **[[tri]]**: `|α+β| ≤ |α|+|β|`.','**[[len]]** `|α| = √(α,α)`，长度为 1 的是[[unit]]。**[[angle]]** `φ = arccos((α,β)/(|α||β|))`。**[[orth]]**：`(α,β) = 0`，记作 α ⊥ β。**[[schwarz]]**：`|(α,β)| ≤ |α||β|`。**[[tri]]**：`|α+β| ≤ |α|+|β|`。'])+
+ lab('L-ang',['مختبر ٨: الجداء الداخلي والزاوية والتعامد (اسحب α وβ)','Lab 8: inner product, angle & orthogonality (drag α and β)','实验 8：内积、夹角与正交（拖动 α、β）'])+
+ box('thm',TT.thm,['**[[orthset]]**: متجهات غير صفرية متعامدة مثنى مثنى ⇒ **مستقلة خطيًا**. (خذ الجداء الداخلي لـ `Σk_{i}α_{i}=0` مع `α_{j}` فيبقى `k_{j}(α_{j},α_{j})=0` أي `k_{j}=0`.) **[[onb]]** تحقق `(α_{i},α_{j}) = 1 إذا i=j وإلا 0`. وفيها **الإحداثيات سهلة**: `k_{i} = (α_{i}, α)` — لا حاجة لحل نظام!','An **[[orthset]]** (non-zero, pairwise orthogonal) is **always independent**. (Take the inner product of `Σk_{i}α_{i}=0` with `α_{j}`: only `k_{j}(α_{j},α_{j})=0` survives, so `k_{j}=0`.) An **[[onb]]** satisfies `(α_{i},α_{j}) = 1 if i=j else 0`, and **coordinates are easy**: `k_{i} = (α_{i}, α)` — no system to solve!','两两正交的非零向量组（[[orthset]]）一定线性无关。（用 α_j 与 `Σk_{i}α_{i}=0` 作内积，只剩 `k_{j}(α_{j},α_{j})=0`，故 `k_{j}=0`。）**[[onb]]** 满足 `(α_{i},α_{j}) = 1 (i=j)，0 (i≠j)`，其优点是**坐标易求**：`k_{i} = (α_{i}, α)`。'])+
+ '<h3>'+T(['طريقة غرام–شميت (Schmidt)','The Gram–Schmidt method','Schmidt 正交化方法'])+'</h3>'+
+ box('def',TT.def,['لتكن α₁…αₘ مستقلة. **التعامد**: `β_{1}=α_{1}`، `β_{2}=α_{2} − (α_{2},β_{1})/(β_{1},β_{1})·β_{1}`، … `β_{k}=α_{k} − Σ_{j<k} (α_{k},β_{j})/(β_{j},β_{j})·β_{j}`. **التطبيع** ([[normal]]): `γ_{k}=β_{k}/|β_{k}|`. الناتج مجموعة متعامدة معيارية **تكافئ** الأصلية. الفكرة: اطرح من كل متجه «ظله» على المتجهات السابقة.','Let α₁…αₘ be independent. **Orthogonalise**: `β_{1}=α_{1}`, `β_{2}=α_{2} − (α_{2},β_{1})/(β_{1},β_{1})·β_{1}`, … `β_{k}=α_{k} − Σ_{j<k} (α_{k},β_{j})/(β_{j},β_{j})·β_{j}`. **Normalise**: `γ_{k}=β_{k}/|β_{k}|`. The result is an orthonormal set **equivalent** to the original. Idea: subtract from each vector its “shadow” on the previous ones.','设 α₁…αₘ 线性无关。**正交化**：`β_{1}=α_{1}`，`β_{2}=α_{2} − (α_{2},β_{1})/(β_{1},β_{1})·β_{1}`，…，`β_{k}=α_{k} − Σ_{j<k} (α_{k},β_{j})/(β_{j},β_{j})·β_{j}`；**规范化**：`γ_{k}=β_{k}/|β_{k}|`。得到与原向量组等价的规范正交向量组。思想：每个向量减去它在前面向量上的“投影”。'])+
+ lab('L-gs2',['مختبر ٩: شميت في المستوى (شاهد الظل والعمودي)','Lab 9: Gram–Schmidt in the plane (see shadow & perpendicular)','实验 9：平面上的 Schmidt 正交化（看投影与垂线）'])+
+ lab('L-gs',['مختبر ١٠: شميت بالأعداد الدقيقة (مثال 16)','Lab 10: Gram–Schmidt with exact numbers (Example 16)','实验 10：Schmidt 精确计算（例 16）'])+
+ box('def',TT.def,['**[[orthm]]**: مصفوفة حقيقية مربعة تحقق `A′A = E`. خواصها: (١) قابلة للعكس و`A^{−1}=A′`؛ (٢) `A′` متعامدة أيضًا (فصفوفها قاعدة متعامدة معيارية)؛ (٣) `|AX| = |X|` (تحفظ الطول)؛ (٤) `(AX,AY) = (X,Y)` (تحفظ الجداء الداخلي)؛ (٥) `|A| = ±1`. **نظرية 4.8**: أعمدة A قاعدة متعامدة معيارية لـ ℝⁿ ⇔ A متعامدة.','An **[[orthm]]** is a real square matrix with `A′A = E`. Properties: (1) invertible with `A^{−1}=A′`; (2) `A′` is orthogonal too (so rows are an orthonormal basis); (3) `|AX| = |X|` (preserves length); (4) `(AX,AY) = (X,Y)` (preserves inner products); (5) `|A| = ±1`. **Theorem 4.8**: the columns of A form an orthonormal basis of ℝⁿ ⇔ A is orthogonal.','n 阶实方阵 A 满足 `A′A = E` 称为**[[orthm]]**。性质：(1) 可逆且 `A^{−1}=A′`；(2) `A′` 也是正交矩阵（行向量组也是规范正交基）；(3) `|AX| = |X|`；(4) `(AX,AY) = (X,Y)`；(5) `|A| = 1` 或 `−1`。**定理 4.8**：A 的列向量组是 ℝⁿ 的规范正交基 ⇔ A 是正交矩阵。'])+
+ lab('L-om',['مختبر ١١: هل المصفوفة متعامدة؟ احسب A′A','Lab 11: is the matrix orthogonal? compute A′A','实验 11：矩阵是正交矩阵吗？计算 A′A'])+
+ box('warn',TT.warn,['كلمة «**معيارية**» لا تُحذف: `α₁=(1,−1)`, `α₂=(1,1)` قاعدة **متعامدة** لـ ℝ² لكن `A=(α₁,α₂)` **ليست** متعامدة لأن `A′A = 2E`. جرّب ذلك في المختبر ثم قسّم كل عمود على √2.','The word “**normal**” cannot be dropped: `α₁=(1,−1)`, `α₂=(1,1)` is an **orthogonal** basis of ℝ² but `A=(α₁,α₂)` is **not** an orthogonal matrix, because `A′A = 2E`. Try it in the lab, then divide each column by √2.','“**规范**”二字不能去掉：`α₁=(1,−1)`, `α₂=(1,1)` 是 ℝ² 的正交基，但 `A=(α₁,α₂)` 不是正交矩阵（`A′A = 2E`）。可在实验中试一试，再把每列除以 √2。'])+
+ '</section>'}
+/* ========== LABS ========== */
+const num=s=>{const f=parseFr(s);return f?f.v():0};
+const okb=(b)=>b?'<span class="ok-t">✓</span>':'<span class="bad-t">✗</span>';
+const ro=(k,v,c='')=>`<div class="${c}"><span class="k">${k}</span>${v}</div>`;
+
+function labProps(){const h=$('#L-props');const S=ST.props||(ST.props={n:3,a:['1','2','3'],b:['4','0','-1'],c:['2','1','1'],k:2,l:-3});
+ const fix=()=>['a','b','c'].forEach(v=>{while(S[v].length<6)S[v].push('0')});fix();
+ const draw=()=>{h.innerHTML=`<div class="row"><b>${T(['البُعد n','dimension n','维数 n'])}</b>${[2,3,4,5,6].map(n=>`<button class="chip ${S.n===n?'on':''}" data-n="${n}">${n}</button>`).join('')}</div>`+
+  ['a','b','c'].map(v=>`<div class="row"><b class="m" style="min-width:2.4em">${{a:'α',b:'β',c:'γ'}[v]} =</b>${Array.from({length:S.n},(_,i)=>`<input type="text" class="sm" data-v="${v}" data-i="${i}" value="${S[v][i]}">`).join('')}</div>`).join('')+
+  `<div class="row">${slider('p-k','k',-3,3,1,S.k)}${slider('p-l','l',-3,3,1,S.l)}</div><div id="p-out"></div>`;
+  $$('[data-n]',h).forEach(b=>b.onclick=()=>{S.n=+b.dataset.n;draw()});
+  $$('input[type=text]',h).forEach(i=>i.oninput=()=>{S[i.dataset.v][+i.dataset.i]=i.value;out()});
+  bindSl(h,'p-k',v=>{S.k=v;out()});bindSl(h,'p-l',v=>{S.l=v;out()});out()};
+ const out=()=>{const n=S.n,g=v=>S[v].slice(0,n).map(num),a=g('a'),b=g('b'),c=g('c'),k=S.k,l=S.l;
+  const add=(x,y)=>x.map((v,i)=>v+y[i]),sc=(t,x)=>x.map(v=>t*v),z=a.map(()=>0),V=x=>vecCol(x.map(v=>fmtD(v,3))),eq=(x,y)=>x.every((v,i)=>Math.abs(v-y[i])<1e-9);
+  const rows=[['α + β = β + α',add(a,b),add(b,a)],['(α + β) + γ = α + (β + γ)',add(add(a,b),c),add(a,add(b,c))],['α + 0 = α',add(a,z),a],['α + (−α) = 0',add(a,sc(-1,a)),z],['(−1)α = −α',sc(-1,a),sc(-1,a)],['k(lα) = (kl)α',sc(k,sc(l,a)),sc(k*l,a)],['k(α + β) = kα + kβ',sc(k,add(a,b)),add(sc(k,a),sc(k,b))],['(k + l)α = kα + lα',sc(k+l,a),add(sc(k,a),sc(l,a))]];
+  const mx=Math.max(1,...a.map(Math.abs),...b.map(Math.abs),...add(a,b).map(Math.abs));
+  const bar=(x,nm,col)=>`<div style="flex:1;min-width:130px"><div class="sm-note m">${nm}</div><div class="bars">${x.map(v=>`<i class="${v<0?'ng':''}" style="height:${Math.max(3,Math.abs(v)/mx*100)}%;${col?'background:'+col:''}" title="${fmtD(v)}"></i>`).join('')}</div></div>`;
+  $('#p-out',h).innerHTML=`<div class="row">${MM('α =')} ${vecRow(a.map(v=>fmtD(v)))} ${T(['(صفّي)','(row)','（行）'])} = ${V(a)} ${T(['(عمودي)','(column)','（列）'])}</div>`+
+  `<div class="row">${MM('α + β =')} ${V(add(a,b))} &nbsp; ${MM('kα =')} ${V(sc(k,a))} &nbsp; ${MM('kα + lβ =')} ${V(add(sc(k,a),sc(l,b)))}</div>`+
+  `<div class="row" style="align-items:flex-end;gap:14px">${bar(a,'α','#2563eb')}${bar(b,'β','#ea580c')}${bar(add(a,b),'α + β','')}</div>`+
+  `<div class="scroll"><table class="t" style="margin-top:8px"><tbody>`+rows.map((r,i)=>`<tr><td>(${i+1})</td><td class="l">${MM(r[0])}</td><td>${V(r[1])}</td><td>=</td><td>${V(r[2])}</td><td>${okb(eq(r[1],r[2]))}</td></tr>`).join('')+`</tbody></table></div>`};
+ draw()}
+
+function skewLab(id,mode){const h=$('#'+id),key='sk'+mode,S=ST[key]||(ST[key]=mode==='span'?{a1:[2,1],a2:[1,2],b:[3,3]}:{a1:[2,.5],a2:[-.5,1.5],b:[3,2.5]});
+ const bn=mode==='span'?'β':'α';
+ h.innerHTML=`<canvas class="cv hd"></canvas><div class="legend"><span><i style="background:#2563eb"></i>α₁</span><span><i style="background:#ea580c"></i>α₂</span><span><i style="background:#8e1b2b"></i>${bn}</span><span>${T(['اسحب الدوائر (تُثبَّت على شبكة 0.5)','Drag the circles (snaps to a 0.5 grid)','拖动圆点（吸附到 0.5 网格）'])}</span></div><div class="ro" id="${id}-ro"></div>`;
+ const cv=new Cv($('canvas',h),[-6,6,-4.5,4.5],{snap:.5});
+ cv.hs=[{get:()=>S.a1,set:(x,y)=>{S.a1=[x,y]},color:'#2563eb'},{get:()=>S.a2,set:(x,y)=>{S.a2=[x,y]},color:'#ea580c'},{get:()=>S.b,set:(x,y)=>{S.b=[x,y]},color:'#8e1b2b'}];
+ const calc=()=>{const[a,b]=[S.a1,S.a2],d=a[0]*b[1]-a[1]*b[0],c=S.b;return{d,k1:d?(c[0]*b[1]-c[1]*b[0])/d:0,k2:d?(a[0]*c[1]-a[1]*c[0])/d:0}};
+ cv.draw_=(c,g)=>{const{d,k1,k2}=calc(),a=S.a1,b=S.a2,p=S.b;
+  if(d!==0){for(let t=-10;t<=10;t++){c.line(t*b[0]-12*a[0],t*b[1]-12*a[1],t*b[0]+12*a[0],t*b[1]+12*a[1],'rgba(37,99,235,.16)',1);c.line(t*a[0]-12*b[0],t*a[1]-12*b[1],t*a[0]+12*b[0],t*a[1]+12*b[1],'rgba(234,88,12,.16)',1)}
+   c.poly([[0,0],[k1*a[0],k1*a[1]],[p[0],p[1]],[k2*b[0],k2*b[1]]],'rgba(142,27,43,.07)');
+   c.arrow(0,0,k1*a[0],k1*a[1],'#2563eb',2,[6,4]);c.arrow(k1*a[0],k1*a[1],p[0],p[1],'#ea580c',2,[6,4])}
+  else{const dr=(a[0]||a[1])?a:b;if(dr[0]||dr[1])c.line(-14*dr[0],-14*dr[1],14*dr[0],14*dr[1],'rgba(142,27,43,.28)',10)}
+  c.arrow(0,0,a[0],a[1],'#2563eb',3.5);c.arrow(0,0,b[0],b[1],'#ea580c',3.5);c.arrow(0,0,p[0],p[1],'#8e1b2b',3.5);
+  c.text('α₁',a[0]+.35,a[1]+.35,'#2563eb');c.text('α₂',b[0]+.35,b[1]+.35,'#ea580c');c.text(bn,p[0]+.35,p[1]+.35,'#8e1b2b')};
+ const roEl=$('#'+id+'-ro');
+ cv.onChange=()=>{const{d,k1,k2}=calc(),a=S.a1,b=S.a2,p=S.b;let r='';
+  if(mode==='span'){r+=ro(MM('det(α₁, α₂)'),MM(fmtD(d)),d?'good':'badc');
+   if(d){r+=ro(T(['الحكم','Verdict','结论']),T(['**مستقلان** ⇒ يولّدان المستوى كله','**independent** ⇒ they span the whole plane','**线性无关** ⇒ 生成整个平面']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),'good');r+=ro(T(['التمثيل (وحيد)','Representation (unique)','线性表示（唯一）']),MM(`β = ${fmtD(k1)}·α₁ ${sg(k2)}·α₂`),'dom')}
+   else{r+=ro(T(['الحكم','Verdict','结论']),(!a[0]&&!a[1]||!b[0]&&!b[1])?T(['**مرتبطان**: أحدهما المتجه الصفري','**dependent**: one is the zero vector','**线性相关**：含零向量']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'):T(['**مرتبطان** (على استقامة واحدة) ⇒ يولّدان مستقيمًا فقط','**dependent** (collinear) ⇒ they span only a line','**线性相关**（共线）⇒ 只生成一条直线']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),'badc');
+    const dr=(a[0]||a[1])?a:b,onl=(dr[0]||dr[1])?Math.abs(p[0]*dr[1]-p[1]*dr[0])<1e-9:(!p[0]&&!p[1]);
+    r+=ro(T(['هل β تُمثَّل؟','Can β be represented?','β 能被表示吗？']),onl?T(['نعم، بطرق **كثيرة** (غير وحيدة)','yes, in **infinitely many** ways','能，且表示法**不唯一**']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'):T(['**لا**: β خارج المستقيم','**no**: β lies off the line','**不能**：β 不在该直线上']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),onl?'dom':'badc')}}
+  else{r+=ro(T(['إحداثيات قياسية','Standard coordinates','标准坐标']),vecRow([fmtD(p[0]),fmtD(p[1])]),'');
+   if(d)r+=ro(T(['الإحداثيات في القاعدة (α₁,α₂)','Coordinates in basis (α₁,α₂)','在基 (α₁,α₂) 下的坐标']),vecRow([fmtD(k1),fmtD(k2)])+' = '+MM(`${fmtD(k1)}α₁ ${sg(k2)}α₂`),'dom');
+   else r+=ro(T(['تنبيه','Warning','提示']),T(['α₁، α₂ **ليسا قاعدة** (مرتبطان) فلا إحداثيات','α₁, α₂ are **not a basis** (dependent): no coordinates','α₁, α₂ **不是基**（线性相关），无坐标']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),'badc')}
+  roEl.innerHTML=r};
+ cv.onChange();cv.draw()}
+
+/* ---- generic matrix lab: dependence / rank ---- */
+function stepsUI(S,rr,A,key,hostSel){const st=rr.steps,last=st.length-1;S.step=Math.min(S.step||0,last);const s=st[S.step];
+ const lbl=s.t?`<span class="opx">${M(s.t)}</span>`:`<span class="sm-note">${T(['المصفوفة الأصلية','original matrix','原矩阵'])}</span>`;
+ return `<div class="steps"><button class="chip" data-st="0">⏮</button><button class="chip" data-st="-1">◀</button><b>${T(['الخطوة','Step','步骤'])} ${S.step} / ${last}</b><button class="chip" data-st="1">▶</button><button class="chip" data-st="9">⏭</button>${lbl}</div>`+
+ `<div class="scroll">${mxHTML(s.A,{hl:(i,j)=>s.piv[i]===j&&!s.A[i][j].z()&&s.A[i].slice(0,j).every(x=>x.z())})}</div>`}
+function mxLab(id,key,mode,presets){const h=$('#'+id),S=ST[key]||(ST[key]={m:mk(presets[0].rows),step:0,sel:0});
+ h.innerHTML=`<div class="row">${presets.map((q,i)=>`<button class="chip ${S.sel===i?'on':''}" data-p="${i}">${T(q.n)}</button>`).join('')}</div><div id="${id}-ed"></div><div id="${id}-out"></div>`;
+ const ed=mxEditor($('#'+id+'-ed',h),S.m,()=>{S.step=0;S.sel=-1;$$('[data-p]',h).forEach(b=>b.classList.remove('on'));out()},{colLabel:'α'});
+ const load=i=>{Object.assign(S.m,mk(presets[i].rows));S.sel=i;S.step=0;ed.rebuild();$$('[data-p]',h).forEach(b=>b.classList.toggle('on',+b.dataset.p===i));out()};
+ $$('[data-p]',h).forEach(b=>b.onclick=()=>load(+b.dataset.p));LAB[key]={load};
+ const out=()=>{const o=$('#'+id+'-out',h),A=readMx(S.m);if(!A){o.innerHTML='<div class="box warn">'+T(['أدخل أعدادًا صحيحة أو كسورًا مثل 1/2','Enter integers or fractions such as 1/2','请输入整数或分数，如 1/2'])+'</div>';return}
+  const n=A.length,m=A[0].length,rr=rref(A),r=rr.piv.length,cols=mT(A);let h2='';
+  const stepsHtml=stepsUI(S,rr,A,key);
+  if(mode==='dep'){const dep=r<m,zc=cols.findIndex(c=>c.every(x=>x.z()));let why=[];
+   if(zc>=0)why.push(T(['العمود α','Column α','第 α']).replace('α','α')+(LI===2?'':'')+`<sub>${zc+1}</sub> `+T(['صفري ⇒ مرتبطة (اختبار 1)','is zero ⇒ dependent (test 1)','为零向量 ⇒ 线性相关（判别法）']));
+   if(m>n)why.push(MM(`m = ${m} > n = ${n}`)+' ⇒ '+T(['مرتبطة حتمًا (اختبار 6)','certainly dependent (test 6)','必线性相关（判别法 6）']));
+   if(m===n)why.push(MM('|A| = '+det(A))+' '+(det(A).z()?'⇒ '+T(['مرتبطة','dependent','相关']):'≠ 0 ⇒ '+T(['مستقلة','independent','无关'])));
+   h2+=`<div class="ro">${ro(T(['الحجم n×m','Size n×m','规模 n×m']),MM(n+' × '+m))}${ro(MM('R(A)'),MM(String(r)),dep?'badc':'good')}${ro(T(['الحكم','Verdict','结论']),(dep?T(['**مرتبطة** لأن R(A) < m','**dependent** since R(A) < m','**线性相关**，因 R(A) < m']):T(['**مستقلة** لأن R(A) = m','**independent** since R(A) = m','**线性无关**，因 R(A) = m'])).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),dep?'badc':'good')}</div>`;
+   if(why.length)h2+=`<div class="box tip"><b class="h">${T(['اختصارات تنطبق هنا','Shortcuts that apply here','此处适用的快捷判别'])}</b>${why.join('<br>')}</div>`;
+   if(dep){let f=0;while(rr.piv.includes(f))f++;const k=Array(m).fill(F0);k[f]=F1;rr.piv.forEach((c,i)=>{k[c]=rr.R[i][f].neg()});const Ak=A.map(row=>row.reduce((s,x,j)=>s.add(x.mul(k[j])),F0));
+    h2+=`<div class="box ok"><b class="h">${T(['علاقة غير بديهية (تثبت الارتباط بالتعريف)','A non-trivial relation (dependence by definition)','一组不全为零的系数（按定义证明相关）'])}</b>${MM('k = ('+k.join(', ')+')′')} ⇒ ${MM('Σ k_{j}α_{j} =')} ${vecCol(Ak)} ${T(['(احسب بنفسك للتأكد)','(check it yourself)','（可自行验算）'])}</div>`}
+  }else{
+   const pv=rr.piv,expr=[];for(let j=0;j<m;j++){if(pv.includes(j))continue;const t=pv.map((c,i)=>({c,v:rr.R[i][j]})).filter(x=>!x.v.z()).map((x,i)=>`${i&&!(x.v.n<0)?'+ ':''}${x.v.eq(F1)?'':x.v.n<0&&i?'− '+x.v.neg()+'·':(x.v.eq(new Fr(-1))?'−':x.v+'·')}α_{${x.c+1}}`);expr.push(MM(`α_{${j+1}} = ${t.length?t.join(' '):'0'}`))}
+   h2+=`<div class="ro">${ro(MM('R(A)')+' = '+T(['رتبة المجموعة','rank of the set','向量组的秩']),MM(String(r)),'dom')}${ro(T(['المجموعة المستقلة العظمى (الأعمدة المحورية)','Maximal independent set (pivot columns)','极大无关组（主元列）']),MM('{'+pv.map(c=>'α_{'+(c+1)+'}').join(', ')+'}'),'rng')}${ro(T(['بُعد الفضاء المولَّد','Dimension of the span','生成空间的维数']),MM('dim L = '+r))}</div>`;
+   h2+=expr.length?`<div class="box def"><b class="h">${T(['تمثيل بقية الأعمدة (من Â)','The other columns in terms of the pivot columns (read from Â)','其余列用主元列表示（读 Â）'])}</b>${expr.join('<br>')}</div>`:`<div class="box ok">${T(['كل الأعمدة محورية ⇒ المجموعة مستقلة.','Every column is a pivot ⇒ the set is independent.','每列都是主元列 ⇒ 向量组线性无关。'])}</div>`}
+  o.innerHTML='<h4 style="margin:12px 0 0">'+T(['الحذف الغاوسي–الجوردني خطوة بخطوة','Gauss–Jordan elimination, step by step','逐步初等行变换'])+'</h4>'+stepsHtml+h2;
+  $$('[data-st]',o).forEach(b=>b.onclick=()=>{const d=+b.dataset.st,last=rr.steps.length-1;S.step=d===0?0:d===9?last:Math.max(0,Math.min(last,S.step+d));out()})};
+ out()}
+
+/* ---- closure lab ---- */
+function labClos(){const h=$('#L-clos'),S=ST.clos||(ST.clos={i:0,p:1,q:2,p2:-1,q2:1,k:2});
+ const SETS=[
+ {n:['ℝ³ كله','all of ℝ³','整个 ℝ³'],g:(p,q)=>[p,q,p*q],f:()=>true,vs:true,w:['فضاء متجهي: مغلق دائمًا، بُعده 3.','A vector space: always closed, dimension 3.','是向量空间，维数 3。']},
+ {n:['{0} فقط','only {0}','只含 {0}'],g:()=>[0,0,0],f:v=>v.every(x=>x===0),vs:true,w:['فضاء متجهي صغير جدًا، بُعده 0.','The smallest vector space, dimension 0.','是最小的向量空间，维数为 0。']},
+ {n:['(1, x₁, x₂)','(1, x₁, x₂)','(1, x₁, x₂)'],g:(p,q)=>[1,p,q],f:v=>v[0]===1,vs:false,w:['**ليست فضاء**: المجموع مركّبته الأولى 2، والصفر ليس فيها.','**Not a space**: the sum has first component 2, and 0 is not in it.','**不是向量空间**：和的第一个分量为 2，且不含零向量。']},
+ {n:['(0, x₂, x₃)','(0, x₂, x₃)','(0, x₂, x₃)'],g:(p,q)=>[0,p,q],f:v=>v[0]===0,vs:true,w:['فضاء متجهي وهو فضاء جزئي من ℝ³ (بُعده 2).','A vector space and a subspace of ℝ³ (dimension 2).','是向量空间，也是 ℝ³ 的子空间（维数 2）。']},
+ {n:['L(α,β) المولَّد','span L(α,β)','生成空间 L(α,β)'],g:(p,q)=>[p,q,p+q],f:v=>v[2]===v[0]+v[1],vs:true,w:['الفضاء المولَّد بمتجهين دائمًا فضاء (هنا α=(1,0,1), β=(0,1,1)).','A span is always a space (here α=(1,0,1), β=(0,1,1)).','由向量生成的空间总是向量空间（此处 α=(1,0,1), β=(0,1,1)）。']},
+ {n:['الربع الأول','first quadrant','第一象限'],g:(p,q)=>[Math.abs(p),Math.abs(q),0],f:v=>v[0]>=0&&v[1]>=0&&v[2]===0,vs:false,w:['**ليست فضاء**: مغلقة تحت الجمع لكن k سالبًا يُخرج المتجه منها (جرّب k = −1).','**Not a space**: closed under addition but a negative k throws the vector out (try k = −1).','**不是向量空间**：对加法封闭，但 k 为负时数乘出界（试 k = −1）。']},
+ {n:['المستوى x+y+z=1','plane x+y+z=1','平面 x+y+z=1'],g:(p,q)=>[p,q,1-p-q],f:v=>v[0]+v[1]+v[2]===1,vs:false,w:['**ليست فضاء**: لا تمر بالأصل، والمجموع مجموع مركّباته 2.','**Not a space**: it misses the origin, and the sum has component-sum 2.','**不是向量空间**：不过原点，和的分量之和为 2。']}];
+ const st=SETS[S.i];
+ h.innerHTML=`<div class="row">${SETS.map((s,i)=>`<button class="chip ${S.i===i?'on':''}" data-i="${i}">${i===2||i===3?`<bdi dir="ltr">${T(s.n)}</bdi>`:T(s.n)}</button>`).join('')}</div><div class="row">${slider('c-p','p₁',-3,3,1,S.p)}${slider('c-q','q₁',-3,3,1,S.q)}${slider('c-p2','p₂',-3,3,1,S.p2)}${slider('c-q2','q₂',-3,3,1,S.q2)}${slider('c-k','k',-3,3,1,S.k)}</div><div id="c-out"></div>`;
+ $$('[data-i]',h).forEach(b=>b.onclick=()=>{S.i=+b.dataset.i;labClos()});
+ const out=()=>{const u=st.g(S.p,S.q),v=st.g(S.p2,S.q2),s=u.map((x,i)=>x+v[i]),ku=u.map(x=>S.k*x),z=st.f([0,0,0]);
+  const row=(a,b,ok)=>ro(a,b+' '+okb(ok),ok?'good':'badc');
+  $('#c-out',h).innerHTML=`<div class="ro">${row(MM('u'),vecRow(u),st.f(u))}${row(MM('v'),vecRow(v),st.f(v))}${row(MM('u + v'),vecRow(s),st.f(s))}${row(MM('k·u'),vecRow(ku),st.f(ku))}${row(MM('0 ∈ S ?'),'',z)}</div><div class="box ${st.vs?'ok':'warn'}"><b class="h">${st.vs?'✓ ':'✗ '}${T(['الخلاصة','Conclusion','结论'])}</b>${RT(st.w)}</div>`};
+ [['c-p','p'],['c-q','q'],['c-p2','p2'],['c-q2','q2'],['c-k','k']].forEach(([id,k])=>bindSl(h,id,v=>{S[k]=v;out()}));out()}
+
+/* ---- change of basis ---- */
+function labCb(){const h=$('#L-cb'),P0=[{n:['مثال 11 (إحداثيات β)','Example 11 (coordinates of β)','例 11（β 的坐标）'],A:[[2,2,-1],[2,-1,2],[-1,2,2]],B:[[1,0,0],[0,1,0],[0,0,1]],w:[1,0,-4]},{n:['تمرين 4.4-2','Exercise 4.4-2','习题 4.4-2'],A:[[1,2,0],[2,3,1],[1,1,2]],B:[[1,0,1],[-2,1,-4],[-1,1,0]],w:[1,-4,-3]}];
+ const S=ST.cb||(ST.cb={A:mk(P0[0].A),B:mk(P0[0].B),w:mk(P0[0].w.map(x=>[x])),sel:0});
+ h.innerHTML=`<div class="row">${P0.map((q,i)=>`<button class="chip ${S.sel===i?'on':''}" data-p="${i}">${T(q.n)}</button>`).join('')}</div><div class="row" style="align-items:flex-start;gap:18px"><div><b>${T(['القاعدة القديمة α (أعمدة)','Old basis α (columns)','旧基 α（列）'])}</b><div id="cb-a"></div></div><div><b>${T(['القاعدة الجديدة β (أعمدة)','New basis β (columns)','新基 β（列）'])}</b><div id="cb-b"></div></div><div><b>${T(['المتجه w (إحداثيات قياسية)','Vector w (standard coords)','向量 w（标准坐标）'])}</b><div id="cb-w"></div></div></div><div id="cb-out"></div>`;
+ const chg=()=>{S.sel=-1;$$('[data-p]',h).forEach(b=>b.classList.remove('on'));out()};
+ const eA=mxEditor($('#cb-a',h),S.A,chg,{fixed:true,colLabel:'α'}),eB=mxEditor($('#cb-b',h),S.B,chg,{fixed:true,colLabel:'β'}),eW=mxEditor($('#cb-w',h),S.w,chg,{fixed:true,colLabel:'w',sub:false});
+ $$('[data-p]',h).forEach(b=>b.onclick=()=>load(+b.dataset.p));
+ const load=i=>{Object.assign(S.A,mk(P0[i].A));Object.assign(S.B,mk(P0[i].B));Object.assign(S.w,mk(P0[i].w.map(x=>[x])));S.sel=i;eA.rebuild();eB.rebuild();eW.rebuild();$$('[data-p]',h).forEach(b=>b.classList.toggle('on',+b.dataset.p===i));out()};LAB.cb={load};
+ const out=()=>{const A=readMx(S.A),B=readMx(S.B),W=readMx(S.w),o=$('#cb-out',h);if(!A||!B||!W){o.innerHTML='<div class="box warn">'+T(['إدخال غير صالح','Invalid input','输入无效'])+'</div>';return}
+  const dA=det(A),dB=det(B),Ai=inv(A),Bi=inv(B);let r=`<div class="ro">${ro(MM('|A|'),MM(String(dA)),dA.z()?'badc':'good')}${ro(MM('|B|'),MM(String(dB)),dB.z()?'badc':'good')}</div>`;
+  if(!Ai){o.innerHTML=r+'<div class="box warn">'+T(['أعمدة α مرتبطة (|A|=0): ليست قاعدة لـ ℝ³.','The columns α are dependent (|A|=0): not a basis of ℝ³.','α 的列线性相关（|A|=0），不是 ℝ³ 的基。'])+'</div>';return}
+  const xA=mMul(Ai,W);r+=`<div class="box def"><b class="h">${T(['إحداثيات w في القاعدة α','Coordinates of w in basis α','w 在基 α 下的坐标'])}</b>${MM('x = A^{−1}w =')} ${vecCol(xA.map(x=>x[0]))}</div>`;
+  if(Bi){const P=mMul(Ai,B),xB=mMul(Bi,W),chk=mMul(P,xB).every((x,i)=>x[0].eq(xA[i][0]));
+   r+=`<div class="box def"><b class="h">${T(['مصفوفة الانتقال من α إلى β','Transition matrix from α to β','由基 α 到基 β 的过渡矩阵'])}</b>${MM('P = A^{−1}B =')} ${mxHTML(P)}<br>${MM('x′ = B^{−1}w =')} ${vecCol(xB.map(x=>x[0]))}<br>${MM('x = P x′')} ${T(['يتحقق','checks out','验证成立'])} ${okb(chk)}</div>`}
+  else r+='<div class="box warn">'+T(['β ليست قاعدة (|B|=0) فلا مصفوفة انتقال.','β is not a basis (|B|=0): no transition matrix.','β 不是基（|B|=0），没有过渡矩阵。'])+'</div>';
+  o.innerHTML=r};out()}
+
+/* ---- angle / inner product ---- */
+function labAng(){const h=$('#L-ang'),S=ST.ang||(ST.ang={a:[3,1],b:[1,3]});
+ h.innerHTML=`<canvas class="cv hd"></canvas><div class="legend"><span><i style="background:#2563eb"></i>α</span><span><i style="background:#ea580c"></i>β</span><span><i style="background:#16a34a"></i>${T(['مسقط β على α','projection of β on α','β 在 α 上的投影'])}</span></div><div class="ro" id="ang-ro"></div>`;
+ const cv=new Cv($('canvas',h),[-6,6,-4.5,4.5],{snap:.5});
+ cv.hs=[{get:()=>S.a,set:(x,y)=>{S.a=[x,y]},color:'#2563eb'},{get:()=>S.b,set:(x,y)=>{S.b=[x,y]},color:'#ea580c'}];
+ const calc=()=>{const a=S.a,b=S.b,d=a[0]*b[0]+a[1]*b[1],la=Math.hypot(...a),lb=Math.hypot(...b);return{d,la,lb,cos:la&&lb?d/(la*lb):NaN}};
+ cv.draw_=(c,g)=>{const a=S.a,b=S.b,{d,la,lb,cos}=calc();c.arrow(0,0,a[0]+b[0],a[1]+b[1],'rgba(100,100,100,.35)',1.5,[4,4]);
+  if(la){const t=d/(la*la);c.arrow(0,0,t*a[0],t*a[1],'#16a34a',4);c.line(t*a[0],t*a[1],b[0],b[1],'#16a34a',1.5,[5,4])}
+  c.arrow(0,0,a[0],a[1],'#2563eb',3.5);c.arrow(0,0,b[0],b[1],'#ea580c',3.5);c.text('α',a[0]+.35,a[1]+.35,'#2563eb');c.text('β',b[0]+.35,b[1]+.35,'#ea580c');
+  if(!isNaN(cos)){const a0=Math.atan2(a[1],a[0]),a1=Math.atan2(b[1],b[0]);g.strokeStyle=Math.abs(d)<1e-9?'#16a34a':'#8e1b2b';g.lineWidth=2.5;g.beginPath();const r=.9;let s=a0,e=a1;if(Math.abs(e-s)>Math.PI){if(e>s)s+=2*Math.PI;else e+=2*Math.PI}g.arc(c.X(0),c.Y(0),r*c.w/12,-Math.max(s,e),-Math.min(s,e));g.stroke();if(Math.abs(d)<1e-9){const q=.7,u=[a[0]/la*q,a[1]/la*q],v=[b[0]/lb*q,b[1]/lb*q];c.line(u[0],u[1],u[0]+v[0],u[1]+v[1],'#16a34a',2);c.line(v[0],v[1],u[0]+v[0],u[1]+v[1],'#16a34a',2)}}};
+ const roEl=$('#ang-ro');cv.onChange=()=>{const a=S.a,b=S.b,{d,la,lb,cos}=calc(),s=[a[0]+b[0],a[1]+b[1]],ls=Math.hypot(...s);
+  roEl.innerHTML=ro(MM('(α, β) = a₁b₁ + a₂b₂'),MM(`${fmtD(a[0])}·${fmtD(b[0])} + ${fmtD(a[1])}·${fmtD(b[1])} = ${fmtD(d)}`),'dom')+ro(MM('|α|, |β|'),MM(`${fmtD(la,3)}, ${fmtD(lb,3)}`))+
+  ro(T(['الزاوية φ','Angle φ','夹角 φ']),isNaN(cos)?T(['غير معرّفة (متجه صفري)','undefined (zero vector)','无定义（零向量）']):MM(`cos φ = ${fmtD(cos,3)},  φ = ${fmtD(Math.acos(Math.max(-1,Math.min(1,cos)))*180/Math.PI,1)}°`),'rng')+
+  ro(T(['التعامد','Orthogonality','正交']),Math.abs(d)<1e-9?T(['**α ⊥ β** لأن (α,β) = 0','**α ⊥ β** since (α,β) = 0','**α ⊥ β**，因 (α,β) = 0']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'):T(['غير متعامدين','not orthogonal','不正交']),Math.abs(d)<1e-9?'good':'')+
+  ro(T(['شوارتز','Schwarz','Schwarz']),MM(`(α,β)² = ${fmtD(d*d,2)} ≤ ${fmtD(la*la*lb*lb,2)} = (α,α)(β,β)`)+' '+okb(d*d<=la*la*lb*lb+1e-9))+
+  ro(T(['المثلث','Triangle','三角不等式']),MM(`|α+β| = ${fmtD(ls,3)} ≤ ${fmtD(la+lb,3)} = |α|+|β|`)+' '+okb(ls<=la+lb+1e-9))};
+ cv.onChange();cv.draw()}
+
+/* ---- Gram-Schmidt 2D ---- */
+function labGs2(){const h=$('#L-gs2'),S=ST.gs2||(ST.gs2={a1:[3,1],a2:[2,3]});
+ h.innerHTML=`<canvas class="cv hd"></canvas><div class="legend"><span><i style="background:#2563eb"></i>α₁ = β₁</span><span><i style="background:#ea580c"></i>α₂</span><span><i style="background:#8e1b2b"></i>β₂ = α₂ − proj</span><span><i style="background:#16a34a"></i>γ₁, γ₂ (${T(['وحدات','unit','单位'])})</span></div><div class="ro" id="gs2-ro"></div>`;
+ const cv=new Cv($('canvas',h),[-6,6,-4.5,4.5],{snap:.5});
+ cv.hs=[{get:()=>S.a1,set:(x,y)=>{S.a1=[x,y]},color:'#2563eb'},{get:()=>S.a2,set:(x,y)=>{S.a2=[x,y]},color:'#ea580c'}];
+ const calc=()=>{const a=S.a1,b=S.a2,l=a[0]*a[0]+a[1]*a[1];const c=l?(b[0]*a[0]+b[1]*a[1])/l:0;const b2=[b[0]-c*a[0],b[1]-c*a[1]];return{l,c,b2,dep:Math.abs(a[0]*b[1]-a[1]*b[0])<1e-9}};
+ cv.draw_=(c,g)=>{const a=S.a1,b=S.a2,{l,c:k,b2,dep}=calc();
+  if(l){c.arrow(0,0,k*a[0],k*a[1],'rgba(37,99,235,.55)',5);c.line(k*a[0],k*a[1],b[0],b[1],'#8e1b2b',1.5,[5,4])}
+  c.arrow(0,0,a[0],a[1],'#2563eb',3.5);c.arrow(0,0,b[0],b[1],'#ea580c',3.5);
+  if(!dep){c.arrow(0,0,b2[0],b2[1],'#8e1b2b',3.5);const l1=Math.hypot(...a),l2=Math.hypot(...b2);c.arrow(0,0,a[0]/l1,a[1]/l1,'#16a34a',2.5);c.arrow(0,0,b2[0]/l2,b2[1]/l2,'#16a34a',2.5)}
+  c.text('α₁',a[0]+.35,a[1]+.35,'#2563eb');c.text('α₂',b[0]+.35,b[1]+.35,'#ea580c');if(!dep)c.text('β₂',b2[0]+.4,b2[1]+.4,'#8e1b2b')};
+ const roEl=$('#gs2-ro');cv.onChange=()=>{const{l,c,b2,dep}=calc(),a=S.a1,b=S.a2;
+  roEl.innerHTML=dep?ro(T(['تنبيه','Warning','提示']),T(['α₁، α₂ مرتبطان ⇒ β₂ = 0 ولا يمكن التعامد (شرط الاستقلال مفقود).','α₁, α₂ are dependent ⇒ β₂ = 0, so Gram–Schmidt fails (independence is required).','α₁, α₂ 线性相关 ⇒ β₂ = 0，无法正交化（需要线性无关）。']),'badc'):
+  ro(MM('c = (α₂,β₁)/(β₁,β₁)'),MM(`${fmtD(b[0]*a[0]+b[1]*a[1])}/${fmtD(l)} = ${fmtD(c,3)}`),'dom')+ro(MM('β₂ = α₂ − c·β₁'),vecRow([fmtD(b2[0],3),fmtD(b2[1],3)]),'rng')+ro(MM('(β₁, β₂)'),MM(fmtD(a[0]*b2[0]+a[1]*b2[1],6)+' = 0')+' '+okb(Math.abs(a[0]*b2[0]+a[1]*b2[1])<1e-9),'good')};
+ cv.onChange();cv.draw()}
+
+/* ---- Gram-Schmidt exact ---- */
+function gram(cols){const B=[],terms=[];for(let k=0;k<cols.length;k++){let b=cols[k].slice();const t=[];for(let j=0;j<k;j++){const c=dot(cols[k],B[j]).div(dot(B[j],B[j]));t.push(c);b=b.map((x,i)=>x.sub(c.mul(B[j][i])))}if(b.every(x=>x.z()))return{B,terms,dep:k+1};B.push(b);terms.push(t)}return{B,terms,dep:0}}
+function labGs(){const h=$('#L-gs'),S=ST.gs||(ST.gs={m:mk([[1,0,0],[0,1,0],[1,1,1],[1,0,1]]),sel:0});
+ const P=[{n:['مثال 16','Example 16','例 16'],r:[[1,0,0],[0,1,0],[1,1,1],[1,0,1]]},{n:['ℝ³ بسيط','simple ℝ³','简单 ℝ³'],r:[[1,1,0],[1,0,1],[0,1,1]]},{n:['مرتبطة (جرّب)','dependent (try)','相关（试试）'],r:[[1,2],[2,4],[0,1]]}];
+ h.innerHTML=`<div class="row">${P.map((q,i)=>`<button class="chip ${S.sel===i?'on':''}" data-p="${i}">${T(q.n)}</button>`).join('')}</div><div id="gs-ed"></div><div id="gs-out"></div>`;
+ const ed=mxEditor($('#gs-ed',h),S.m,()=>{S.sel=-1;$$('[data-p]',h).forEach(b=>b.classList.remove('on'));out()},{colLabel:'α',max:5});
+ const load=i=>{Object.assign(S.m,mk(P[i].r));S.sel=i;ed.rebuild();$$('[data-p]',h).forEach(b=>b.classList.toggle('on',+b.dataset.p===i));out()};$$('[data-p]',h).forEach(b=>b.onclick=()=>load(+b.dataset.p));LAB.gs={load};
+ const out=()=>{const o=$('#gs-out',h),A=readMx(S.m);if(!A){o.innerHTML='<div class="box warn">'+T(['إدخال غير صالح','Invalid input','输入无效'])+'</div>';return}
+  const g=gram(mT(A));let r='';
+  g.B.forEach((b,k)=>{const nn=dot(b,b),ln=Math.sqrt(nn.v());
+   const f=g.terms[k].map((c,j)=>`${c.n<0?'+':'−'} ${c.n<0?c.neg():c}·β_{${j+1}}`).join(' ');
+   r+=`<div class="cond-card"><b class="m">${M(`β_{${k+1}} = α_{${k+1}} ${f}`)}</b> = ${vecCol(b)} &nbsp; ${MM('|β_{'+(k+1)+'}|² = '+nn)} &nbsp; <b class="m">${M(`γ_{${k+1}} ≈`)}</b> ${vecCol(b.map(x=>fmtD(x.v()/ln,4)))}</div>`});
+  if(g.dep)r+=`<div class="box warn"><b class="h">${T(['توقف','Stopped','无法继续'])}</b>${T(['المتجه α','The vector α','向量 α'])}<sub>${g.dep}</sub> ${T(['تركيب من السابقة فصار β = 0: المجموعة **مرتبطة** ولا تصلح لـ شميت.','is a combination of the previous ones so β = 0: the set is **dependent** and Gram–Schmidt does not apply.','是前面向量的线性组合，β = 0：向量组**线性相关**，不能用 Schmidt 方法。']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`;
+  else{const ok=g.B.every((b,i)=>g.B.every((c,j)=>i===j||dot(b,c).z()));r+=`<div class="box ok">${T(['تحقق: كل زوج β متعامد','Check: every pair of β is orthogonal','验证：各 β 两两正交'])} ${okb(ok)} — ${T(['والمجموعة γ معيارية ومكافئة للأصلية.','and the γ’s are orthonormal and equivalent to the original set.','γ 为规范正交向量组，且与原向量组等价。'])}</div>`}
+  o.innerHTML=r};out()}
+
+/* ---- orthogonal matrix ---- */
+function labOm(){const h=$('#L-om'),S=ST.om||(ST.om={m:mk([['3/5','-4/5'],['4/5','3/5']]),sel:0});
+ const P=[{n:['دوران 3/5, 4/5','rotation 3/5, 4/5','旋转 3/5, 4/5'],r:[['3/5','-4/5'],['4/5','3/5']]},{n:['تبديل (4×4)','permutation (4×4)','置换矩阵 (4×4)'],r:[[0,0,1,0],[1,0,0,0],[0,0,0,1],[0,1,0,0]]},{n:['متعامدة غير معيارية','orthogonal, not normalised','正交但未规范'],r:[[1,1],[-1,1]]},{n:['انعكاس','reflection','反射'],r:[[1,0],[0,-1]]},{n:['ليست متعامدة','not orthogonal','非正交'],r:[[1,2],[3,4]]}];
+ h.innerHTML=`<div class="row">${P.map((q,i)=>`<button class="chip ${S.sel===i?'on':''}" data-p="${i}">${T(q.n)}</button>`).join('')}</div><div id="om-ed"></div><div id="om-out"></div>`;
+ const ed=mxEditor($('#om-ed',h),S.m,()=>{S.sel=-1;$$('[data-p]',h).forEach(b=>b.classList.remove('on'));out()},{colLabel:'α',max:5});
+ const load=i=>{Object.assign(S.m,mk(P[i].r));S.sel=i;ed.rebuild();$$('[data-p]',h).forEach(b=>b.classList.toggle('on',+b.dataset.p===i));out()};$$('[data-p]',h).forEach(b=>b.onclick=()=>load(+b.dataset.p));
+ const out=()=>{const o=$('#om-out',h),A=readMx(S.m);if(!A){o.innerHTML='<div class="box warn">'+T(['إدخال غير صالح','Invalid input','输入无效'])+'</div>';return}
+  if(A.length!==A[0].length){o.innerHTML='<div class="box warn">'+T(['يجب أن تكون المصفوفة مربعة.','The matrix must be square.','必须是方阵。'])+'</div>';return}
+  const n=A.length,AtA=mMul(mT(A),A),isI=AtA.every((r,i)=>r.every((x,j)=>x.eq(i===j?F1:F0))),offZ=AtA.every((r,i)=>r.every((x,j)=>i===j||x.z())),d=det(A);
+  let r=`<div class="row"><span>${MM('A′A =')}</span>${mxHTML(AtA,{hl:(i,j)=>i===j})}<span>${MM('|A| = '+d)}</span></div>`;
+  r+=isI?`<div class="box ok"><b class="h">✓ ${T(['مصفوفة متعامدة','Orthogonal matrix','是正交矩阵'])}</b>${T(['A′A = E ⇒ أعمدتها (وصفوفها) قاعدة متعامدة معيارية، A⁻¹ = A′، |A| = ±1.','A′A = E ⇒ its columns (and rows) are an orthonormal basis, A⁻¹ = A′, |A| = ±1.','A′A = E ⇒ 列（行）向量组是规范正交基，A⁻¹ = A′，|A| = ±1。'])}</div>`
+   :`<div class="box warn"><b class="h">✗ ${T(['ليست متعامدة','Not orthogonal','不是正交矩阵'])}</b>${offZ?T(['الأعمدة **متعامدة** فعلًا لكن ليست وحدات (الأقطار ≠ 1): قسّم كل عمود على طوله لتصبح متعامدة.','The columns **are** orthogonal but not unit (diagonal ≠ 1): divide each column by its length to fix it.','各列两两**正交**，但不是单位向量（对角线 ≠ 1）：把每列除以其长度即可。']).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'):T(['بعض الأعمدة غير متعامدة (عناصر خارج القطر ≠ 0).','Some columns are not orthogonal (off-diagonal entries ≠ 0).','有些列不正交（非对角元素 ≠ 0）。'])}</div>`;
+  o.innerHTML=r};out()}
+/* ========== glossary + quiz ========== */
+function secGl(){return '<section class="sec" id="gl">'+secH('6',SEC[6][1])+
+ p(['كل مصطلح بالعربية والإنجليزية والصينية (مع البينيين لنطق الصينية). اكتب في البحث بأي لغة، ثم اختبر نفسك.','Every term in Arabic, English and Chinese (with pinyin for pronunciation). Search in any language, then test yourself.','每个术语都有阿拉伯语、英语、中文（含拼音）。可用任意语言搜索，然后自我测验。'])+
+ '<div class="row"><input type="text" id="gsearch" style="direction:auto" placeholder="'+T(['ابحث… (مثال: rank / 秩 / رتبة)','Search… (e.g. rank / 秩 / رتبة)','搜索…（如 rank / 秩 / رتبة）'])+'"><span class="sm-note" id="gcount"></span></div>'+
+ '<div class="lab quiz"><div class="t">'+T(['اختبر مصطلحاتك','Term quiz','术语小测验'])+'</div><div id="quiz"></div></div>'+
+ '<div class="gl" id="glgrid"></div></section>'}
+function glCards(f){const q=(f||'').trim().toLowerCase();const ks=GKEYS.filter(k=>!q||(G[k].n.join(' ')+' '+G[k].py+' '+G[k].d.join(' ')).toLowerCase().includes(q));
+ $('#glgrid').innerHTML=ks.map(k=>{const g=G[k];const ord=[LI,...[0,1,2].filter(i=>i!==LI)];
+  return `<div class="gc"><div class="nm">${ord.map(i=>`<span><em>${['ع','EN','中'][i]}</em><span class="${i===LI?'cur':''}">${g.n[i]}</span>${i===2?`<small>${g.py}</small>`:''}</span>`).join('')}</div><p>${g.d[LI]}</p></div>`}).join('')||`<p>${T(['لا نتائج','No results','无结果'])}</p>`;
+ $('#gcount').textContent=ks.length+' / '+GKEYS.length}
+function quiz(){const S=ST.quiz||(ST.quiz={s:LS.get('qs',0),t:LS.get('qt',0),st:0,q:null});const box=$('#quiz');
+ const nw=()=>{const k=GKEYS[Math.floor(Math.random()*GKEYS.length)],a=Math.floor(Math.random()*3);let b;do{b=Math.floor(Math.random()*3)}while(b===a);const o=[k];while(o.length<4){const x=GKEYS[Math.floor(Math.random()*GKEYS.length)];if(!o.includes(x)&&G[x].n[b]!==G[k].n[b])o.push(x)}o.sort(()=>Math.random()-.5);S.q={k,a,b,o,done:false}};
+ if(!S.q)nw();
+ const draw=()=>{const{k,a,b,o,done}=S.q;const nm=['العربية','English','中文'];
+  box.innerHTML=`<div class="sm-note">${T(['النتيجة','Score','得分'])}: <b>${S.s}/${S.t}</b> · 🔥 ${S.st}</div><div class="sm-note">${T(['ما مقابل هذا المصطلح في','What is this term in','这个术语对应'])} <b>${nm[b]}</b>${LI===2?' ？':'؟'.replace('؟',LI===0?'؟':'?')}</div><div class="q-big">${G[k].n[a]} <small class="sm-note">(${nm[a]})</small></div><div class="opts">${o.map(x=>`<button data-k="${x}" class="${done?(x===k?'good':''):''}">${G[x].n[b]}</button>`).join('')}</div>${done?`<div class="row"><button class="btn" id="qn">${T(['التالي ▶','Next ▶','下一题 ▶'])}</button></div><p class="sm-note">${G[k].d[LI]}</p>`:''}`;
+  $$('.opts button',box).forEach(bt=>bt.onclick=()=>{if(S.q.done)return;S.q.done=true;S.t++;const ok=bt.dataset.k===k;if(ok){S.s++;S.st++}else S.st=0;LS.set('qs',S.s);LS.set('qt',S.t);draw();if(!ok)$$('.opts button',box).find(x=>x.dataset.k===bt.dataset.k).classList.add('bad');$$('.opts button',box).forEach(x=>{if(x.dataset.k===k)x.classList.add('good')})});
+  const qn=$('#qn');if(qn)qn.onclick=()=>{nw();draw()}};
+ draw()}
+
+/* ========== exercises ========== */
+const bold=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function exMath(){ // exact answers
+ const A=mat([[1,2,0],[2,3,1],[1,1,2]]),B=mat([[1,0,1],[-2,1,-4],[-1,1,0]]),Ai=inv(A),P=mMul(Ai,B),co=mMul(P,mat([[1],[-2],[0]])),
+  r6=rref(mat([[1,1,2,0],[0,1,1,0],[1,0,1,1],[0,0,0,1]])),g=gram(mT(mat([[1,0,0],[0,1,0],[1,1,1],[1,0,1]])));
+ return{P,co,r6,g,xa:mMul(inv(mat([[2,2,-1],[2,-1,2],[-1,2,2]])),mat([[1],[0],[-4]]))}}
+const EX=[
+ {s:'4.1 #2',lab:null,q:['ليكن `α = (a, 0, …, 0, a)′` مع `a < 0`، وE مصفوفة الوحدة، و`A = E − αα′`، `B = E + (1/a)αα′`. إذا كانت B معكوس A فما قيمة a؟','Let `α = (a, 0, …, 0, a)′` with `a < 0`, E the identity, `A = E − αα′`, `B = E + (1/a)αα′`. If B is the inverse of A, find a.','设 n 维向量 `α = (a, 0, …, 0, a)′`，`a < 0`，E 为单位矩阵，`A = E − αα′`，`B = E + (1/a)αα′`，且 A 的逆矩阵为 B，求 a。'],
+  h:['احسب `α′α = 2a²` ثم اضرب AB واجعله E.','Compute `α′α = 2a²`, then multiply AB and set it equal to E.','先算 `α′α = 2a²`，再令 AB = E。'],
+  a:()=>['`AB = E + (1/a − 1 − 2a)αα′` فيلزم `1/a − 1 − 2a = 0` أي `2a² + a − 1 = 0` ⇒ a = ½ أو a = −1، ولأن a < 0 فـ **a = −1**.','`AB = E + (1/a − 1 − 2a)αα′`, so `1/a − 1 − 2a = 0`, i.e. `2a² + a − 1 = 0` ⇒ a = ½ or a = −1; since a < 0, **a = −1**.','`AB = E + (1/a − 1 − 2a)αα′`，需 `1/a − 1 − 2a = 0`，即 `2a² + a − 1 = 0`，得 a = ½ 或 −1，又 a < 0，故 **a = −1**。']},
+ {s:'4.2 #2',lab:null,q:['`α₁ = (a,1,…,1)′, α₂ = (1,a,1,…,1)′, …, α_{n} = (1,…,1,a)′` مرتبطة. أوجد a.','`α₁ = (a,1,…,1)′, α₂ = (1,a,1,…,1)′, …, α_{n} = (1,…,1,a)′` are linearly dependent. Find a.','已知 n 维向量组 `α₁ = (a,1,…,1)′, α₂ = (1,a,1,…,1)′, …, α_{n} = (1,…,1,a)′` 线性相关，求 a。'],
+  h:['n متجهًا في ℝⁿ: مرتبطة ⇔ `|A| = 0`. اجمع كل الصفوف في الصف الأول.','n vectors in ℝⁿ: dependent ⇔ `|A| = 0`. Add all rows to the first row.','n 个 n 维向量相关 ⇔ `|A| = 0`；把所有行加到第一行。'],
+  a:()=>['`|A| = (a + n − 1)(a − 1)^{n−1}` ⇒ **a = 1** أو **a = 1 − n**.','`|A| = (a + n − 1)(a − 1)^{n−1}` ⇒ **a = 1** or **a = 1 − n**.','`|A| = (a + n − 1)(a − 1)^{n−1}` ⇒ **a = 1** 或 **a = 1 − n**。']},
+ {s:'4.2 e.g.',lab:['dep',4],q:['`α₁ = (1,3,4,−2)′, α₂ = (2,1,3,t)′, α₃ = (3,−1,2,0)′` مرتبطة. أوجد t.','`α₁ = (1,3,4,−2)′, α₂ = (2,1,3,t)′, α₃ = (3,−1,2,0)′` are dependent. Find t.','若 `α₁ = (1,3,4,−2)′, α₂ = (2,1,3,t)′, α₃ = (3,−1,2,0)′` 线性相关，求 t。'],
+  h:['m = 3 < n = 4: استعمل الرتبة. أو ابحث عن `α₃ = aα₁ + bα₂` من أول مركّبتين.','m = 3 < n = 4: use the rank — or look for `α₃ = aα₁ + bα₂` from the first two components.','m = 3 < n = 4，用秩；或由前两个分量求 `α₃ = aα₁ + bα₂`。'],
+  a:()=>['من أول مركّبتين: a + 2b = 3, 3a + b = −1 ⇒ a = −1, b = 2 (تتحقق المركّبة الثالثة: 4a+3b = 2). المركّبة الرابعة: `2 + 2t = 0` ⇒ **t = −1**. (جرّب الإعداد في المختبر ٣.)','From the first two components: a + 2b = 3, 3a + b = −1 ⇒ a = −1, b = 2 (third component checks: 4a+3b = 2). Fourth component: `2 + 2t = 0` ⇒ **t = −1**. (Try the preset in Lab 3.)','由前两个分量：a + 2b = 3, 3a + b = −1 ⇒ a = −1, b = 2（第三分量 4a+3b = 2 成立）；第四分量 `2 + 2t = 0` ⇒ **t = −1**。（可在实验 3 试一试。）']},
+ {s:'4.2 e.g.',lab:null,q:['α₁,α₂,α₃ مستقلة، و`α₁ + aα₂, α₁ + 2α₂ + α₃, aα₁ − α₃` مرتبطة. أوجد a.','α₁,α₂,α₃ are independent and `α₁ + aα₂, α₁ + 2α₂ + α₃, aα₁ − α₃` are dependent. Find a.','已知 α₁,α₂,α₃ 线性无关，`α₁ + aα₂, α₁ + 2α₂ + α₃, aα₁ − α₃` 线性相关，求 a。'],
+  h:['اختبار 7: `B = AK` ومرتبطة ⇔ `|K| = 0`.','Test 7: `B = AK`, dependent ⇔ `|K| = 0`.','判别法 7：`B = AK`，相关 ⇔ `|K| = 0`。'],
+  a:()=>['`K` أعمدتها (1,a,0)، (1,2,1)، (a,0,−1): `|K| = a² + a − 2 = (a+2)(a−1) = 0` ⇒ **a = 1** أو **a = −2**.','The columns of `K` are (1,a,0), (1,2,1), (a,0,−1): `|K| = a² + a − 2 = (a+2)(a−1) = 0` ⇒ **a = 1** or **a = −2**.','`K` 的三列为 (1,a,0)、(1,2,1)、(a,0,−1)，`|K| = a² + a − 2 = (a+2)(a−1) = 0` ⇒ **a = 1 或 a = −2**。']},
+ {s:'4.3 e.g. 4',lab:null,q:['α₁…α₄ مستقلة. `β₁=α₁+α₂, β₂=α₂+α₃, β₃=α₃+α₄, β₄=α₄+α₁` و`γ₁=α₁+α₂, γ₂=α₂+α₃, γ₃=α₃+α₁`. أثبت: (١) β مرتبطة، (٢) γ مستقلة.','α₁…α₄ are independent. `β₁=α₁+α₂, β₂=α₂+α₃, β₃=α₃+α₄, β₄=α₄+α₁` and `γ₁=α₁+α₂, γ₂=α₂+α₃, γ₃=α₃+α₁`. Prove (1) β is dependent, (2) γ is independent.','设 α₁…α₄ 线性无关，`β₁=α₁+α₂, β₂=α₂+α₃, β₃=α₃+α₄, β₄=α₄+α₁`，`γ₁=α₁+α₂, γ₂=α₂+α₃, γ₃=α₃+α₁`。证明：(1) β 线性相关；(2) γ 线性无关。'],
+  h:['اختبار 7: اكتب مصفوفة K لكل مجموعة واحسب رتبتها.','Test 7: write the matrix K for each set and find its rank.','用判别法 7：写出各自的 K 并求秩。'],
+  a:()=>['(١) `β₁ − β₂ + β₃ − β₄ = 0` أي `R(K) = 3 < 4` ⇒ مرتبطة. (٢) `K` مربعة 3×3 بالأعمدة (1,1,0)، (0,1,1)، (1,0,1) و`|K| = 2 ≠ 0` ⇒ `R(K) = 3` ⇒ γ **مستقلة**.','(1) `β₁ − β₂ + β₃ − β₄ = 0`, so `R(K) = 3 < 4` ⇒ dependent. (2) `K` is 3×3 with columns (1,1,0), (0,1,1), (1,0,1) and `|K| = 2 ≠ 0` ⇒ `R(K) = 3` ⇒ γ is **independent**.','(1) `β₁ − β₂ + β₃ − β₄ = 0`，即 `R(K) = 3 < 4`，相关。(2) `K` 为三阶方阵，列为 (1,1,0)、(0,1,1)、(1,0,1)，`|K| = 2 ≠ 0`，`R(K) = 3`，故 γ **线性无关**。']},
+ {s:'4.3 MCQ',lab:null,q:['أي المجموعات مستقلة؟ (A) تحوي المتجه الصفري. (B) أربعة متجهات في ℝ³. (C) أربعة متجهات في ℝ⁴ فيها a,b,c,d. (D) `(a,1,b,0,0)′, (c,0,d,6,0)′, (a,0,c,5,6)′`.','Which set is independent? (A) contains the zero vector. (B) four vectors in ℝ³. (C) four vectors in ℝ⁴ with a,b,c,d. (D) `(a,1,b,0,0)′, (c,0,d,6,0)′, (a,0,c,5,6)′`.','下列向量组中线性无关的是？(A) 含零向量；(B) ℝ³ 中 4 个向量；(C) ℝ⁴ 中含 a,b,c,d 的 4 个向量；(D) `(a,1,b,0,0)′, (c,0,d,6,0)′, (a,0,c,5,6)′`。'],
+  h:['استعمل اختبارات 1 و6 والتمديد (5).','Use tests 1, 6 and extension (5).','用判别法 1、6 与延伸组（5）。'],
+  a:()=>['**D**. (A) فيها صفر ⇒ مرتبطة. (B) m = 4 > n = 3 ⇒ مرتبطة. (C) مرتبطة بالمحدّد. (D) المركّبات 2،4،5 تعطي المصفوفة `[[1,0,0],[0,6,5],[0,0,6]]` ومحدّدها 36 ≠ 0 فهي مستقلة، وتمديدها (D) **مستقل** (اختبار 5).','**D**. (A) has a zero vector ⇒ dependent. (B) m = 4 > n = 3 ⇒ dependent. (C) dependent by a determinant. (D) components 2, 4, 5 give the matrix with determinant 36 ≠ 0, so that block is independent and so is its extension (test 5).','**D**。(A) 含零向量，相关；(B) m = 4 > n = 3，相关；(C) 用行列式知相关；(D) 取第 2、4、5 分量得三阶行列式 36 ≠ 0，故部分分量组无关，其延伸组 (D) **线性无关**（判别法 5）。']},
+ {s:'4.3 e.g. 6',lab:['rank',0],q:['`α₁=(1,0,1,0)′, α₂=(1,1,0,0)′, α₃=(2,1,1,0)′, α₄=(0,0,1,1)′`: أوجد الرتبة والمجموعة المستقلة العظمى ومعاملات التمثيل.','`α₁=(1,0,1,0)′, α₂=(1,1,0,0)′, α₃=(2,1,1,0)′, α₄=(0,0,1,1)′`: find the rank, a maximal independent set and the representation coefficients.','求向量组 `α₁=(1,0,1,0)′, α₂=(1,1,0,0)′, α₃=(2,1,1,0)′, α₄=(0,0,1,1)′` 的秩、极大无关组及表示系数。'],
+  h:['اكتبها أعمدة وحوّلها إلى الصورة المختزلة (الزر في المختبر ٤).','Write them as columns and reduce (use Lab 4).','写成列，化为行最简形（实验 4）。'],
+  a:()=>{const m=exMath();const pv=m.r6.piv.map(c=>'α'+(c+1)).join(', ');return['الرتبة **'+m.r6.piv.length+'**، والمجموعة المستقلة العظمى: **'+pv+'**، و`α₃ = α₁ + α₂`.','Rank **'+m.r6.piv.length+'**, a maximal independent set: **'+pv+'**, and `α₃ = α₁ + α₂`.','秩为 **'+m.r6.piv.length+'**，极大无关组 **'+pv+'**，且 `α₃ = α₁ + α₂`。']}},
+ {s:'4.4 e.g. 11',lab:['cb',0],q:['`α₁=(2,2,−1)′, α₂=(2,−1,2)′, α₃=(−1,2,2)′`، `β=(1,0,−4)′`: تحقّق أنها قاعدة لـ ℝ³ وأوجد إحداثيات β.','`α₁=(2,2,−1)′, α₂=(2,−1,2)′, α₃=(−1,2,2)′`, `β=(1,0,−4)′`: verify it is a basis of ℝ³ and find the coordinates of β.','验证 `α₁=(2,2,−1)′, α₂=(2,−1,2)′, α₃=(−1,2,2)′` 是 ℝ³ 的基，并求 `β=(1,0,−4)′` 在这个基下的坐标。'],
+  h:['ثلاثة متجهات في ℝ³: مستقلة ⇔ `|A| ≠ 0`. ثم `x = A^{−1}β`.','Three vectors in ℝ³: independent ⇔ `|A| ≠ 0`. Then `x = A^{−1}β`.','ℝ³ 中 3 个向量无关 ⇔ `|A| ≠ 0`，再 `x = A^{−1}β`。'],
+  a:()=>{const x=exMath().xa.map(r=>r[0]).join(', ');return['`|A| = −27 ≠ 0` ⇒ قاعدة. الإحداثيات: **('+x+')**.','`|A| = −27 ≠ 0` ⇒ a basis. Coordinates: **('+x+')**.','`|A| = −27 ≠ 0`，故为基；坐标为 **('+x+')**。']}},
+ {s:'4.4 #2',lab:['cb',1],q:['`α₁=(1,2,1)′, α₂=(2,3,1)′, α₃=(0,1,2)′`، `β₁=(1,−2,−1)′, β₂=(0,1,1)′, β₃=(1,−4,0)′`. (١) تحقّق أنهما قاعدتان؛ (٢) مصفوفة الانتقال من α إلى β؛ (٣) إحداثيات `β₁ − 2β₂` في α.','`α₁=(1,2,1)′, α₂=(2,3,1)′, α₃=(0,1,2)′`, `β₁=(1,−2,−1)′, β₂=(0,1,1)′, β₃=(1,−4,0)′`. (1) verify both are bases; (2) transition matrix from α to β; (3) coordinates of `β₁ − 2β₂` in α.','设 `α₁=(1,2,1)′, α₂=(2,3,1)′, α₃=(0,1,2)′`；`β₁=(1,−2,−1)′, β₂=(0,1,1)′, β₃=(1,−4,0)′`。(1) 验证都是 ℝ³ 的基；(2) 求由 α 到 β 的过渡矩阵；(3) 求 `β₁ − 2β₂` 在 α 下的坐标。'],
+  h:['`P = A^{−1}B`، والإحداثيات = `P·(1,−2,0)′`.','`P = A^{−1}B`, and the coordinates = `P·(1,−2,0)′`.','`P = A^{−1}B`，坐标 = `P·(1,−2,0)′`。'],
+  a:()=>{const m=exMath(),Pm=m.P.map(r=>'['+r.join(', ')+']').join(', '),c=m.co.map(r=>r[0]).join(', ');return['`|A| = −1`، `|B| = 3` (كلاهما ≠ 0) ⇒ قاعدتان. `P = A^{−1}B` (بالصفوف) = **'+Pm+'**. إحداثيات `β₁ − 2β₂` في α: **('+c+')**.','`|A| = −1`, `|B| = 3` (both ≠ 0) ⇒ bases. `P = A^{−1}B` (by rows) = **'+Pm+'**. Coordinates of `β₁ − 2β₂` in α: **('+c+')**.','`|A| = −1`，`|B| = 3`，均 ≠ 0，故都是基。`P = A^{−1}B`（按行）= **'+Pm+'**；`β₁ − 2β₂` 在 α 下的坐标为 **('+c+')**。']}},
+ {s:'4.5 e.g. 16',lab:['gs',0],q:['طبّق شميت على `α₁=(1,0,1,1)′, α₂=(0,1,1,0)′, α₃=(0,0,1,1)′`.','Apply Gram–Schmidt to `α₁=(1,0,1,1)′, α₂=(0,1,1,0)′, α₃=(0,0,1,1)′`.','求与 `α₁=(1,0,1,1)′, α₂=(0,1,1,0)′, α₃=(0,0,1,1)′` 等价的规范正交向量组。'],
+  h:['`β₂ = α₂ − (α₂,β₁)/(β₁,β₁)·β₁` ثم β₃ وبعدها قسّم على الأطوال.','`β₂ = α₂ − (α₂,β₁)/(β₁,β₁)·β₁`, then β₃, then divide by the lengths.','先 `β₂ = α₂ − (α₂,β₁)/(β₁,β₁)·β₁`，再 β₃，最后除以长度。'],
+  a:()=>{const g=exMath().g,s=g.B.map((b,k)=>'β'+(k+1)+' = ('+b.join(', ')+'), |β'+(k+1)+'|² = '+dot(b,b)).join(' ; ');return[s+'. ثم γ = β/|β|.',s+'. Then γ = β/|β|.',s+'；再令 γ = β/|β|。']}},
+ {s:'4.5 #8',lab:null,q:['`α₁ = (1/√2, 0, 1/√2)′, α₂ = (−1/√18, 4/√18, 1/√18)′, α₃ = (−2/3, −1/3, 2/3)′` قاعدة متعامدة معيارية. ما المركّبة الثالثة لإحداثيات `β = (2,5,−3)′`؟','`α₁ = (1/√2, 0, 1/√2)′, α₂ = (−1/√18, 4/√18, 1/√18)′, α₃ = (−2/3, −1/3, 2/3)′` is an orthonormal basis. What is the third coordinate of `β = (2,5,−3)′`?','已知 `α₁ = (1/√2, 0, 1/√2)′, α₂ = (−1/√18, 4/√18, 1/√18)′, α₃ = (−2/3, −1/3, 2/3)′` 为 ℝ³ 的规范正交基，求 `β = (2,5,−3)′` 在这个基下坐标的第 3 个分量。'],
+  h:['في قاعدة متعامدة معيارية: `k_{i} = (α_{i}, β)`.','In an orthonormal basis: `k_{i} = (α_{i}, β)`.','规范正交基下 `k_{i} = (α_{i}, β)`。'],
+  a:()=>['`k₃ = (α₃, β) = −4/3 − 5/3 − 2 =` **−5**.','`k₃ = (α₃, β) = −4/3 − 5/3 − 2 =` **−5**.','`k₃ = (α₃, β) = −4/3 − 5/3 − 2 =` **−5**。']},
+ {s:'4.5 #9',lab:null,q:['صح أم خطأ؟ (١) إذا كانت أعمدة A قاعدة **متعامدة** لـ ℝⁿ فـ A متعامدة. (٢) إذا كان كل متجهين في α₁…α_r متعامدين فهي مستقلة.','True or false? (1) If the columns of A form an **orthogonal** basis of ℝⁿ then A is an orthogonal matrix. (2) If any two vectors of α₁…α_r are orthogonal, the set is independent.','判断：(1) 若 A 的列向量组是 ℝⁿ 的正交基，则 A 是正交矩阵；(2) 若 α₁…α_r 中任意两个向量正交，则它们线性无关。'],
+  h:['فكّر في (1,−1),(1,1) وفي المتجه الصفري.','Think of (1,−1),(1,1) and of the zero vector.','想想 (1,−1),(1,1) 与零向量。'],
+  a:()=>['(١) **خطأ**: يلزم أن تكون معيارية (مثال `(1,−1),(1,1)`: `A′A = 2E`). (٢) **خطأ**: قد يوجد المتجه الصفري، فيجب أن تكون المتجهات **غير صفرية**.','(1) **False**: the basis must be orthonormal (e.g. `(1,−1),(1,1)` gives `A′A = 2E`). (2) **False**: the zero vector is orthogonal to everything, so the vectors must be **non-zero**.','(1) **错**：必须是规范正交基（如 `(1,−1),(1,1)`，`A′A = 2E`）；(2) **错**：零向量与任何向量正交，必须是**非零**向量。']}];
+function secEx(){const done=LS.get('exdone',[]);
+ return '<section class="sec" id="exs">'+secH('7',SEC[7][1])+p(['تمارين مختارة من الشرائح وأمثلتها، مع تلميح وحل. زر «جرّبه» ينقلك إلى المختبر المناسب. علّم ما حللته.','Selected exercises and examples from the slides, each with a hint and a solution. The “Try it” button jumps to the matching lab. Tick what you solved.','选自课件的习题与例题，附提示与解答；“试一试”跳到对应实验。做完请打勾。'])+
+ `<div class="row"><b id="exc">${done.length}/${EX.length}</b><div class="prog" style="flex:1"><i id="exp" style="width:${Math.round(done.length/EX.length*100)}%"></i></div></div>`+
+ EX.map((e,i)=>`<div class="ex ${done.includes(i)?'done':''}" data-e="${i}"><div class="q"><span class="sm-note">[${e.s}]</span> ${RT(e.q)}</div><div class="row"><button class="chip" data-a="h">💡 ${T(['تلميح','Hint','提示'])}</button><button class="chip" data-a="a">✅ ${T(['الحل','Solution','解答'])}</button>${e.lab?`<button class="chip" data-a="l">🧪 ${T(['جرّبه','Try it','试一试'])}</button>`:''}<label class="chip"><input type="checkbox" data-a="d" ${done.includes(i)?'checked':''}> ${T(['حللته','Solved','已完成'])}</label></div><div class="a" data-k="h"><div class="box tip">${RT(e.h)}</div></div><div class="a" data-k="a"><div class="box ok">${bold(RT(e.a()))}</div></div></div>`).join('')+'</section>'}
+function secSum(){const L=(t,items)=>'<h3>'+T(t)+'</h3><ul>'+items.map(x=>'<li>'+RT(x)+'</li>').join('')+'</ul>';
+ return '<section class="sec" id="sum">'+secH('8',SEC[8][1])+
+ L(['المفاهيم','Concepts','概念'],[['[[nvec]]، [[lcomb]]، [[repr]]، [[dep]]، [[indep]]، [[maxind]]، [[rank]]، [[equiv]].','[[nvec]], [[lcomb]], [[repr]], [[dep]], [[indep]], [[maxind]], [[rank]], [[equiv]].','n 维向量、线性组合、线性表示、线性相关、线性无关、极大无关组、向量组的秩、向量组等价。'],['[[vsp]]، [[subsp]]، [[basis]]، [[dim]]، [[coord]]، [[transm]].','[[vsp]], [[subsp]], [[basis]], [[dim]], [[coord]], [[transm]].','向量空间、子空间、基、维数、坐标、过渡矩阵。'],['[[inner]]، [[eucl]]، [[len]]، [[orth]]، [[orthset]]، [[onb]]، [[orthm]].','[[inner]], [[eucl]], [[len]], [[orth]], [[orthset]], [[onb]], [[orthm]].','内积、欧氏空间、长度、正交、正交向量组、规范正交基、正交矩阵。']])+
+ L(['الطرق','Methods','方法'],[['اختبار الارتباط بالرتبة: `R(A) = m` ⇔ مستقلة.','Rank test for dependence: `R(A) = m` ⇔ independent.','线性相关性的矩阵判别法：`R(A) = m` ⇔ 无关。'],['إيجاد المجموعة المستقلة العظمى والمعاملات بالاختزال الصفي.','Maximal independent set and coefficients by row reduction.','用初等行变换求极大无关组与表示系数。'],['مصفوفة الانتقال `P = A^{−1}B` وتحويل الإحداثيات `x = Px′`.','Transition matrix `P = A^{−1}B` and coordinates `x = Px′`.','过渡矩阵 `P = A^{−1}B` 与坐标变换 `x = Px′`。'],['طريقة شميت: اطرح المساقط ثم قسّم على الطول.','Gram–Schmidt: subtract projections, then divide by length.','Schmidt 正交化：减去投影，再单位化。']])+
+ L(['فخاخ الامتحان','Exam traps','易错点'],[['المجموعة المستقلة العظمى ليست وحيدة، لكن عدد متجهاتها (الرتبة) وحيد.','A maximal independent set is not unique; its size (the rank) is.','极大无关组不唯一，但个数（秩）唯一。'],['`m > n` ⇒ مرتبطة؛ لكن `m ≤ n` لا تكفي للاستقلال.','`m > n` ⇒ dependent; but `m ≤ n` does not prove independence.','`m > n` ⇒ 相关；`m ≤ n` 不能保证无关。'],['القاعدة المتعامدة ≠ مصفوفة متعامدة: لازم «معيارية».','Orthogonal basis ≠ orthogonal matrix: it must be orthonormal.','正交基 ≠ 正交矩阵：必须规范。'],['المجموعة المتعامدة تتطلب متجهات **غير صفرية**.','An orthogonal set requires **non-zero** vectors.','正交向量组要求向量**非零**。'],['الإحداثيات تعتمد على القاعدة، ومصفوفة الانتقال دائمًا قابلة للعكس.','Coordinates depend on the basis, and a transition matrix is always invertible.','坐标依赖于基；过渡矩阵必可逆。']])+
+ box('tip',['التركيز عند المراجعة','Focus when revising','重点掌握'],['الارتباط والاستقلال وطرق الحكم عليهما؛ الرتبة والمجموعة المستقلة العظمى؛ الفضاء والقاعدة والبُعد؛ طريقة شميت؛ المصفوفة المتعامدة. **الفصل القادم**: المعادلات الخطية.','Dependence/independence and how to decide it; rank and maximal independent sets; spaces, bases and dimension; Gram–Schmidt; orthogonal matrices. **Next chapter**: systems of linear equations.','线性相关与无关的概念及判别法；向量组的秩与极大无关组；向量空间、基与维数；Schmidt 正交化；正交矩阵。**下一章**：线性方程组。'])+'</section>'}
+
+/* ========== app ========== */
+function hero(){return `<header class="hero"><div class="wrap"><div class="bar"><span class="brand">∑ ${T(['الجبر الخطي · الفصل ٤','Linear Algebra · Ch. 4','线性代数 · 第四章'])}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><span class="seg">${['العربية','English','中文'].map((n,i)=>`<button data-lang="${i}" class="${LI===i?'on':''}">${n}</button>`).join('')}</span><button class="tri-btn ${TRI?'on':''}" id="tribtn">🌐 ${T(['٣ لغات','3 languages','三语'])}</button></span></div>
+ <h1>${T(['الفصل الرابع: المتجهات ذات n بُعد','Chapter 4: n-Dimensional Vectors','第四章 n 维向量'])}</h1><p>${T(['مختبر تفاعلي بثلاث لغات: اسحب، عدّل، شاهد الحذف خطوة بخطوة، واختبر مصطلحاتك.','An interactive trilingual lab: drag, edit, watch elimination step by step, and quiz yourself.','三语互动实验室：拖动、编辑、逐步观看消元，并测验术语。'])}</p><div class="trio"><span>العربية</span><span>English</span><span>中文</span></div></div>
+ <svg class="deco" viewBox="0 0 300 200" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M20 180H290M20 180V10"/><path d="M20 180L200 50" stroke-width="5"/><path d="M20 180L110 30" stroke-width="5"/><path d="M200 50L290 20" stroke-dasharray="6 6"/><circle cx="200" cy="50" r="7" fill="#fff"/><circle cx="110" cy="30" r="7" fill="#fff"/></svg></header>`}
+function navHTML(){return '<nav class="top"><div class="wrap">'+SEC.map(s=>`<button data-go="${s[0]}" id="nv-${s[0]}">${T(s[1])}</button>`).join('')+'</div></nav>'}
+function render(){document.documentElement.lang=LNAME[LI];document.documentElement.dir=LI===0?'rtl':'ltr';document.body.className=LNAME[LI]+(TRI?' t3':'');
+ document.title=T(['مختبر المتجهات n بُعد — الجبر الخطي','n-Dimensional Vectors Lab — Linear Algebra','n 维向量实验室 — 线性代数']);
+ $('#app').innerHTML=hero()+navHTML()+'<main class="wrap">'+secRoad()+sec41()+sec42()+sec43()+sec44()+sec45()+secGl()+secEx()+secSum()+'</main><footer>'+T(['مختبر تفاعلي مبني على شرائح الفصل الرابع — للدراسة فقط.','An interactive lab built from the Chapter 4 slides — for study use.','基于第四章课件制作的互动实验室 — 仅供学习使用。'])+'</footer>';
+ labProps();skewLab('L-span','span');skewLab('L-skew','coord');
+ mxLab('L-dep','dep','dep',[{n:['مثال 3 — A','Ex. 3 — A','例 3 — A'],rows:[[3,1,0,3],[4,0,0,5],[7,4,0,7],[2,1,0,2]]},{n:['مثال 3 — B','Ex. 3 — B','例 3 — B'],rows:[[1,2,3,7],[3,2,1,2],[3,4,5,8]]},{n:['مثال 3 — C','Ex. 3 — C','例 3 — C'],rows:[[1,2,3],[2,2,1],[3,4,3]]},{n:['ε₁,ε₂,ε₃ (مثال 1)','ε₁,ε₂,ε₃ (Ex. 1)','ε₁,ε₂,ε₃（例 1）'],rows:[[1,0,0],[0,1,0],[0,0,1]]},{n:['t = −1','t = −1','t = −1'],rows:[[1,2,3],[3,1,-1],[4,3,2],[-2,-1,0]]},{n:['t = 0','t = 0','t = 0'],rows:[[1,2,3],[3,1,-1],[4,3,2],[-2,0,0]]}]);
+ mxLab('L-rank','rank','rank',[{n:['مثال 6','Ex. 6','例 6'],rows:[[1,1,2,0],[0,1,1,0],[1,0,1,1],[0,0,0,1]]},{n:['مثال 5','Ex. 5','例 5'],rows:[[1,0,1],[3,1,2],[4,3,1],[5,1,4]]},{n:['مستقلة (3×3)','independent (3×3)','无关 (3×3)'],rows:[[1,2,3],[2,2,1],[3,4,3]]}]);
+ labClos();labCb();labAng();labGs2();labGs();labOm();
+ glCards('');quiz();$('#gsearch').addEventListener('input',e=>glCards(e.target.value));
+ $$('[data-lang]').forEach(b=>b.onclick=()=>{LI=+b.dataset.lang;LS.set('lang',LI);const y=scrollY;render();scrollTo(0,y)});
+ $('#tribtn').onclick=()=>{TRI=!TRI;LS.set('tri',TRI);document.body.classList.toggle('t3',TRI);$('#tribtn').classList.toggle('on',TRI)};
+ $$('[data-go]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.go);if(t)t.scrollIntoView({behavior:'smooth'})});
+ $$('#goals input').forEach(i=>i.onchange=()=>{const d=new Set(LS.get('goals',[]));i.checked?d.add(+i.dataset.g):d.delete(+i.dataset.g);LS.set('goals',[...d]);$('#gprog').style.width=Math.round(d.size/7*100)+'%'});
+ $$('.ex').forEach(el=>{const i=+el.dataset.e;$$('[data-a]',el).forEach(b=>{const a=b.dataset.a;if(a==='d')b.onchange=()=>{const d=new Set(LS.get('exdone',[]));b.checked?d.add(i):d.delete(i);LS.set('exdone',[...d]);el.classList.toggle('done',b.checked);$('#exc').textContent=d.size+'/'+EX.length;$('#exp').style.width=Math.round(d.size/EX.length*100)+'%'};
+   else b.onclick=()=>{if(a==='l'){const[l,k]=EX[i].lab;LAB[l==='dep'?'dep':l==='rank'?'rank':l==='cb'?'cb':'gs'].load(k);document.getElementById({dep:'L-dep',rank:'L-rank',cb:'L-cb',gs:'L-gs'}[l]).scrollIntoView({behavior:'smooth',block:'center'})}else{const t=$(`.a[data-k="${a}"]`,el);t.style.display=t.style.display==='block'?'none':'block'}}})});
+ onScroll()}
+function onScroll(){let cur=SEC[0][0];for(const s of SEC){const e=document.getElementById(s[0]);if(e&&e.getBoundingClientRect().top<140)cur=s[0]}$$('nav.top button').forEach(b=>b.classList.toggle('on',b.dataset.go===cur))}
+addEventListener('scroll',()=>requestAnimationFrame(onScroll),{passive:true});
+render();
+</script>
+</body>
+</html>
