@@ -276,3 +276,58 @@ Deno.test("/joins يعرض أسماء المنضمين ومن دعاهم", async
   const t = tg.sent().at(-1)!.text;
   assert(t.includes("U400") && t.includes("دعاه داعي"), t);
 });
+
+// ---------------- منع البوتات الأخرى ----------------
+const botU = (id: number, username: string) => ({ id, is_bot: true, first_name: username, username });
+const botM = (id: number, username: string, status = "member", extra: Record<string, unknown> = {}) =>
+  ({ status, user: botU(id, username), ...extra });
+
+Deno.test("بوت يدخل القناة (حتى لو أضافه المالك) يُحظر فوراً وتُنبَّه الإدارة مرة واحدة", async () => {
+  const t = await mk();
+  const ev = cm(CH, OWNER, botM(500, "SpamBot", "left"), botM(500, "SpamBot", "administrator"));
+  await handleUpdate(await t.reload(), upd({ chat_member: ev }));
+  await handleUpdate(await t.reload(), upd({ chat_member: ev })); // تحديث مكرر
+  assertEquals(t.tg.named("banChatMember").map((p) => [p.chat_id, p.user_id]), [[CH.id, 500], [CH.id, 500]]);
+  const alerts = t.tg.sent().filter((s) => s.chat_id === OWNER && s.text.includes("SpamBot"));
+  assertEquals(alerts.length, 1);
+  assert(alerts[0].text.includes("حُظر بوت"));
+  // لا يُعامل كمشرف جديد موثوق
+  assert(!t.tg.sent().some((s) => s.text.includes("أُضيف مشرف")));
+});
+
+Deno.test("بوت يضيفه عضو للمجموعة يُحظر، والبوت المسموح به يمر، والظل لا يحظر نفسه", async () => {
+  const t = await mk();
+  t.tg.responses.getChatAdministrators = [admin(OWNER)];
+  await handleUpdate(await t.reload(), upd({ message: msg(GROUP, 5, "", { new_chat_members: [botU(501, "AdsBot"), botU(BOT, "EastShadow_bot")] }) }));
+  assertEquals(t.tg.named("banChatMember").map((p) => p.user_id), [501]);
+  const O = { id: OWNER, type: "private" };
+  await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, "/allowbot @GoodHelperBot") }));
+  await handleUpdate(await t.reload(), upd({ chat_member: cm(GROUP, OWNER, botM(502, "GoodHelperBot", "left"), botM(502, "GoodHelperBot")) }));
+  assertEquals(t.tg.named("banChatMember").length, 1);
+  await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, "/disallowbot @goodhelperbot") }));
+  await handleUpdate(await t.reload(), upd({ chat_member: cm(GROUP, OWNER, botM(502, "GoodHelperBot", "left"), botM(502, "GoodHelperBot")) }));
+  assertEquals(t.tg.named("banChatMember").at(-1)!.user_id, 502);
+});
+
+Deno.test("إن تعذّر الحظر (رقّاه المالك) يُطلب إزالته يدوياً؛ وعند إيقاف الميزة لا يُحظر ما يضيفه المالك", async () => {
+  const t = await mk();
+  t.tg.responses.banChatMember = new TgError("Bad Request: can't remove chat owner or administrator", 400);
+  await handleUpdate(await t.reload(), upd({ chat_member: cm(CH, OWNER, botM(600, "XBot", "left"), botM(600, "XBot", "administrator")) }));
+  assert(t.tg.sent().some((s) => s.chat_id === OWNER && s.text.includes("أزله يدوياً")));
+  const t2 = await mk({ settings: { tg_block_bots: 0 } });
+  await handleUpdate(await t2.reload(), upd({ chat_member: cm(CH, OWNER, botM(601, "YBot", "left"), botM(601, "YBot", "administrator")) }));
+  assertEquals(t2.tg.named("banChatMember").length, 0);
+});
+
+Deno.test("/bots و/kickbots: يعرض البوتات المشرفة ويحظر غير المسموح بها", async () => {
+  const t = await mk();
+  t.tg.responses.getChatAdministrators = [admin(OWNER, { status: "creator" }), botM(BOT, "EastShadow_bot", "administrator"),
+    botM(700, "OldSpamBot", "administrator", { can_be_edited: false })];
+  const O = { id: OWNER, type: "private" };
+  await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, "/bots") }));
+  const txt = t.tg.sent().at(-1)!.text;
+  assert(txt.includes("OldSpamBot") && txt.includes("غير مسموح") && txt.includes("الظل"));
+  await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, "/kickbots") }));
+  assert(t.tg.named("banChatMember").every((p) => p.user_id === 700));
+  assert(t.tg.sent().at(-1)!.text.includes("حُظر"));
+});

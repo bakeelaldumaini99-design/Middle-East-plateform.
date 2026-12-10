@@ -197,16 +197,50 @@ export async function checkMessage(ctx: Ctx, m: Any): Promise<string | null> {
   return null;
 }
 
+// ============================ منع البوتات الأخرى ============================
+export function allowedBots(ctx: Ctx): Set<string> {
+  return new Set(ctx.get("bot_allow", "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+}
+
+/** هل يجب منع هذا البوت؟ الظل نفسه والبوتات المسموح بها مستثناة. */
+function isForeignBot(ctx: Ctx, u: Any) {
+  if (!u?.is_bot || u.id === ctx.botId) return false;
+  if (u.username && allowedBots(ctx).has(String(u.username).toLowerCase())) return false;
+  return true;
+}
+
+/** يحظر البوت (حظراً دائماً) وينبّه الإدارة مرة واحدة. يرجع true إن حُظر. */
+export async function blockBot(ctx: Ctx, chat: Any, bot: Any, actor: Any) {
+  const ok = !!await ctx.try("banChatMember", { chat_id: chat.id, user_id: bot.id });
+  if (ok) adminCache.delete(chat.id);
+  if (await ctx.st.windowHit(`bot:${chat.id}:${bot.id}`, 120) > 1) return ok; // تحديثان لنفس الحدث
+  const name = bot.username ? "@" + esc(bot.username) : esc(fullName(bot));
+  const by = actor && actor.id !== bot.id ? ` أضافه ${who(actor)}` : "";
+  await ctx.st.logSecurity(ok ? "bot_kicked" : "bot_block_failed", actor?.id ?? null, bot.id, bot.username ?? "");
+  await ctx.alert(ok
+    ? `🤖⛔ حُظر بوت ${name} حاول دخول ${where(ctx, chat)}${by}.\nللسماح به: <code>/allowbot @${esc(bot.username ?? "")}</code> ثم أعد إضافته.`
+    : `🤖⚠️ دخل بوت ${name} إلى ${where(ctx, chat)}${by}، ولم يستطع الظل حظره.\n` +
+      "السبب غالباً: رقّاه المالك مشرفاً مباشرة، والظل لا يستطيع عزل من لم يرقّه بنفسه.\n" +
+      "أزله يدوياً: القناة ← المشرفون ← البوت ← إزالة. أو اسمح به: <code>/allowbot @يوزر</code>");
+  return ok;
+}
+
+/** يُستدعى مع chat_member: بوت دخل (عضواً أو مشرفاً). */
+async function botWatch(ctx: Ctx, ev: Any): Promise<boolean> {
+  const u = ev.new_chat_member.user;
+  if (!ctx.on("block_bots") || !isForeignBot(ctx, u)) return false;
+  if (isIn(ev.old_chat_member) || !isIn(ev.new_chat_member)) return false;
+  await blockBot(ctx, ev.chat, u, ev.from);
+  return true;
+}
+
 export async function onGroupMessage(ctx: Ctx, m: Any) {
   if (!ctx.isDiscussion(m.chat)) return;
   if (m.new_chat_members || m.left_chat_member) {
     for (const nu of m.new_chat_members ?? []) {
-      if (nu.is_bot && nu.id !== ctx.botId && !await isChatAdmin(ctx, m.chat.id, m.from.id)) {
-        if (await ctx.try("banChatMember", { chat_id: m.chat.id, user_id: nu.id })) {
-          await ctx.st.logSecurity("bot_kicked", m.from.id, nu.id, nu.username ?? "");
-          await ctx.alert(`🤖 طُرد بوت <b>@${esc(nu.username)}</b> أضافه ${who(m.from)} للمجموعة.`);
-        }
-      }
+      if (!isForeignBot(ctx, nu)) continue;
+      if (ctx.on("block_bots")) await blockBot(ctx, m.chat, nu, m.from);
+      else if (!await isChatAdmin(ctx, m.chat.id, m.from.id)) await blockBot(ctx, m.chat, nu, m.from);
     }
     if (ctx.on("service")) await ctx.try("deleteMessage", { chat_id: m.chat.id, message_id: m.message_id });
     return;
@@ -345,6 +379,9 @@ async function memberWatch(ctx: Ctx, ev: Any) {
 }
 
 export async function onChatMember(ctx: Ctx, ev: Any) {
+  if (!ctx.isChannel(ev.chat) && !ctx.isDiscussion(ev.chat)) return;
+  // بوت أضافه شخص موثوق: يكفي حظره. أضافه غير موثوق: نحظره ونعامله كمحاولة انقلاب أيضاً.
+  if (await botWatch(ctx, ev) && ctx.trusted(ev.from.id)) return;
   if (ctx.isChannel(ev.chat)) {
     await adminWatch(ctx, ev);
     await memberWatch(ctx, ev);
@@ -439,7 +476,7 @@ export async function onReactionCount(ctx: Ctx, ev: Any) {
 // ============================ التقارير ============================
 const KIND_NAMES: Record<string, string> = {
   spam_deleted: "🧹 رسائل محذوفة", user_banned: "⛔ محظورون", captcha_kick: "🤖 مطرودون بالتحقق",
-  channel_banned: "📢 قنوات محظورة", bot_kicked: "🤖 بوتات مطرودة", info_restored: "🛡️ استرجاع هوية",
+  channel_banned: "📢 قنوات محظورة", bot_kicked: "🤖 بوتات حُظرت", bot_block_failed: "⚠️ بوتات لم يستطع الظل حظرها", info_restored: "🛡️ استرجاع هوية",
   admin_added: "➕ مشرفون أضيفوا", admin_removed: "➖ مشرفون أزيلوا", nuke_detected: "🚨 تخريب",
   join_spike: "⚠️ انضمام غير طبيعي", channel_ad_deleted: "🧹 منشورات إعلانية حُذفت",
   bot_removed: "🚨 إزالة الظل", ownership_change: "🚨 تغيير ملكية",
@@ -516,6 +553,59 @@ export async function cmdProtect(ctx: Ctx, m: Any) {
   } catch (e) {
     await ctx.send(m.chat.id, `تعذّر: ${esc((e as Error).message)}`);
   }
+}
+
+/** /allowbot @يوزر — /disallowbot @يوزر */
+export async function cmdAllowBot(ctx: Ctx, m: Any, args: string, cmd: string) {
+  const u = args.trim().replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9_]{4,32}bot$/.test(u)) return ctx.send(m.chat.id, `الاستخدام: /${cmd} @يوزر_البوت (ينتهي بـ bot)`);
+  const s = allowedBots(ctx);
+  if (cmd === "allowbot") s.add(u);
+  else s.delete(u);
+  await ctx.set("bot_allow", [...s].join(","));
+  await ctx.st.logSecurity(cmd, m.from.id, null, u);
+  await ctx.send(m.chat.id, cmd === "allowbot"
+    ? `✅ سُمح للبوت @${esc(u)}. إن كان محظوراً فأزل حظره من «المحظورين» ثم أضفه.`
+    : `⛔ أُزيل @${esc(u)} من المسموح بها. سيُحظر إن دخل مجدداً.`);
+}
+
+/** /bots: البوتات المسموح بها، والبوتات الموجودة حالياً كمشرفين. */
+export async function cmdBots(ctx: Ctx, m: Any) {
+  const allow = [...allowedBots(ctx)];
+  const out = [`🤖 <b>منع البوتات:</b> ${ctx.on("block_bots") ? "🟢 مفعّل" : "🔴 متوقف"} (<code>/toggle block_bots</code>)`,
+    `✅ المسموح بها: ${allow.length ? allow.map((x) => "@" + esc(x)).join("، ") : "لا شيء"}`, ""];
+  let foreign = 0;
+  for (const [label, cid] of [["📢 القناة", ctx.channelId], ["💬 المجموعة", ctx.discussionId]] as [string, number | null][]) {
+    if (!cid) continue;
+    const bots = ((await ctx.try("getChatAdministrators", { chat_id: cid })) ?? []).filter((a: Any) => a.user.is_bot);
+    out.push(`<b>${label}</b> — بوتات مشرفة:`);
+    if (!bots.length) out.push("لا يوجد");
+    for (const a of bots) {
+      const mine = a.user.id === ctx.botId, f = isForeignBot(ctx, a.user);
+      if (f) foreign++;
+      out.push(`• ${who(a.user)} ${mine ? "🌑 الظل" : f ? "⛔ غير مسموح" + (a.can_be_edited ? "" : " (أزله يدوياً)") : "✅ مسموح"}`);
+    }
+    out.push("");
+  }
+  if (foreign) out.push("لطرد البوتات غير المسموح بها الآن: /kickbots");
+  await ctx.send(m.chat.id, out.join("\n"));
+}
+
+/** /kickbots: يحظر كل بوت مشرف غير مسموح به (ما استطاع). */
+export async function cmdKickBots(ctx: Ctx, m: Any) {
+  const out: string[] = [];
+  for (const cid of [ctx.channelId, ctx.discussionId]) {
+    if (!cid) continue;
+    for (const a of (await ctx.try("getChatAdministrators", { chat_id: cid })) ?? []) {
+      if (!isForeignBot(ctx, a.user)) continue;
+      if (a.can_be_edited) await demote(ctx, cid, a.user.id);
+      const ok = !!await ctx.try("banChatMember", { chat_id: cid, user_id: a.user.id });
+      if (ok) await ctx.st.logSecurity("bot_kicked", m.from.id, a.user.id, a.user.username ?? "");
+      out.push(`${ok ? "⛔ حُظر" : "⚠️ تعذّر (أزله يدوياً)"} ${who(a.user)}`);
+    }
+  }
+  adminCache.clear();
+  await ctx.send(m.chat.id, out.length ? out.join("\n") : "✅ لا توجد بوتات غير مسموح بها بين المشرفين.");
 }
 
 export async function cmdAdmins(ctx: Ctx, m: Any) {
