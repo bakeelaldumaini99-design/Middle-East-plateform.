@@ -146,3 +146,18 @@ async def test_admin_commands_via_dispatcher(d, monkeypatch):
         assert len(sent) == 1
     finally:
         await bot.session.close()
+
+
+async def test_referrer_notified_on_join_and_leave(d):
+    class FakeBot:
+        def __init__(self):
+            self.sent = []
+
+        async def send_message(self, uid, text):
+            self.sent.append((uid, text))
+
+    fb = FakeBot()
+    await botmod.on_chat_member(ev(100, "l", "m", "r10"), fb)
+    await botmod.on_chat_member(ev(100, "m", "l"), fb)
+    assert [u for u, _ in fb.sent] == [10, 10]
+    assert "انضم" in fb.sent[0][1] and "هرب" in fb.sent[1][1]

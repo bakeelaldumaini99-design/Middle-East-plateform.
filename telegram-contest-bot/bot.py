@@ -86,11 +86,11 @@ async def get_or_create_link(bot: Bot, uid) -> str:
     return link.invite_link
 
 
-def board_text(board, c, limit=10, title="🏆 <b>لوحة المتصدرين</b>"):
+def board_text(board, c, limit=10, title="💀 <b>قائمة الظل: من يحكم الشرق؟</b>"):
     medals = ["🥇", "🥈", "🥉"]
     lines = [title, ""]
     if not board:
-        lines.append("لا توجد نقاط بعد — كن أول المتصدرين! 🚀")
+        lines.append("الساحة فارغة... كن أول من يكتب اسمه في الظلام 🌑")
     for r in board[:limit]:
         m = medals[r["rank"] - 1] if r["rank"] <= 3 else f"{r['rank']}."
         who = f"@{esc(r['username'])}" if r["username"] else esc(r["full_name"])
@@ -117,9 +117,9 @@ async def cmd_start(m: Message, bot: Bot):
     if row["banned"]:
         return await m.answer("⛔ تم استبعادك من المسابقة.")
     c = await db.contest()
-    state = "🟢 المسابقة جارية" if c["active"] else "⚪ لا توجد مسابقة نشطة حالياً"
+    state = "🟢 المسابقة جارية... والظل يراقب" if c["active"] else "⚪ الظل نائم الآن، لا مسابقة نشطة"
     txt = (
-        f"👋 أهلاً <b>{name_of(u)}</b>!\n{state}\n\n"
+        f"🌑 استيقظ الظل...\n👁️ أراك يا <b>{name_of(u)}</b>.\n{state}\n\n"
         f"كل صديق ينضم للقناة عبر رابطك = <b>{cfg.p_invite}</b> نقطة (بشرط بقائه {cfg.min_stay_hours} ساعة).\n"
         f"حضور يومي = {cfg.p_checkin} نقطة، وتعليق في المجموعة = {cfg.p_comment} نقطة (حتى {cfg.comment_cap} يومياً).\n"
         + (f"\n🎁 الجائزة: {esc(c['prize'])}\n" if c["prize"] else "")
@@ -163,7 +163,7 @@ async def send_link(target, bot: Bot, user):
         return
     link = await get_or_create_link(bot, user.id)
     await msg.answer(
-        f"🔗 <b>رابطك الخاص:</b>\n{link}\n\nشاركه مع أصدقائك؛ يُحتسب كل من ينضم عبره لك تلقائياً.",
+        f"🔗 <b>رابطك الخاص... الظل يتتبّعه:</b>\n{link}\n\nكل من ينضم عبره أحصيه لك، وكل من يهرب أعرفه أيضاً. 👁️",
         disable_web_page_preview=True,
     )
 
@@ -182,7 +182,7 @@ async def send_me(target, user):
         gap = board[me["rank"] - 2]["points"] - me["points"]
         ahead = f"\n📈 تحتاج <b>{gap + 1}</b> نقطة للتقدم مركزاً."
     await msg.answer(
-        f"📊 <b>إحصائياتك</b>\n"
+        f"👁️ <b>هذا ما يعرفه الظل عنك</b>\n"
         f"🏅 الترتيب: <b>{me['rank']}</b> من {len(board)}\n"
         f"⭐ النقاط: <b>{me['points']}</b>\n"
         f"👥 منضمون محتسبون: {me['valid_inv']}\n"
@@ -236,14 +236,24 @@ async def cb_checkin(q: CallbackQuery, bot: Bot):
     if not await is_subscribed(bot, q.from_user.id):
         return await q.answer("اشترك في القناة أولاً", show_alert=True)
     if await db.do_checkin(q.from_user.id, today(), cfg.p_checkin):
-        await q.answer(f"✅ +{cfg.p_checkin} نقطة. عد غداً!", show_alert=True)
+        await q.answer(f"🌑 سجّل الظل حضورك. +{cfg.p_checkin} نقطة. عد غداً!", show_alert=True)
     else:
-        await q.answer("سجّلت حضورك اليوم بالفعل 👌", show_alert=True)
+        await q.answer("الظل رآك اليوم بالفعل 👁️ عد غداً", show_alert=True)
 
 
 # =============================== تتبع الانضمام ===============================
+async def notify(bot, uid, text):
+    """إشعار خاص للمشارك؛ يُتجاهل الفشل (لم يبدأ المحادثة مع البوت أو حظره)."""
+    if bot is None:
+        return
+    try:
+        await bot.send_message(uid, text)
+    except TelegramAPIError:
+        pass
+
+
 @router.chat_member()
-async def on_chat_member(ev: ChatMemberUpdated):
+async def on_chat_member(ev: ChatMemberUpdated, bot: Bot | None = None):
     if not chat_matches(ev.chat, cfg.channel):
         return
     old, new = ev.old_chat_member.status, ev.new_chat_member.status
@@ -266,9 +276,14 @@ async def on_chat_member(ev: ChatMemberUpdated):
             return
         res = await db.add_referral(user.id, user.full_name, user.username, ref)
         log.info("join %s via %s -> %s", user.id, ref, res)
+        if res == "new":
+            await notify(bot, ref, f"👁️ انضم <b>{name_of(user)}</b> عبر رابطك. الظل سجّله لك... سيُحتسب بعد {cfg.min_stay_hours} ساعة من بقائه.")
     elif was_in and not now_in:
+        ref_row = await db._one("SELECT referrer_id FROM referrals WHERE invited_id=? AND active=1", (user.id,))
         if await db.mark_left(user.id):
             log.info("left %s", user.id)
+            if ref_row:
+                await notify(bot, ref_row["referrer_id"], f"🚪 هرب <b>{name_of(user)}</b> من القناة... والظل لا ينسى. خُصمت نقطته منك.")
 
 
 # =============================== التعليقات والتفاعلات ===============================
@@ -344,9 +359,9 @@ async def cmd_setprize(m: Message, command: CommandObject):
 async def cmd_announce(m: Message, bot: Bot):
     c = await db.contest()
     uname = await bot_username(bot)
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🚀 شارك الآن", url=f"https://t.me/{uname}?start=contest")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🌑 استدعِ الظل وشارك", url=f"https://t.me/{uname}?start=contest")]])
     txt = (
-        "🎉 <b>مسابقة كبرى!</b>\n\n"
+        "🌑 <b>استيقظ الظل... بدأت المسابقة الكبرى!</b>\n\n"
         + (f"🎁 الجائزة: <b>{esc(c['prize'])}</b>\n" if c["prize"] else "")
         + f"\n1️⃣ اضغط «شارك الآن» واحصل على رابطك الخاص\n2️⃣ ادعُ أصدقاءك — كل منضم = {cfg.p_invite} نقطة\n"
         f"3️⃣ سجّل حضورك يومياً وتفاعل في التعليقات لنقاط إضافية\n\n"
@@ -365,7 +380,7 @@ async def publish_board(bot: Bot):
     c, board = await get_board()
     txt = board_text(board, c)
     uname = await bot_username(bot)
-    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🚀 شارك وصعّد الترتيب", url=f"https://t.me/{uname}?start=board")]])
+    kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🌑 اصعد قبل أن يسبقك غيرك", url=f"https://t.me/{uname}?start=board")]])
     if c["board_msg"]:
         try:
             await bot.edit_message_text(txt, chat_id=cfg.channel, message_id=c["board_msg"], reply_markup=kb)
@@ -420,18 +435,18 @@ async def do_draw(bot: Bot, n: int, mode: str) -> str:
         return "لا يوجد مشاركون بنقاط لإجراء السحب."
     await db.save_winners(winners, mode)
     medals = ["🥇", "🥈", "🥉"]
-    lines = ["🎊 <b>الفائزون في المسابقة</b>", ""]
+    lines = ["💀 <b>حكم الظل... هؤلاء هم الفائزون</b>", ""]
     for i, w in enumerate(winners, 1):
         who = f"@{esc(w['username'])}" if w["username"] else esc(w["full_name"])
         lines.append(f"{medals[i - 1] if i <= 3 else str(i) + '.'} {who} — {w['points']} نقطة")
     if c["prize"]:
         lines += ["", f"🎁 الجائزة: {esc(c['prize'])}"]
-    lines += ["", "مبروك للفائزين، وشكراً لكل المشاركين 💙"]
+    lines += ["", "مبروك للفائزين، والظل يشكر كل من شارك 🌑"]
     text = "\n".join(lines)
     await bot.send_message(cfg.channel, text)
     for w in winners:
         try:
-            await bot.send_message(w["user_id"], "🎉 مبروك! فزت في المسابقة. سيتواصل معك المشرف قريباً.")
+            await bot.send_message(w["user_id"], "👁️ اختارك الظل... مبروك، فزت! سيتواصل معك المشرف قريباً.")
         except TelegramAPIError:
             pass
     return text
