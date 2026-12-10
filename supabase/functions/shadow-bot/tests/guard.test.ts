@@ -225,3 +225,32 @@ Deno.test("خطأ من تيليجرام لا يُسقط المعالجة", async
   await handleUpdate(await reload(), upd({ message: msg(GROUP, 5, "http://spam.xyz") }));
   assert(tg.sent().some((s) => s.text?.includes("حذف الظل")));
 });
+
+Deno.test("الإعداد التلقائي يعمل مرة واحدة، ويعود عند تغيّر التوكن", async () => {
+  const { ensureSetup } = await import("../cron.ts");
+  const { st, tg, reload } = await mk({ bound: false });
+  tg.responses.getMe = { id: BOT, username: "EastShadow_bot" };
+  const url = "https://x.supabase.co/functions/v1/shadow-bot";
+  assert(await ensureSetup(await reload(), url));
+  assertEquals(tg.named("setWebhook")[0].url, url);
+  assertEquals(tg.named("setWebhook")[0].secret_token, "s");
+  assertEquals(await ensureSetup(await reload(), url), null);
+  const ctx2 = await reload();
+  ctx2.env.BOT_TOKEN = "new-token";
+  assert(await ensureSetup(ctx2, url));
+  assertEquals(tg.named("setWebhook").length, 2);
+  assertEquals((await st.loadSettings()).get("bot_username"), "EastShadow_bot");
+});
+
+Deno.test("/bind: يربط للمالك فقط", async () => {
+  const t = await mk({ bound: false, settings: { bot_id: BOT } });
+  const ch = { id: -100555, type: "channel", title: "قناتي", username: "mine" };
+  t.tg.responses.getChatAdministrators = [member(5, "creator"), admin(BOT)];
+  t.tg.responses.getChat = ch;
+  t.tg.responses.getChatMember = { status: "administrator" };
+  await handleUpdate(await t.reload(), upd({ message: msg({ id: 6, type: "private" }, 6, "/bind @mine") }));
+  assertEquals((await t.st.loadSettings()).has("channel_id"), false);
+  await handleUpdate(await t.reload(), upd({ message: msg({ id: 5, type: "private" }, 5, "/bind https://t.me/mine") }));
+  assertEquals((await t.st.loadSettings()).get("owner_id"), "5");
+  assertEquals(t.tg.named("getChatAdministrators")[0].chat_id, "@mine");
+});

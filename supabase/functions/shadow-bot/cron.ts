@@ -45,6 +45,21 @@ export async function runCron(ctx: Ctx) {
   await step("cleanup", () => ctx.st.cleanup());
 }
 
+async function sha256(s: string) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+
+/** إعداد تلقائي: عند أول تشغيل بعد وضع التوكن، أو عند تغييره، يربط Webhook ويضبط الوصف والأوامر. */
+export async function ensureSetup(ctx: Ctx, webhookUrl: string) {
+  const h = await sha256(ctx.env.BOT_TOKEN + "|" + webhookUrl);
+  if (ctx.get("setup_hash") === h) return null;
+  const r = await setup(ctx, webhookUrl);
+  await ctx.set("setup_hash", h);
+  console.log("auto setup done", r.bot);
+  return r;
+}
+
 /** الإعداد الأولي: ربط Webhook، ضبط الوصف والأوامر، وربط القناة إن حُدّدت. */
 export async function setup(ctx: Ctx, webhookUrl: string) {
   const me = await ctx.call("getMe");

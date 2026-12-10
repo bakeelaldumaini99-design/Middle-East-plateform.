@@ -6,7 +6,7 @@
 import postgres from "postgres";
 import { Env } from "./config.ts";
 import { Ctx } from "./ctx.ts";
-import { runCron, setup } from "./cron.ts";
+import { ensureSetup, runCron, setup } from "./cron.ts";
 import { Db, Store } from "./db.ts";
 import { handleUpdate } from "./router.ts";
 import { TgApi } from "./tg.ts";
@@ -28,6 +28,8 @@ function safeEq(a: string | null, b: string | undefined) {
   return r === 0;
 }
 
+const webhookUrl = () => `${(env.SUPABASE_URL ?? "").replace(/\/+$/, "")}/functions/v1/shadow-bot`;
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -47,14 +49,20 @@ Deno.serve(async (req) => {
 
   if (path.endsWith("/cron")) {
     if (!safeEq(req.headers.get("x-cron-secret"), env.CRON_SECRET)) return new Response("forbidden", { status: 403 });
-    await runCron(await Ctx.load(store, tg, env));
+    const ctx = await Ctx.load(store, tg, env);
+    try {
+      await ensureSetup(ctx, webhookUrl());
+    } catch (e) {
+      console.error("auto setup failed", e);
+      return json({ error: "setup failed: " + (e as Error).message }, 500);
+    }
+    await runCron(ctx);
     return json({ ok: true });
   }
   if (path.endsWith("/setup")) {
     if (!safeEq(req.headers.get("x-setup-secret"), env.WEBHOOK_SECRET)) return new Response("forbidden", { status: 403 });
-    const base = (env.SUPABASE_URL ?? "").replace(/\/+$/, "");
     try {
-      return json(await setup(await Ctx.load(store, tg, env), `${base}/functions/v1/shadow-bot`));
+      return json(await setup(await Ctx.load(store, tg, env), webhookUrl()));
     } catch (e) {
       return json({ error: (e as Error).message }, 500);
     }

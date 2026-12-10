@@ -81,7 +81,7 @@ export async function cmdStart(ctx: Ctx, m: Any) {
 }
 
 export async function cmdHelp(ctx: Ctx, m: Any) {
-  let t = "/start القائمة\n/me إحصائياتي\n/top المتصدرون\n/link رابطي\n/id رقمي";
+  let t = "/start القائمة\n/me إحصائياتي\n/top المتصدرون\n/link رابطي\n/id رقمي\n/bind @قناة ربط الظل بقناتك (للمالك)";
   if (ctx.isAdmin(m.from.id)) {
     t += "\n\n<b>🛡️ الحماية</b>\n/guard الحالة والمفاتيح\n/toggle اسم\n/set مفتاح قيمة\n/protect تثبيت الاسم والوصف والصورة\n" +
       "/admins المشرفون\n/promote id [post|full|group]\n/demote id\n/lockdown\n/unlock\n/security السجل\n" +

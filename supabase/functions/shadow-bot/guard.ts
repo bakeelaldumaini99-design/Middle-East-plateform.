@@ -117,6 +117,22 @@ export async function onMyChatMember(ctx: Ctx, ev: Any) {
   }
 }
 
+/** /bind @قناة — احتياط إن فات تحديث الترقية: يتحقق أن المرسل مالك القناة وأن البوت مشرف فيها. */
+export async function cmdBind(ctx: Ctx, m: Any, args: string) {
+  if (ctx.channelId && !ctx.isAdmin(m.from.id)) return ctx.send(m.chat.id, "الظل مرتبط بقناة بالفعل.");
+  const ref = args.trim().replace(/^https?:\/\/t\.me\//, "");
+  if (!ref) return ctx.send(m.chat.id, "الاستخدام: /bind @يوزر_القناة");
+  const chatRef = /^-?\d+$/.test(ref) ? Number(ref) : "@" + ref.replace(/^@/, "");
+  const admins = await ctx.try("getChatAdministrators", { chat_id: chatRef });
+  if (!admins) return ctx.send(m.chat.id, "⚠️ لا أستطيع الوصول للقناة. تأكد أن الظل مشرف فيها، ثم أعد المحاولة.");
+  const owner = admins.find((a: Any) => a.status === "creator");
+  if (!owner || owner.user.id !== m.from.id) return ctx.send(m.chat.id, "⛔ فقط مالك القناة يستطيع ربط الظل بها.");
+  const info = await ctx.refreshChannel(chatRef);
+  await ctx.st.logSecurity("channel_bound", m.from.id, ctx.channelId, "bind");
+  await ctx.send(m.chat.id, `🌑 <b>ارتبط الظل بقناتك.</b>\n${info}\n\n${await rightsReport(ctx)}\n\n` +
+    "الخطوات التالية:\n/protect تثبيت اسم القناة وصورتها\n/admins مراجعة المشرفين\n/guard حالة الحماية");
+}
+
 const NEED_RIGHTS: Record<string, string> = {
   can_invite_users: "دعوة المستخدمين عبر رابط (المسابقة)",
   can_post_messages: "نشر الرسائل",

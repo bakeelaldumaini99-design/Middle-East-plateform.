@@ -17,6 +17,7 @@ const USER: Record<string, Handler> = {
   me: (c, m) => C.sendMe(c, m.chat.id, m.from),
   top: (c, m) => C.sendTop(c, m.chat.id),
   id: (c, m) => c.send(m.chat.id, `🆔 رقمك: <code>${m.from.id}</code>`),
+  bind: (c, m, a) => G.cmdBind(c, m, a),
 };
 
 const ADMIN: Record<string, Handler> = {
