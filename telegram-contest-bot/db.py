@@ -37,6 +37,33 @@ CREATE TABLE IF NOT EXISTS winners(
   user_id INTEGER NOT NULL, place INTEGER NOT NULL,
   points INTEGER NOT NULL, method TEXT NOT NULL, drawn_at INTEGER NOT NULL
 );
+-- ===== الحماية والإحصاءات =====
+CREATE TABLE IF NOT EXISTS posts(
+  post_id INTEGER PRIMARY KEY, date INTEGER NOT NULL, preview TEXT,
+  reactions TEXT NOT NULL DEFAULT '{}', reaction_total INTEGER NOT NULL DEFAULT 0,
+  comments INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS post_threads(group_msg_id INTEGER PRIMARY KEY, post_id INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS violations(
+  chat_id INTEGER, user_id INTEGER, count INTEGER NOT NULL, last_ts INTEGER NOT NULL,
+  PRIMARY KEY(chat_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS security_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL,
+  actor_id INTEGER, target_id INTEGER, details TEXT
+);
+CREATE TABLE IF NOT EXISTS member_events(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL,
+  ts INTEGER NOT NULL, via_link INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_me_ts ON member_events(ts);
+CREATE TABLE IF NOT EXISTS captcha(
+  chat_id INTEGER, user_id INTEGER, msg_id INTEGER, deadline INTEGER NOT NULL,
+  PRIMARY KEY(chat_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS words(word TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS whitelist(item TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS promoted(user_id INTEGER PRIMARY KEY, ts INTEGER NOT NULL);
 """
 
 
@@ -225,6 +252,121 @@ class DB:
         a = await self._one("SELECT COUNT(*) c FROM referrals WHERE active=1 AND joined_at>=?", (start_ts,))
         x = await self._one("SELECT COUNT(*) c FROM activity WHERE ts>=?", (start_ts,))
         return {"users": u["c"], "banned": b["c"], "joins": t["c"], "active": a["c"], "activities": x["c"]}
+
+    # ================= الحماية =================
+    async def log_security(self, kind, actor_id=None, target_id=None, details=""):
+        await self.conn.execute(
+            "INSERT INTO security_log(ts,kind,actor_id,target_id,details) VALUES(?,?,?,?,?)",
+            (int(time.time()), kind, actor_id, target_id, details),
+        )
+        await self.conn.commit()
+
+    async def security_events(self, limit=20, since=0):
+        return await self._all(
+            "SELECT * FROM security_log WHERE ts>=? ORDER BY id DESC LIMIT ?", (since, limit))
+
+    async def add_strike(self, chat_id, user_id, decay_days=7) -> int:
+        now = int(time.time())
+        r = await self._one("SELECT * FROM violations WHERE chat_id=? AND user_id=?", (chat_id, user_id))
+        count = 1 if not r or now - r["last_ts"] > decay_days * 86400 else r["count"] + 1
+        await self.conn.execute(
+            "INSERT INTO violations(chat_id,user_id,count,last_ts) VALUES(?,?,?,?) "
+            "ON CONFLICT(chat_id,user_id) DO UPDATE SET count=excluded.count,last_ts=excluded.last_ts",
+            (chat_id, user_id, count, now),
+        )
+        await self.conn.commit()
+        return count
+
+    async def list_items(self, table):
+        col = "word" if table == "words" else "item"
+        return [r[col] for r in await self._all(f"SELECT {col} FROM {table} ORDER BY {col}")]
+
+    async def add_item(self, table, value):
+        col = "word" if table == "words" else "item"
+        await self.conn.execute(f"INSERT OR IGNORE INTO {table}({col}) VALUES(?)", (value,))
+        await self.conn.commit()
+
+    async def del_item(self, table, value):
+        col = "word" if table == "words" else "item"
+        cur = await self.conn.execute(f"DELETE FROM {table} WHERE {col}=?", (value,))
+        await self.conn.commit()
+        return cur.rowcount > 0
+
+    async def add_promoted(self, uid):
+        await self.conn.execute("INSERT OR REPLACE INTO promoted(user_id,ts) VALUES(?,?)", (uid, int(time.time())))
+        await self.conn.commit()
+
+    async def del_promoted(self, uid):
+        await self.conn.execute("DELETE FROM promoted WHERE user_id=?", (uid,))
+        await self.conn.commit()
+
+    async def promoted_ids(self):
+        return [r["user_id"] for r in await self._all("SELECT user_id FROM promoted")]
+
+    # ---------- المنشورات ----------
+    async def add_post(self, post_id, date, preview):
+        await self.conn.execute(
+            "INSERT OR IGNORE INTO posts(post_id,date,preview) VALUES(?,?,?)", (post_id, date, preview))
+        await self.conn.commit()
+
+    async def set_reactions(self, post_id, reactions: dict):
+        import json
+        total = sum(reactions.values())
+        await self.conn.execute(
+            "INSERT INTO posts(post_id,date,preview,reactions,reaction_total) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(post_id) DO UPDATE SET reactions=excluded.reactions,reaction_total=excluded.reaction_total",
+            (post_id, int(time.time()), "", json.dumps(reactions, ensure_ascii=False), total),
+        )
+        await self.conn.commit()
+
+    async def map_thread(self, group_msg_id, post_id):
+        await self.conn.execute(
+            "INSERT OR REPLACE INTO post_threads(group_msg_id,post_id) VALUES(?,?)", (group_msg_id, post_id))
+        await self.conn.commit()
+
+    async def add_comment(self, group_msg_id) -> int | None:
+        r = await self._one("SELECT post_id FROM post_threads WHERE group_msg_id=?", (group_msg_id,))
+        if not r:
+            return None
+        await self.conn.execute("UPDATE posts SET comments=comments+1 WHERE post_id=?", (r["post_id"],))
+        await self.conn.commit()
+        return r["post_id"]
+
+    async def get_post(self, post_id):
+        return await self._one("SELECT * FROM posts WHERE post_id=?", (post_id,))
+
+    async def top_posts(self, since, limit=10):
+        return await self._all(
+            "SELECT *, reaction_total+comments*2 AS score FROM posts WHERE date>=? "
+            "ORDER BY score DESC, post_id DESC LIMIT ?", (since, limit))
+
+    # ---------- حركة الأعضاء ----------
+    async def member_event(self, uid, kind, via_link=False):
+        await self.conn.execute(
+            "INSERT INTO member_events(user_id,kind,ts,via_link) VALUES(?,?,?,?)",
+            (uid, kind, int(time.time()), int(via_link)))
+        await self.conn.commit()
+
+    async def count_events(self, kind, since):
+        r = await self._one("SELECT COUNT(*) c FROM member_events WHERE kind=? AND ts>=?", (kind, since))
+        return r["c"]
+
+    # ---------- التحقق (كابتشا) ----------
+    async def add_captcha(self, chat_id, uid, msg_id, deadline):
+        await self.conn.execute(
+            "INSERT OR REPLACE INTO captcha(chat_id,user_id,msg_id,deadline) VALUES(?,?,?,?)",
+            (chat_id, uid, msg_id, deadline))
+        await self.conn.commit()
+
+    async def pop_captcha(self, chat_id, uid):
+        r = await self._one("SELECT * FROM captcha WHERE chat_id=? AND user_id=?", (chat_id, uid))
+        if r:
+            await self.conn.execute("DELETE FROM captcha WHERE chat_id=? AND user_id=?", (chat_id, uid))
+            await self.conn.commit()
+        return r
+
+    async def expired_captchas(self, now=None):
+        return await self._all("SELECT * FROM captcha WHERE deadline<=?", (now or int(time.time()),))
 
 
 def pick_winners(board, n, mode):

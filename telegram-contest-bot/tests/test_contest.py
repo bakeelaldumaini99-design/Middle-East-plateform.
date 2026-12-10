@@ -9,8 +9,10 @@ import pytest_asyncio
 from aiogram.types import Chat, ChatInviteLink, ChatMemberLeft, ChatMemberMember, ChatMemberUpdated, User
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-import bot as botmod  # noqa: E402
 import config  # noqa: E402
+import contest  # noqa: E402
+import guard  # noqa: E402
+import state as S  # noqa: E402
 from db import DB, pick_winners  # noqa: E402
 from exporter import build_csv, build_xlsx  # noqa: E402
 
@@ -18,12 +20,39 @@ pytestmark = pytest.mark.asyncio(loop_scope="function")
 CH = Chat(id=-100123, type="channel", username="chan")
 
 
+def make_dp():
+    """موزّع جديد لكل اختبار (aiogram يمنع ربط الـ Router بأكثر من موزّع)."""
+    from aiogram import Dispatcher
+    dp = Dispatcher()
+    for r in (guard.router, contest.router):
+        r._parent_router = None
+        dp.include_router(r)
+    return dp
+
+
+class FB:
+    """بوت وهمي يسجّل الرسائل والطلبات."""
+    def __init__(self):
+        self.sent, self.calls = [], []
+
+    async def send_message(self, uid, text, **kw):
+        self.sent.append((uid, text))
+
+    def __getattr__(self, name):
+        async def f(*a, **kw):
+            self.calls.append((name, a, kw))
+            return True
+        return f
+
+
 @pytest_asyncio.fixture
 async def d(tmp_path):
     db = DB(str(tmp_path / "t.db"))
     await db.connect()
-    botmod.db = db
-    botmod.cfg = config.Config(token="x", channel="@chan", admins=frozenset({1}), min_stay_hours=24)
+    S.db = db
+    S.cfg = config.Config(token="x", channel="@chan", admins=frozenset({1}), min_stay_hours=24,
+                          toggles={k: bool(v) for k, (_, v) in config.TOGGLES.items()})
+    S.bot_id, S.channel_id, S.channel_username = 99, -100123, "chan"
     for uid in (10, 20, 30):
         await db.upsert_user(uid, f"u{uid}", f"User {uid}")
     yield db
@@ -40,20 +69,20 @@ def ev(uid, old, new, link_name=None):
 
 
 async def test_join_leave_rejoin(d):
-    await botmod.on_chat_member(ev(100, "l", "m", "r10"))
+    await guard.on_chat_member(ev(100, "l", "m", "r10"), FB())
     assert (await d.referral_rows())[0]["referrer_id"] == 10
-    await botmod.on_chat_member(ev(100, "m", "l"))
+    await guard.on_chat_member(ev(100, "m", "l"), FB())
     assert (await d.referral_rows())[0]["active"] == 0
     # يعود عبر مُحيل آخر: يبقى الأول ولا يتكرر
-    await botmod.on_chat_member(ev(100, "l", "m", "r20"))
+    await guard.on_chat_member(ev(100, "l", "m", "r20"), FB())
     rows = await d.referral_rows()
     assert len(rows) == 1 and rows[0]["referrer_id"] == 10 and rows[0]["active"] == 1
 
 
 async def test_self_and_unknown_and_no_link(d):
-    await botmod.on_chat_member(ev(10, "l", "m", "r10"))      # ذاتي
-    await botmod.on_chat_member(ev(101, "l", "m", "r777"))    # مُحيل غير مسجل
-    await botmod.on_chat_member(ev(102, "l", "m"))            # بلا رابط
+    await guard.on_chat_member(ev(10, "l", "m", "r10"), FB())      # ذاتي
+    await guard.on_chat_member(ev(101, "l", "m", "r777"), FB())    # مُحيل غير مسجل
+    await guard.on_chat_member(ev(102, "l", "m"), FB())            # بلا رابط
     assert await d.referral_rows() == []
 
 
@@ -126,8 +155,7 @@ async def test_admin_commands_via_dispatcher(d, monkeypatch):
         return True
 
     monkeypatch.setattr(Bot, "__call__", fake_call)
-    dp = Dispatcher()
-    dp.include_router(botmod.router)
+    dp = make_dp()
     bot = Bot("123456:ABCdefGHIjklMNOpqrsTUVwxyz012345678")
 
     def upd(uid, text, i):
@@ -149,15 +177,8 @@ async def test_admin_commands_via_dispatcher(d, monkeypatch):
 
 
 async def test_referrer_notified_on_join_and_leave(d):
-    class FakeBot:
-        def __init__(self):
-            self.sent = []
-
-        async def send_message(self, uid, text):
-            self.sent.append((uid, text))
-
-    fb = FakeBot()
-    await botmod.on_chat_member(ev(100, "l", "m", "r10"), fb)
-    await botmod.on_chat_member(ev(100, "m", "l"), fb)
+    fb = FB()
+    await guard.on_chat_member(ev(100, "l", "m", "r10"), fb)
+    await guard.on_chat_member(ev(100, "m", "l"), fb)
     assert [u for u, _ in fb.sent] == [10, 10]
     assert "انضم" in fb.sent[0][1] and "هرب" in fb.sent[1][1]
