@@ -23,6 +23,7 @@ export const TOGGLES: Record<string, [string, boolean]> = {
   maintenance: ["وضع الصيانة (البوت يرد على الإدارة فقط)", false],
   notify_users: ["إشعاري بكل مستخدم جديد يدخل البوت", true],
   require_name: ["إلزام كل مستخدم بكتابة اسم حقيقي محترم", true],
+  notify_names: ["إرسال اسم كل مسجّل جديد برقمه التسلسلي (جاهز للنشر)", true],
   kick_bad_names: ["طرد المنضمين بأسماء مسيئة من القناة والمجموعة", true],
 };
 

@@ -45,6 +45,7 @@ const ADMIN: Record<string, Handler> = {
   users_export: (c, m) => C.cmdUsersExport(c, m),
   whois: (c, m, a) => C.cmdWhois(c, m, a),
   joins: (c, m, a) => C.cmdJoins(c, m, a),
+  names: (c, m, a) => C.cmdNames(c, m, a),
   setname: (c, m, a) => C.cmdSetName(c, m, a),
   resetname: (c, m, a) => C.cmdResetName(c, m, a),
   rebind: async (c, m) => c.send(m.chat.id, await c.refreshChannel() + "\n\n" + await G.rightsReport(c)),
@@ -146,6 +147,8 @@ async function onCallback(ctx: Ctx, q: Any) {
       return ctx.try("answerCallbackQuery", { callback_query_id: q.id, show_alert: true, text: "🪪 اكتب اسمك الحقيقي أولاً. أرسل /start" });
     }
   }
+  if (d === "pubnames") return C.cbPublishNames(ctx, q);
+  if (d === "noop") return ctx.try("answerCallbackQuery", { callback_query_id: q.id });
   if (d === "checkin") return C.cbCheckin(ctx, q);
   await ctx.try("answerCallbackQuery", { callback_query_id: q.id });
   if (!ctx.isAdmin(q.from.id) && ctx.on("maintenance")) return;

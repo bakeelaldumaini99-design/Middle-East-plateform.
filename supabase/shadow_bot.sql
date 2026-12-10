@@ -76,3 +76,7 @@ alter table shadow.users add column if not exists name_attempts int not null def
 alter table shadow.users add column if not exists name_lock_until bigint;
 alter table shadow.member_events add column if not exists name text;
 alter table shadow.member_events add column if not exists username text;
+
+-- ===== v4: ترتيب تسلسلي للأسماء حسب وقت التسجيل =====
+alter table shadow.users add column if not exists name_at bigint;
+update shadow.users set name_at = registered_at where real_name is not null and name_at is null;

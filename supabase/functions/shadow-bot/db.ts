@@ -306,7 +306,14 @@ export class Store {
     await this.exec("update shadow.users set name_state=$1 where user_id=$2", [state, uid]);
   }
   async acceptName(uid: number, name: string) {
-    await this.exec("update shadow.users set real_name=$1, name_state='ok', name_attempts=0, name_lock_until=null where user_id=$2", [name, uid]);
+    await this.exec(
+      `update shadow.users set real_name=$1, name_state='ok', name_attempts=0, name_lock_until=null,
+         name_at=coalesce(name_at, $3) where user_id=$2`, [name, uid, now()]);
+  }
+  /** المسجّلون بأسمائهم الحقيقية بترتيب التسجيل (الأقدم أولاً). */
+  namedUsers() {
+    return this.all(
+      "select user_id, real_name, name_at from shadow.users where real_name is not null and not banned order by name_at, user_id");
   }
   /** يسجّل محاولة فاشلة؛ بعد maxTries يُقفل المستخدم lockSec ثانية. */
   async failNameAttempt(uid: number, maxTries: number, lockSec: number) {

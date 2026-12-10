@@ -100,6 +100,7 @@ export async function handleNameAttempt(ctx: Ctx, m: Any, row: Row) {
   if (first) {
     await ctx.send(m.chat.id, `✅ سجّل الظل اسمك: <b>${esc(r.name)}</b>`);
     if (ctx.on("notify_users") && !ctx.isAdmin(m.from.id)) await notifyNewUser(ctx, m.from, row.source ?? null, r.name);
+    if (ctx.on("notify_names") && !ctx.isAdmin(m.from.id)) await notifyName(ctx, m.from.id);
     return cmdStart(ctx, m);
   }
   await ctx.st.logSecurity("name_changed", m.from.id, null, `${row.real_name ?? ""} → ${r.name}`);
@@ -201,7 +202,8 @@ export async function cmdHelp(ctx: Ctx, m: Any) {
       "/addword كلمة\n/delword كلمة\n/words\n/allow نطاق_أو_@يوزر\n/disallow عنصر\n/whitelist\n" +
       "/topposts [أيام]\n/post رقم\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
       "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر\n" +
-      "/joins [عدد] آخر المنضمين للقناة بأسمائهم\n/setname id الاسم\n/resetname id إلزامه بإعادة كتابة اسمه" +
+      "/joins [عدد] آخر المنضمين للقناة بأسمائهم\n/setname id الاسم\n/resetname id إلزامه بإعادة كتابة اسمه\n" +
+      "/names قائمة الأسماء مرقّمة (للنشر)\n/names new الأسماء الجديدة فقط" +
       "\n\n<b>🏆 المسابقة</b>\n/startcontest ساعات [الجائزة]\n/endcontest\n/stats\n/export\n" +
       "/draw [عدد] [top|raffle]\n/announce\n/postboard\n/setprize نص\n/broadcast نص\n/ban id\n/unban id\n/winners";
   }
@@ -528,4 +530,66 @@ export async function cmdResetName(ctx: Ctx, m: Any, args: string) {
   await ctx.st.logSecurity("name_reset_by_admin", m.from.id, Number(args), "");
   await ctx.try("sendMessage", { chat_id: Number(args), parse_mode: "HTML", text: "⚠️ طلبت الإدارة منك إعادة كتابة اسمك الحقيقي.\n\n" + NAME_PROMPT });
   await ctx.send(m.chat.id, "✅ سيُطلب منه كتابة اسمه الحقيقي قبل استخدام البوت.");
+}
+
+// ============================ قائمة الأسماء المرقّمة (جاهزة للنشر) ============================
+const PUBLISH_KB = { inline_keyboard: [[{ text: "📢 نشر في القناة", callback_data: "pubnames" }]] };
+
+/** المسجّلون بترتيب التسجيل، دون المشرفين، مع رقم تسلسلي ثابت. */
+export async function numberedNames(ctx: Ctx) {
+  const rows = (await ctx.st.namedUsers()).filter((r) => !ctx.isAdmin(r.user_id));
+  return rows.map((r, i) => ({ n: i + 1, uid: r.user_id as number, name: String(r.real_name) }));
+}
+
+/** رسالة نظيفة لكل مسجّل جديد: «12. الاسم» فقط. */
+async function notifyName(ctx: Ctx, uid: number) {
+  const me = (await numberedNames(ctx)).find((x) => x.uid === uid);
+  if (!me) return;
+  for (const a of ctx.admins) {
+    await ctx.try("sendMessage", { chat_id: a, text: `${me.n}. ${me.name}`, reply_markup: PUBLISH_KB });
+  }
+}
+
+/** يقسّم الأسطر إلى رسائل لا تتجاوز حد تيليجرام. */
+export function chunkLines(lines: string[], max = 3800): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const l of lines) {
+    if (cur && cur.length + l.length + 1 > max) {
+      out.push(cur);
+      cur = "";
+    }
+    cur += (cur ? "\n" : "") + l;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** /names: القائمة كاملة. /names new: الجديد فقط منذ آخر قائمة. */
+export async function cmdNames(ctx: Ctx, m: Any, args: string) {
+  const all = await numberedNames(ctx);
+  const onlyNew = /^(new|جديد|الجديد)$/i.test(args.trim());
+  const from = onlyNew ? Number(ctx.get("names_sent_upto", "0")) : 0;
+  const list = all.filter((x) => x.n > from);
+  if (!list.length) {
+    return ctx.send(m.chat.id, onlyNew ? "لا توجد أسماء جديدة منذ آخر قائمة." : "لم يسجّل أحد اسمه بعد.");
+  }
+  for (const part of chunkLines(list.map((x) => `${x.n}. ${x.name}`))) {
+    await ctx.call("sendMessage", { chat_id: m.chat.id, text: part, reply_markup: PUBLISH_KB });
+  }
+  await ctx.set("names_sent_upto", all.length);
+}
+
+/** زر «نشر في القناة»: ينشر نص الرسالة كما هو (للمشرفين فقط). */
+export async function cbPublishNames(ctx: Ctx, q: Any) {
+  const ans = (text: string) => ctx.try("answerCallbackQuery", { callback_query_id: q.id, text, show_alert: true });
+  if (!ctx.isAdmin(q.from.id)) return ans("للإدارة فقط.");
+  if (!ctx.channelId) return ans("الظل غير مرتبط بقناة.");
+  const text: string = q.message?.text ?? "";
+  if (!text) return ans("لا يوجد نص.");
+  await ctx.call("sendMessage", { chat_id: ctx.channelId, text });
+  await ctx.try("editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id,
+    reply_markup: { inline_keyboard: [[{ text: "✅ نُشرت في القناة", callback_data: "noop" }]] } });
+  await ctx.st.logSecurity("names_published", q.from.id, null, `${text.split("\n").length} lines`);
+  return ans("✅ نُشرت في القناة");
 }

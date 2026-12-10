@@ -126,12 +126,13 @@ Deno.test("إشعار المشرف بكل مستخدم جديد، مرة واح�
   await handleUpdate(await reload(), upd({ message: m("/start contest") }));
   assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 0); // لا إشعار قبل كتابة الاسم
   await handleUpdate(await reload(), upd({ message: m("سالم العمري") }));
-  const notes = tg.sent().filter((s) => s.chat_id === OWNER);
+  const notes = tg.sent().filter((s) => s.chat_id === OWNER && s.text.includes("مستخدم جديد"));
   assertEquals(notes.length, 1);
+  assert(tg.sent().some((s) => s.chat_id === OWNER && s.text === "1. سالم العمري"));
   assert(notes[0].text.includes("سالم العمري") && notes[0].text.includes("@salem") && notes[0].text.includes("555") &&
     notes[0].text.includes("إعلان المسابقة"));
   await handleUpdate(await reload(), upd({ message: m("/start") }));
-  assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 1);
+  assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 2); // لا إشعارات إضافية عند الدخول مجدداً
   const u = (await st.getUser(555))!;
   assertEquals([u.lang, u.source], ["ar", "contest"]);
 });
@@ -249,4 +250,62 @@ Deno.test("إلزام الاسم يمكن إيقافه", async () => {
   const { tg, reload } = await mk({ settings: { tg_require_name: 0 } });
   await handleUpdate(await reload(), say("/top"));
   assert(tg.sent().at(-1)!.text.includes("قائمة الظل"));
+});
+
+// ---------------- قائمة الأسماء المرقّمة ----------------
+async function register(t: Awaited<ReturnType<typeof mk>>, id: number, name: string) {
+  const P = { id, type: "private" };
+  await handleUpdate(await t.reload(), upd({ message: msg(P, id, "/start") }));
+  await handleUpdate(await t.reload(), upd({ message: msg(P, id, name) }));
+}
+
+Deno.test("كل مسجّل جديد يصل للمالك كسطر نظيف «رقم. الاسم» مع زر النشر", async () => {
+  const t = await mk();
+  await register(t, 501, "محمد أحمد العلي");
+  await register(t, 502, "Sara Hassan");
+  const clean = t.tg.sent().filter((s) => s.chat_id === OWNER && /^\d+\. /.test(s.text)).map((s) => s.text);
+  assertEquals(clean, ["1. محمد أحمد العلي", "2. Sara Hassan"]);
+  const last = t.tg.sent().filter((s) => s.chat_id === OWNER && s.text === "2. Sara Hassan")[0];
+  assertEquals(last.reply_markup.inline_keyboard[0][0].callback_data, "pubnames");
+  assertEquals(last.parse_mode, undefined);
+});
+
+Deno.test("/names كاملة، و/names new الجديد فقط، والترتيب ثابت بعد تغيير الاسم", async () => {
+  const t = await mk();
+  await register(t, 501, "محمد أحمد");
+  await register(t, 502, "علي حسن");
+  const O = { id: OWNER, type: "private" };
+  const names = async (a = "") => {
+    await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, ("/names " + a).trim()) }));
+    return t.tg.sent().at(-1)!.text;
+  };
+  assertEquals(await names(), "1. محمد أحمد\n2. علي حسن");
+  assertEquals(await names("new"), "لا توجد أسماء جديدة منذ آخر قائمة.");
+  await register(t, 503, "خالد سعيد");
+  assertEquals(await names("new"), "3. خالد سعيد");
+  // تغيير الاسم لا يغيّر الرقم
+  await handleUpdate(await t.reload(), upd({ message: msg({ id: 501, type: "private" }, 501, "/myname") }));
+  await handleUpdate(await t.reload(), upd({ message: msg({ id: 501, type: "private" }, 501, "محمد أحمد العلي") }));
+  assertEquals(await names(), "1. محمد أحمد العلي\n2. علي حسن\n3. خالد سعيد");
+});
+
+Deno.test("زر النشر: ينشر النص في القناة للمشرف فقط", async () => {
+  const t = await mk();
+  const q = (from: number) => ({ id: "q", from: { id: from, is_bot: false, first_name: "x" }, data: "pubnames",
+    message: { message_id: 5, chat: { id: from, type: "private" }, text: "1. محمد أحمد\n2. علي حسن" } });
+  await t.st.upsertUser(77, null, "x");
+  await t.st.acceptName(77, "سامي علي");
+  await handleUpdate(await t.reload(), upd({ callback_query: q(77) }));
+  assertEquals(t.tg.sent().filter((s) => s.chat_id === CH.id).length, 0);
+  await handleUpdate(await t.reload(), upd({ callback_query: q(OWNER) }));
+  const pub = t.tg.sent().filter((s) => s.chat_id === CH.id);
+  assertEquals(pub.map((s) => s.text), ["1. محمد أحمد\n2. علي حسن"]);
+  assertEquals(t.tg.named("editMessageReplyMarkup")[0].reply_markup.inline_keyboard[0][0].text, "✅ نُشرت في القناة");
+});
+
+Deno.test("تقسيم القوائم الطويلة إلى رسائل", async () => {
+  const { chunkLines } = await import("../contest.ts");
+  const parts = chunkLines(Array.from({ length: 400 }, (_, i) => `${i + 1}. اسم طويل نوعاً ما للاختبار`), 3800);
+  assert(parts.length > 1 && parts.every((p) => p.length <= 3800));
+  assertEquals(parts.join("\n").split("\n").length, 400);
 });
