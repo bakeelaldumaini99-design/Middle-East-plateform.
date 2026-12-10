@@ -80,3 +80,10 @@ alter table shadow.member_events add column if not exists username text;
 -- ===== v4: ترتيب تسلسلي للأسماء حسب وقت التسجيل =====
 alter table shadow.users add column if not exists name_at bigint;
 update shadow.users set name_at = registered_at where real_name is not null and name_at is null;
+
+-- ===== v5: كشف الرشق =====
+create table if not exists shadow.reaction_log(
+  post_id bigint not null, ts bigint not null, total int not null, primary key(post_id, ts)
+);
+alter table shadow.posts add column if not exists boost_score int not null default 0;
+alter table shadow.posts add column if not exists boost_alerted int not null default 0;

@@ -2,6 +2,7 @@
 import { DEF, DEF_STR } from "./config.ts";
 import * as C from "./contest.ts";
 import { Ctx } from "./ctx.ts";
+import * as B from "./boost.ts";
 import * as G from "./guard.ts";
 import { buildReport } from "./guard.ts";
 import { esc, fmtDt, now, parseCommand } from "./util.ts";
@@ -39,6 +40,8 @@ const ADMIN: Record<string, Handler> = {
   allow: G.cmdList, disallow: G.cmdList, whitelist: G.cmdList,
   topposts: (c, m, a) => G.cmdTopPosts(c, m, a),
   post: (c, m, a) => G.cmdPost(c, m, a),
+  fake: (c, m, a) => B.cmdFake(c, m, a),
+  fakescan: (c, m, a) => B.cmdFakeScan(c, m, a),
   report: async (c, m) => c.send(m.chat.id, await buildReport(c)),
   status: (c, m) => cmdStatus(c, m),
   users: (c, m, a) => C.cmdUsers(c, m, a),

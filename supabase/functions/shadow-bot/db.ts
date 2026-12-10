@@ -264,6 +264,7 @@ export class Store {
       `insert into shadow.posts(post_id,date,preview,reactions,reaction_total) values($1,$2,'',$3,$4)
        on conflict(post_id) do update set reactions=excluded.reactions, reaction_total=excluded.reaction_total`,
       [postId, now(), JSON.stringify(reactions), total]);
+    return total;
   }
   async mapThread(groupMsgId: number, postId: number) {
     await this.exec(
@@ -275,6 +276,33 @@ export class Store {
       `update shadow.posts set comments=comments+1 where post_id=(select post_id from shadow.post_threads where group_msg_id=$1)
        returning post_id`, [groupMsgId]);
     return r[0]?.post_id ?? null;
+  }
+  // ---------- كشف الرشق ----------
+  async logReaction(postId: number, ts: number, total: number) {
+    await this.exec(
+      "insert into shadow.reaction_log(post_id,ts,total) values($1,$2,$3) on conflict(post_id,ts) do update set total=excluded.total",
+      [postId, ts, total]);
+  }
+  async reactionLog(postId: number): Promise<{ ts: number; total: number }[]> {
+    return (await this.all(
+      "select ts,total from (select ts,total from shadow.reaction_log where post_id=$1 order by ts desc limit 500) x order by ts",
+      [postId])).map((r) => ({ ts: Number(r.ts), total: Number(r.total) }));
+  }
+  /** وسيط تفاعلات آخر 20 منشوراً قبل هذا المنشور. */
+  async reactionBaseline(postId: number): Promise<number> {
+    const r = await this.one(
+      `select coalesce(percentile_cont(0.5) within group (order by reaction_total), 0)::float8 m
+       from (select reaction_total from shadow.posts where post_id<$1 order by post_id desc limit 20) x`, [postId]);
+    return Number(r?.m ?? 0);
+  }
+  async setBoost(postId: number, score: number) {
+    await this.exec("update shadow.posts set boost_score=$2 where post_id=$1", [postId, score]);
+  }
+  async setBoostAlerted(postId: number, level: number) {
+    await this.exec("update shadow.posts set boost_alerted=$2 where post_id=$1", [postId, level]);
+  }
+  postsSince(since: number) {
+    return this.all("select post_id from shadow.posts where date>=$1 order by post_id desc limit 300", [since]);
   }
   getPost(postId: number) {
     return this.one("select * from shadow.posts where post_id=$1", [postId]);
@@ -358,6 +386,7 @@ export class Store {
     const t = now();
     await this.exec("delete from shadow.updates where ts<$1", [t - 3 * 86400]);
     await this.exec("delete from shadow.window_events where ts<$1", [t - 3600]);
+    await this.exec("delete from shadow.reaction_log where ts<$1", [t - 30 * 86400]);
   }
 }
 

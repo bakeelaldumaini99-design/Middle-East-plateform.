@@ -2,6 +2,7 @@
 // إحصاء تفاعلات المنشورات، والتقارير.
 import { TOGGLES } from "./config.ts";
 import * as contest from "./contest.ts";
+import { checkBoost } from "./boost.ts";
 import { Ctx } from "./ctx.ts";
 import { offensiveTerm } from "./names.ts";
 import { ADMIN_ST, esc, fmtDt, fullName, isIn, now, who } from "./util.ts";
@@ -429,7 +430,9 @@ export async function onReactionCount(ctx: Ctx, ev: Any) {
     const key = r.type.emoji ?? (r.type.type === "paid" ? "⭐" : "✨");
     d[key] = (d[key] ?? 0) + r.total_count;
   }
-  await ctx.st.setReactions(ev.message_id, d);
+  const total = await ctx.st.setReactions(ev.message_id, d);
+  await ctx.st.logReaction(ev.message_id, Number(ev.date ?? now()), total);
+  await checkBoost(ctx, ev.message_id);
 }
 
 // ============================ التقارير ============================
@@ -439,6 +442,7 @@ const KIND_NAMES: Record<string, string> = {
   admin_added: "➕ مشرفون أضيفوا", admin_removed: "➖ مشرفون أزيلوا", nuke_detected: "🚨 تخريب",
   join_spike: "⚠️ انضمام غير طبيعي", channel_ad_deleted: "🧹 منشورات إعلانية حُذفت",
   bot_removed: "🚨 إزالة الظل", ownership_change: "🚨 تغيير ملكية",
+  boost_detected: "🎭 منشورات مرشوقة اكتُشفت",
   bad_name_kicked: "🚫 مطرودون بأسماء مسيئة", bad_name_attempt: "🪪 أسماء مسيئة رُفضت في البوت", name_locked: "⛔ أُوقفوا لتكرار الأسماء المرفوضة",
 };
 

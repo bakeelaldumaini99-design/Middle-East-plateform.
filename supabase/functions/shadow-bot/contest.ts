@@ -200,7 +200,7 @@ export async function cmdHelp(ctx: Ctx, m: Any) {
     t += "\n\n<b>🛡️ الحماية</b>\n/guard الحالة والمفاتيح\n/toggle اسم\n/set مفتاح قيمة\n/protect تثبيت الاسم والوصف والصورة\n" +
       "/admins المشرفون\n/promote id [post|full|group]\n/demote id\n/lockdown\n/unlock\n/security السجل\n" +
       "/addword كلمة\n/delword كلمة\n/words\n/allow نطاق_أو_@يوزر\n/disallow عنصر\n/whitelist\n" +
-      "/topposts [أيام]\n/post رقم\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
+      "/topposts [أيام]\n/post رقم\n/fake رقم فحص منشور: هل هو مرشوق؟\n/fakescan [أيام] كشف الرشق في آخر المنشورات\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
       "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر\n" +
       "/joins [عدد] آخر المنضمين للقناة بأسمائهم\n/setname id الاسم\n/resetname id إلزامه بإعادة كتابة اسمه\n" +
       "/names قائمة الأسماء مرقّمة (للنشر)\n/names new الأسماء الجديدة فقط\n/startfrom بدء جولة ترقيم (من طالب/رقم)\n/round الجولة الحالية" +

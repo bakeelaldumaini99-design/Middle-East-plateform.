@@ -25,6 +25,7 @@ export const TOGGLES: Record<string, [string, boolean]> = {
   require_name: ["إلزام كل مستخدم بكتابة اسم حقيقي محترم", true],
   notify_names: ["إرسال اسم كل مسجّل جديد برقمه التسلسلي (جاهز للنشر)", true],
   kick_bad_names: ["طرد المنضمين بأسماء مسيئة من القناة والمجموعة", true],
+  boost_detect: ["كشف رشق التفاعلات وتنبيه الإدارة", true],
 };
 
 export const ALLOWED_UPDATES = [
