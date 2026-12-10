@@ -46,6 +46,8 @@ const ADMIN: Record<string, Handler> = {
   whois: (c, m, a) => C.cmdWhois(c, m, a),
   joins: (c, m, a) => C.cmdJoins(c, m, a),
   names: (c, m, a) => C.cmdNames(c, m, a),
+  startfrom: (c, m, a) => C.cmdStartFrom(c, m, a),
+  round: (c, m) => C.cmdRound(c, m),
   setname: (c, m, a) => C.cmdSetName(c, m, a),
   resetname: (c, m, a) => C.cmdResetName(c, m, a),
   rebind: async (c, m) => c.send(m.chat.id, await c.refreshChannel() + "\n\n" + await G.rightsReport(c)),
@@ -148,6 +150,7 @@ async function onCallback(ctx: Ctx, q: Any) {
     }
   }
   if (d === "pubnames") return C.cbPublishNames(ctx, q);
+  if (d.startsWith("from:")) return C.cbStartFrom(ctx, q, Number(d.slice(5)));
   if (d === "noop") return ctx.try("answerCallbackQuery", { callback_query_id: q.id });
   if (d === "checkin") return C.cbCheckin(ctx, q);
   await ctx.try("answerCallbackQuery", { callback_query_id: q.id });

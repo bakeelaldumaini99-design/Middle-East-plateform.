@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "@std/assert";
 import * as C from "../contest.ts";
 import { pickWinners } from "../db.ts";
 import * as G from "../guard.ts";
@@ -308,4 +308,59 @@ Deno.test("تقسيم القوائم الطويلة إلى رسائل", async ()
   const parts = chunkLines(Array.from({ length: 400 }, (_, i) => `${i + 1}. اسم طويل نوعاً ما للاختبار`), 3800);
   assert(parts.length > 1 && parts.every((p) => p.length <= 3800));
   assertEquals(parts.join("\n").split("\n").length, 400);
+});
+
+// ---------------- جولات الترقيم ----------------
+Deno.test("/startfrom: جولة جديدة من الآن برقم تحدده الإدارة، والقديم لا يتراكم", async () => {
+  const t = await mk();
+  await register(t, 501, "محمد أحمد");
+  await register(t, 502, "علي حسن");
+  const O = { id: OWNER, type: "private" };
+  const cmd = async (s: string) => {
+    await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, s) }));
+    return t.tg.sent().filter((x) => x.chat_id === OWNER).map((x) => x.text);
+  };
+  await cmd("/startfrom 51");
+  await register(t, 601, "خالد سعيد");
+  await register(t, 602, "Sara Hassan");
+  const clean = t.tg.sent().filter((s) => s.chat_id === OWNER && /^\d+\. /.test(s.text)).map((s) => s.text);
+  assertEquals(clean.slice(-2), ["51. خالد سعيد", "52. Sara Hassan"]);
+  assertEquals((await cmd("/names")).at(-1), "51. خالد سعيد\n52. Sara Hassan");
+  assert((await cmd("/round")).at(-1)!.includes("أول رقم: 51"));
+  await cmd("/startfrom all");
+  assertEquals((await cmd("/names")).at(-1), "1. محمد أحمد\n2. علي حسن\n3. خالد سعيد\n4. Sara Hassan");
+});
+
+Deno.test("/startfrom من طالب محدد (بالمعرّف أو #الترتيب) وبالرقم المطلوب", async () => {
+  const t = await mk();
+  for (const [id, n] of [[700501, "محمد أحمد"], [700502, "علي حسن"], [700503, "خالد سعيد"]] as const) await register(t, id, n);
+  const O = { id: OWNER, type: "private" };
+  const cmd = async (s: string) => {
+    await handleUpdate(await t.reload(), upd({ message: msg(O, OWNER, s) }));
+    return t.tg.sent().filter((x) => x.chat_id === OWNER).at(-1)!.text;
+  };
+  await cmd("/startfrom 700502 10");
+  assertEquals(await cmd("/names"), "10. علي حسن\n11. خالد سعيد");
+  await cmd("/startfrom #11");
+  assertEquals(await cmd("/names"), "1. خالد سعيد");
+  assert((await cmd("/startfrom 999999 3")).includes("لم أجد"));
+  // غير المشرف لا يستطيع
+  await handleUpdate(await t.reload(), upd({ message: msg({ id: 700501, type: "private" }, 700501, "/startfrom all") }));
+  assertEquals(await cmd("/names"), "1. خالد سعيد");
+});
+
+Deno.test("زر «ابدأ العدّ من هنا» تحت إشعار الطالب (للمشرف فقط)", async () => {
+  const t = await mk();
+  await register(t, 501, "محمد أحمد");
+  await register(t, 502, "علي حسن");
+  const note = t.tg.sent().find((s) => s.chat_id === OWNER && s.text === "2. علي حسن")!;
+  assertEquals(note.reply_markup.inline_keyboard[1][0].callback_data, "from:502");
+  const q = (from: number) => ({ id: "q", from: { id: from, is_bot: false, first_name: "x" }, data: "from:502",
+    message: { message_id: 5, chat: { id: from, type: "private" }, text: "2. علي حسن" } });
+  await handleUpdate(await t.reload(), upd({ callback_query: q(501) }));
+  assertEquals((await t.st.loadSettings()).get("names_from_uid") ?? "", "");
+  await handleUpdate(await t.reload(), upd({ callback_query: q(OWNER) }));
+  assertEquals(t.tg.named("editMessageText").at(-1)!.text, "1. علي حسن");
+  await register(t, 503, "خالد سعيد");
+  assert(t.tg.sent().some((s) => s.chat_id === OWNER && s.text === "2. خالد سعيد"));
 });

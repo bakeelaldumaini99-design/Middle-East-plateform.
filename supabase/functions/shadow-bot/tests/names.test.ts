@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "@std/assert";
 import { offensiveTerm, validateRealName } from "../names.ts";
 
 const OK = ["محمد أحمد", "بكيل شاجع الدميني", "عبدالله الزبيدي", "حسن علي", "نيكولا حداد", "فاطمة الزهراء", "سالم الكلباني",

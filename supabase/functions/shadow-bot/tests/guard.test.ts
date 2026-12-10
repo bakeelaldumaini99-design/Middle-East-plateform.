@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "@std/assert";
 import { runCron } from "../cron.ts";
 import * as G from "../guard.ts";
 import { handleUpdate } from "../router.ts";

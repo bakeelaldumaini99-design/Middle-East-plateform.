@@ -203,7 +203,7 @@ export async function cmdHelp(ctx: Ctx, m: Any) {
       "/topposts [أيام]\n/post رقم\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
       "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر\n" +
       "/joins [عدد] آخر المنضمين للقناة بأسمائهم\n/setname id الاسم\n/resetname id إلزامه بإعادة كتابة اسمه\n" +
-      "/names قائمة الأسماء مرقّمة (للنشر)\n/names new الأسماء الجديدة فقط" +
+      "/names قائمة الأسماء مرقّمة (للنشر)\n/names new الأسماء الجديدة فقط\n/startfrom بدء جولة ترقيم (من طالب/رقم)\n/round الجولة الحالية" +
       "\n\n<b>🏆 المسابقة</b>\n/startcontest ساعات [الجائزة]\n/endcontest\n/stats\n/export\n" +
       "/draw [عدد] [top|raffle]\n/announce\n/postboard\n/setprize نص\n/broadcast نص\n/ban id\n/unban id\n/winners";
   }
@@ -319,7 +319,7 @@ export async function cmdStartContest(ctx: Ctx, m: Any, args: string) {
   await ctx.set("board_msg_id", 0);
   if (rest.length) await ctx.set("prize", rest.join(" "));
   await ctx.st.logSecurity("contest_started", m.from.id, null, `${h}h`);
-  await ctx.send(m.chat.id, `🟢 بدأت المسابقة لمدة ${h} ساعة. تنتهي: ${fmtDt(end, ctx.tz)}\nالنقاط تُحتسب من الآن فقط.\nاستخدم /announce لنشر الإعلان في القناة.`);
+  await ctx.send(m.chat.id, `🟢 بدأت المسابقة لمدة ${h} ساعة. تنتهي: ${fmtDt(end, ctx.tz)}\nالنقاط تُحتسب من الآن فقط.\nلبدء ترقيم الأسماء من جديد: /startfrom (أو /startfrom 1)\nاستخدم /announce لنشر الإعلان في القناة.`);
 }
 
 export async function cmdSetPrize(ctx: Ctx, m: Any, args: string) {
@@ -534,11 +534,38 @@ export async function cmdResetName(ctx: Ctx, m: Any, args: string) {
 
 // ============================ قائمة الأسماء المرقّمة (جاهزة للنشر) ============================
 const PUBLISH_KB = { inline_keyboard: [[{ text: "📢 نشر في القناة", callback_data: "pubnames" }]] };
+const nameKb = (uid: number) => ({ inline_keyboard: [
+  [{ text: "📢 نشر في القناة", callback_data: "pubnames" }],
+  [{ text: "🏁 ابدأ العدّ من هنا", callback_data: `from:${uid}` }],
+] });
 
-/** المسجّلون بترتيب التسجيل، دون المشرفين، مع رقم تسلسلي ثابت. */
+/** الجولة الحالية: من أين يبدأ العدّ وبأي رقم. */
+function roundOf(ctx: Ctx) {
+  return {
+    ts: Number(ctx.get("names_from_ts", "0")) || 0,
+    uid: Number(ctx.get("names_from_uid", "0")) || 0,
+    start: Math.max(1, Number(ctx.get("names_start", "1")) || 1),
+  };
+}
+
+/** المسجّلون في الجولة الحالية بترتيب التسجيل، دون المشرفين، مع رقم تسلسلي يبدأ من رقم الإدارة. */
 export async function numberedNames(ctx: Ctx) {
-  const rows = (await ctx.st.namedUsers()).filter((r) => !ctx.isAdmin(r.user_id));
-  return rows.map((r, i) => ({ n: i + 1, uid: r.user_id as number, name: String(r.real_name) }));
+  const r = roundOf(ctx);
+  const rows = (await ctx.st.namedUsers())
+    .filter((x) => !ctx.isAdmin(x.user_id))
+    .filter((x) => {
+      const t = Number(x.name_at ?? 0);
+      return t > r.ts || (t === r.ts && Number(x.user_id) >= r.uid);
+    });
+  return rows.map((x, i) => ({ n: r.start + i, uid: x.user_id as number, name: String(x.real_name) }));
+}
+
+/** يبدأ جولة جديدة: من طالب محدد (شاملاً له) أو من الآن، وبالرقم المطلوب. */
+async function setRound(ctx: Ctx, ts: number, uid: number, start: number) {
+  await ctx.set("names_from_ts", ts);
+  await ctx.set("names_from_uid", uid);
+  await ctx.set("names_start", start);
+  await ctx.set("names_sent_upto", start - 1);
 }
 
 /** رسالة نظيفة لكل مسجّل جديد: «12. الاسم» فقط. */
@@ -546,8 +573,97 @@ async function notifyName(ctx: Ctx, uid: number) {
   const me = (await numberedNames(ctx)).find((x) => x.uid === uid);
   if (!me) return;
   for (const a of ctx.admins) {
-    await ctx.try("sendMessage", { chat_id: a, text: `${me.n}. ${me.name}`, reply_markup: PUBLISH_KB });
+    await ctx.try("sendMessage", { chat_id: a, text: `${me.n}. ${me.name}`, reply_markup: nameKb(uid) });
   }
+}
+
+const ROUND_HELP = `استخدام /startfrom:
+/startfrom — جولة جديدة من الآن، الترقيم من 1
+/startfrom 51 — من الآن، الترقيم يبدأ من 51
+/startfrom @user — ابدأ من هذا الطالب (شاملاً له) برقم 1
+/startfrom 123456789 40 — ابدأ من الطالب صاحب المعرّف برقم 40
+/startfrom #7 — ابدأ من الاسم رقم 7 في القائمة الحالية
+/startfrom all — إلغاء الجولة وعرض كل المسجّلين من 1
+/round — عرض الجولة الحالية`;
+
+async function roundSummary(ctx: Ctx) {
+  const r = roundOf(ctx);
+  const list = await numberedNames(ctx);
+  const first = list[0];
+  const head = !r.ts && !r.uid ? "كل المسجّلين (بلا جولة)"
+    : first && first.uid === r.uid ? `من الطالب: ${first.name}`
+    : `من: ${fmtDt(r.ts, ctx.tz)}`;
+  return `🏁 الجولة الحالية\n• البداية: ${head}\n• أول رقم: ${r.start}\n• عدد الأسماء: ${list.length}` +
+    (list.length ? `\n• آخر رقم: ${list[list.length - 1].n}` : "");
+}
+
+/** /startfrom [طالب|#ترتيب|الآن] [رقم البداية] */
+export async function cmdStartFrom(ctx: Ctx, m: Any, args: string) {
+  const parts = args.trim().split(/\s+/).filter(Boolean);
+  const reply = (t: string) => ctx.send(m.chat.id, t);
+  if (parts[0] && /^(help|مساعدة|\?)$/i.test(parts[0])) return reply(ROUND_HELP);
+  if (parts[0] && /^(all|الكل|reset)$/i.test(parts[0])) {
+    await setRound(ctx, 0, 0, 1);
+    await reply("✅ أُلغيت الجولة: القائمة تعرض كل المسجّلين بدءاً من 1.");
+    return reply(await roundSummary(ctx));
+  }
+  const num = (s?: string) => (s && /^\d+$/.test(s) ? Number(s) : NaN);
+  let ts = now(), uid = 0, start = 1;
+  let who = "";
+  const a = parts[0];
+  if (!a) { /* من الآن برقم 1 */ }
+  else if (/^#\d+$/.test(a)) {
+    const k = Number(a.slice(1));
+    const cur = await numberedNames(ctx);
+    const hit = cur.find((x) => x.n === k);
+    if (!hit) return reply(`لا يوجد اسم بالرقم ${k} في القائمة الحالية.`);
+    uid = hit.uid; who = hit.name;
+  } else if (a.startsWith("@") || num(a) >= 100000) {
+    const row = a.startsWith("@")
+      ? await ctx.st.one("select * from shadow.users where lower(username)=lower($1)", [a.slice(1)])
+      : await ctx.st.getUser(num(a));
+    if (!row) return reply("لم أجد هذا الطالب في البوت.");
+    if (!row.real_name) return reply("هذا الطالب لم يسجّل اسمه الحقيقي بعد.");
+    uid = Number(row.user_id); who = String(row.real_name);
+  } else if (!isNaN(num(a))) {
+    start = num(a);
+  } else return reply(ROUND_HELP);
+  if (uid) {
+    const row = (await ctx.st.namedUsers()).find((x) => Number(x.user_id) === uid);
+    if (!row) return reply("هذا الطالب غير موجود في قائمة الأسماء.");
+    ts = Number(row.name_at ?? 0);
+    if (!isNaN(num(parts[1]))) start = num(parts[1]);
+  }
+  if (!uid) {
+    // «من الآن»: استبعد من سجّل في نفس الثانية قبل الأمر
+    const same = (await ctx.st.namedUsers()).filter((x) => Number(x.name_at ?? 0) >= ts);
+    if (same.length) uid = Math.max(...same.map((x) => Number(x.user_id))) + 1;
+  }
+  if (start < 1 || start > 1_000_000) return reply("رقم البداية غير صالح.");
+  await setRound(ctx, ts, uid, start);
+  await ctx.st.logSecurity("names_round", m.from.id, who ? uid : null, `start=${start}`);
+  await reply(who ? `✅ بدأت جولة جديدة من الطالب «${who}» برقم ${start}.`
+    : `✅ بدأت جولة جديدة من الآن. أول طالب يسجّل سيأخذ الرقم ${start}.`);
+  return reply(await roundSummary(ctx));
+}
+
+export async function cmdRound(ctx: Ctx, m: Any) {
+  return ctx.send(m.chat.id, (await roundSummary(ctx)) + "\n\nللتغيير: /startfrom help");
+}
+
+/** زر «ابدأ العدّ من هنا» تحت إشعار الطالب. */
+export async function cbStartFrom(ctx: Ctx, q: Any, uid: number) {
+  const ans = (text: string) => ctx.try("answerCallbackQuery", { callback_query_id: q.id, text, show_alert: true });
+  if (!ctx.isAdmin(q.from.id)) return ans("للإدارة فقط.");
+  const row = (await ctx.st.namedUsers()).find((x) => Number(x.user_id) === uid);
+  if (!row) return ans("هذا الطالب لم يعد في القائمة.");
+  await setRound(ctx, Number(row.name_at ?? 0), uid, 1);
+  await ctx.st.logSecurity("names_round", q.from.id, uid, "start=1 (button)");
+  const text = `1. ${row.real_name}`;
+  await ctx.try("editMessageText", { chat_id: q.message.chat.id, message_id: q.message.message_id, text,
+    reply_markup: PUBLISH_KB });
+  await ctx.send(q.message.chat.id, `✅ بدأت جولة جديدة من «${row.real_name}» برقم 1.\nلتغيير رقم البداية: /startfrom ${uid} 50`);
+  return ans("✅ بدأ العدّ من هذا الطالب برقم 1");
 }
 
 /** يقسّم الأسطر إلى رسائل لا تتجاوز حد تيليجرام. */
