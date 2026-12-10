@@ -68,7 +68,12 @@ export class Ctx {
   async claimAdmin(u: { id: number; username?: string }): Promise<boolean> {
     const pending = (this.s.get("admin_usernames") ?? "").split(",").map((x) => x.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
     const un = (u.username ?? "").toLowerCase();
-    if (!un || !pending.includes(un) || this.admins.has(u.id)) return false;
+    if (!un || !pending.includes(un)) return false;
+    if (this.admins.has(u.id)) {
+      // مشرف أصلاً (مثل المالك): نحذف اليوزر من القائمة فقط حتى لا يستغله غيره لاحقاً
+      await this.set("admin_usernames", pending.filter((x) => x !== un).join(","));
+      return false;
+    }
     const extra = (this.s.get("extra_admins") ?? "").split(",").filter(Boolean);
     await this.set("extra_admins", [...extra, String(u.id)].join(","));
     await this.set("admin_usernames", pending.filter((x) => x !== un).join(","));

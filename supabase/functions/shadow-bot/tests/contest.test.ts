@@ -168,3 +168,9 @@ Deno.test("/whois و /users_export", async () => {
   await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/users_export") }));
   assert(tg.named("sendDocument")[0].filename.startsWith("users_"));
 });
+
+Deno.test("يوزر المالك في قائمة الانتظار يُحذف عند رسالته ولا يبقى ثغرة", async () => {
+  const { st, reload } = await mk({ settings: { admin_usernames: "c33ff" } });
+  await handleUpdate(await reload(), upd({ message: { ...msg({ id: OWNER, type: "private" }, OWNER, "/id"), from: { id: OWNER, is_bot: false, first_name: "O", username: "C33ff" } } }));
+  assertEquals((await st.loadSettings()).get("admin_usernames"), "");
+});
