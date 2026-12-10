@@ -254,3 +254,25 @@ Deno.test("/bind: يربط للمالك فقط", async () => {
   assertEquals((await t.st.loadSettings()).get("owner_id"), "5");
   assertEquals(t.tg.named("getChatAdministrators")[0].chat_id, "@mine");
 });
+
+Deno.test("أسماء المنضمين تُسجَّل، ومن يدخل باسم مسيء يُطرد", async () => {
+  const { ctx, st, tg } = await mk();
+  const good = { status: "member", user: { id: 301, is_bot: false, first_name: "سارة", last_name: "اليمني", username: "sara_y" } };
+  const bad = { status: "member", user: { id: 302, is_bot: false, first_name: "شرموطة", last_name: "🔥" } };
+  await G.onChatMember(ctx, { chat: CH, from: good.user, date: 0, old_chat_member: { ...good, status: "left" }, new_chat_member: good });
+  await G.onChatMember(ctx, { chat: CH, from: bad.user, date: 0, old_chat_member: { ...bad, status: "left" }, new_chat_member: bad });
+  assertEquals(tg.named("banChatMember").map((p) => p.user_id), [302]);
+  assertEquals(tg.named("unbanChatMember").map((p) => p.user_id), [302]);  // طرد لا حظر دائم
+  const joins = await st.recentJoins();
+  assertEquals(joins.map((j) => [j.name, j.username]), [["شرموطة 🔥", null], ["سارة اليمني", "sara_y"]]);
+  assert((await st.securityEvents()).some((e) => e.kind === "bad_name_kicked" && e.target_id === 302));
+});
+
+Deno.test("/joins يعرض أسماء المنضمين ومن دعاهم", async () => {
+  const { st, tg, reload } = await mk();
+  await st.upsertUser(10, "u10", "داعي");
+  await G.onChatMember(await reload(), cm(CH, 400, member(400, "left"), member(400), { invite_link: "https://t.me/+a", name: "r10" }));
+  await handleUpdate(await reload(), upd({ message: msg({ id: OWNER, type: "private" }, OWNER, "/joins") }));
+  const t = tg.sent().at(-1)!.text;
+  assert(t.includes("U400") && t.includes("دعاه داعي"), t);
+});

@@ -121,8 +121,10 @@ export class Store {
   }
   referralRows() {
     return this.all(
-      `select r.*, u.full_name as referrer_name, u.username as referrer_username
-       from shadow.referrals r left join shadow.users u on u.user_id=r.referrer_id order by r.joined_at`);
+      `select r.*, u.full_name as referrer_name, u.username as referrer_username, u.real_name as referrer_real,
+              iu.real_name as invited_real
+       from shadow.referrals r left join shadow.users u on u.user_id=r.referrer_id
+       left join shadow.users iu on iu.user_id=r.invited_id order by r.joined_at`);
   }
 
   // ---------- activity ----------
@@ -145,7 +147,7 @@ export class Store {
   async scoreboard(pInvite: number, minStayHours: number, start = 0, includeZero = false) {
     const cut = now() - minStayHours * 3600;
     const rows = await this.all(
-      `select u.user_id,u.username,u.full_name,u.invite_link,u.registered_at,
+      `select u.user_id,u.username,u.full_name,u.real_name,u.invite_link,u.registered_at,
         (select count(*) from shadow.referrals r where r.referrer_id=u.user_id and r.active and r.joined_at>=$1 and r.joined_at<=$2)::int valid_inv,
         (select count(*) from shadow.referrals r where r.referrer_id=u.user_id and r.active and r.joined_at>=$1 and r.joined_at>$2)::int pending_inv,
         (select count(*) from shadow.referrals r where r.referrer_id=u.user_id and not r.active and r.joined_at>=$1)::int left_inv,
@@ -284,8 +286,41 @@ export class Store {
   }
 
   // ---------- حركة الأعضاء ----------
-  async memberEvent(uid: number, kind: string, viaLink: boolean) {
-    await this.exec("insert into shadow.member_events(user_id,kind,ts,via_link) values($1,$2,$3,$4)", [uid, kind, now(), viaLink]);
+  async memberEvent(uid: number, kind: string, viaLink: boolean, name: string | null = null, username: string | null = null) {
+    await this.exec(
+      "insert into shadow.member_events(user_id,kind,ts,via_link,name,username) values($1,$2,$3,$4,$5,$6)",
+      [uid, kind, now(), viaLink, name, username]);
+  }
+  recentJoins(limit = 20) {
+    return this.all(
+      `select me.*, r.referrer_id, ru.full_name referrer_name, ru.real_name referrer_real, iu.real_name real_name
+       from shadow.member_events me
+       left join shadow.referrals r on r.invited_id=me.user_id
+       left join shadow.users ru on ru.user_id=r.referrer_id
+       left join shadow.users iu on iu.user_id=me.user_id
+       where me.kind='join' order by me.id desc limit $1`, [limit]);
+  }
+
+  // ---------- الاسم الحقيقي ----------
+  async setNameState(uid: number, state: string) {
+    await this.exec("update shadow.users set name_state=$1 where user_id=$2", [state, uid]);
+  }
+  async acceptName(uid: number, name: string) {
+    await this.exec("update shadow.users set real_name=$1, name_state='ok', name_attempts=0, name_lock_until=null where user_id=$2", [name, uid]);
+  }
+  /** يسجّل محاولة فاشلة؛ بعد maxTries يُقفل المستخدم lockSec ثانية. */
+  async failNameAttempt(uid: number, maxTries: number, lockSec: number) {
+    const r = await this.one(
+      `update shadow.users set name_attempts=name_attempts+1,
+         name_lock_until = case when name_attempts+1 >= $2 then $3::bigint else name_lock_until end
+       where user_id=$1 returning name_attempts`, [uid, maxTries, now() + lockSec]);
+    if (r && r.name_attempts >= maxTries) await this.exec("update shadow.users set name_attempts=0 where user_id=$1", [uid]);
+    return r?.name_attempts ?? 0;
+  }
+  async resetName(uid: number) {
+    return (await this.exec(
+      "update shadow.users set real_name=null, name_state='pending', name_attempts=0, name_lock_until=null where user_id=$1 returning 1",
+      [uid])).length > 0;
   }
   async countEvents(kind: string, since: number): Promise<number> {
     return (await this.one("select count(*)::int c from shadow.member_events where kind=$1 and ts>=$2", [kind, since]))!.c;

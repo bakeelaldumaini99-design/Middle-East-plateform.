@@ -87,7 +87,8 @@ Deno.test("أوامر المشرف: غير المشرف يُتجاهل، وال�
   const { st, tg, reload } = await mk();
   const P = { id: 2, type: "private" };
   await handleUpdate(await reload(), upd({ message: msg(P, 2, "/startcontest 24 x") }));
-  assertEquals(tg.sent().length, 0);
+  assertEquals((await st.loadSettings()).get("active"), undefined);
+  assert(tg.sent().every((s) => !s.text.includes("بدأت المسابقة")));
   const priv = { id: OWNER, type: "private" };
   await handleUpdate(await reload(), upd({ message: msg(priv, OWNER, "/startcontest 24 آيفون 16") }));
   const s = await st.loadSettings();
@@ -123,9 +124,12 @@ Deno.test("إشعار المشرف بكل مستخدم جديد، مرة واح�
   const P = { id: 555, type: "private" };
   const m = (text: string) => ({ ...msg(P, 555, text), from: { id: 555, is_bot: false, first_name: "سالم", username: "salem", language_code: "ar" } });
   await handleUpdate(await reload(), upd({ message: m("/start contest") }));
+  assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 0); // لا إشعار قبل كتابة الاسم
+  await handleUpdate(await reload(), upd({ message: m("سالم العمري") }));
   const notes = tg.sent().filter((s) => s.chat_id === OWNER);
   assertEquals(notes.length, 1);
-  assert(notes[0].text.includes("@salem") && notes[0].text.includes("555") && notes[0].text.includes("إعلان المسابقة"));
+  assert(notes[0].text.includes("سالم العمري") && notes[0].text.includes("@salem") && notes[0].text.includes("555") &&
+    notes[0].text.includes("إعلان المسابقة"));
   await handleUpdate(await reload(), upd({ message: m("/start") }));
   assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 1);
   const u = (await st.getUser(555))!;
@@ -154,7 +158,8 @@ Deno.test("المشرف باليوزر: يُثبَّت رقمه عند أول ر
   assert(!(await reload()).isAdmin(888));
   // المشرف المثبّت يرى قائمة المستخدمين ويصله إشعار الجدد
   await handleUpdate(await reload(), upd({ message: msg({ id: 999, type: "private" }, 999, "/start") }));
-  assert(tg.sent().some((x) => x.chat_id === 777 && x.text.includes("مستخدم جديد")));
+  await handleUpdate(await reload(), upd({ message: msg({ id: 999, type: "private" }, 999, "خالد سعيد") }));
+  assert(tg.sent().some((x) => x.chat_id === 777 && x.text.includes("مستخدم جديد") && x.text.includes("خالد سعيد")));
   await handleUpdate(await reload(), upd({ message: as(777, "c33ff", "/users") }));
   assert(tg.sent().some((x) => x.chat_id === 777 && x.text.includes("مستخدمو البوت") && x.text.includes("999")));
 });
@@ -173,4 +178,75 @@ Deno.test("يوزر المالك في قائمة الانتظار يُحذف ع�
   const { st, reload } = await mk({ settings: { admin_usernames: "c33ff" } });
   await handleUpdate(await reload(), upd({ message: { ...msg({ id: OWNER, type: "private" }, OWNER, "/id"), from: { id: OWNER, is_bot: false, first_name: "O", username: "C33ff" } } }));
   assertEquals((await st.loadSettings()).get("admin_usernames"), "");
+});
+
+// ---------------- الاسم الحقيقي الإلزامي ----------------
+const P9 = { id: 900, type: "private" };
+const say = (text: string) => upd({ message: msg(P9, 900, text) });
+
+Deno.test("لا يستخدم أحد البوت قبل كتابة اسم حقيقي، والأزرار مقفلة", async () => {
+  const { st, tg, reload } = await mk();
+  await handleUpdate(await reload(), say("/start"));
+  assert(tg.sent().at(-1)!.text.includes("اسمك الحقيقي"));
+  await handleUpdate(await reload(), say("/top"));
+  assert(tg.sent().at(-1)!.text.includes("اسمك الحقيقي"));
+  await handleUpdate(await reload(), upd({ callback_query: { id: "q1", from: { id: 900, is_bot: false, first_name: "x" }, data: "top",
+    message: { message_id: 1, chat: P9 } } }));
+  assert(tg.named("answerCallbackQuery").at(-1)!.text.includes("اسمك الحقيقي"));
+  await handleUpdate(await reload(), say("/id"));
+  assert(tg.sent().at(-1)!.text.includes("900"));            // /id متاح قبل الاسم
+  assertEquals((await st.getUser(900))!.name_state, "awaiting");
+});
+
+Deno.test("الاسم المسيء يُرفض ويُسجَّل، والاسم المحترم يُقبل ويفتح القائمة", async () => {
+  const { st, tg, reload } = await mk();
+  await handleUpdate(await reload(), say("/start"));
+  await handleUpdate(await reload(), say("كلب الشوارع"));
+  assert(tg.sent().at(-1)!.text.includes("اسم مرفوض") && tg.sent().at(-1)!.text.includes("4 محاولات"));
+  assertEquals((await st.securityEvents())[0].kind, "bad_name_attempt");
+  await handleUpdate(await reload(), say("علي"));
+  assert(tg.sent().at(-1)!.text.includes("كلمتان"));
+  await handleUpdate(await reload(), say("علي حسن الحميري"));
+  const u = (await st.getUser(900))!;
+  assertEquals([u.real_name, u.name_state, u.name_attempts], ["علي حسن الحميري", "ok", 0]);
+  assert(tg.sent().some((s) => s.text.includes("سجّل الظل اسمك")));
+  assert(tg.sent().at(-1)!.reply_markup?.inline_keyboard);  // القائمة الرئيسية ظهرت
+  await handleUpdate(await reload(), say("/top"));
+  assert(tg.sent().at(-1)!.text.includes("قائمة الظل"));
+});
+
+Deno.test("5 محاولات فاشلة = إيقاف 30 دقيقة", async () => {
+  const { st, tg, reload } = await mk();
+  await handleUpdate(await reload(), say("/start"));
+  for (let i = 0; i < 5; i++) await handleUpdate(await reload(), say("fuck you"));
+  assert(tg.sent().at(-1)!.text.includes("أوقفك الظل 30 دقيقة"));
+  await handleUpdate(await reload(), say("علي حسن"));
+  assert(tg.sent().at(-1)!.text.includes("حاول بعد"));
+  assertEquals((await st.getUser(900))!.name_state, "awaiting");
+  assert((await st.securityEvents(50)).some((e) => e.kind === "name_locked"));
+});
+
+Deno.test("/myname لتغيير الاسم، و/resetname و/setname للمشرف", async () => {
+  const { st, tg, reload } = await mk();
+  await handleUpdate(await reload(), say("/start"));
+  await handleUpdate(await reload(), say("علي حسن"));
+  await handleUpdate(await reload(), say("/myname"));
+  await handleUpdate(await reload(), say("/top"));                 // أثناء التغيير يبقى البوت متاحاً
+  assert(tg.sent().at(-1)!.text.includes("قائمة الظل"));
+  await handleUpdate(await reload(), say("علي حسن الحميري"));
+  assertEquals((await st.getUser(900))!.real_name, "علي حسن الحميري");
+  const O = { id: OWNER, type: "private" };
+  await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/resetname 900") }));
+  assertEquals((await st.getUser(900))!.name_state, "pending");
+  assert(tg.sent().some((s) => s.chat_id === 900 && s.text.includes("طلبت الإدارة")));
+  await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/setname 900 ابن الكلب") }));
+  assert(tg.sent().at(-1)!.text.includes("❌"));
+  await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/setname 900 Ali Hassan") }));
+  assertEquals((await st.getUser(900))!.real_name, "Ali Hassan");
+});
+
+Deno.test("إلزام الاسم يمكن إيقافه", async () => {
+  const { tg, reload } = await mk({ settings: { tg_require_name: 0 } });
+  await handleUpdate(await reload(), say("/top"));
+  assert(tg.sent().at(-1)!.text.includes("قائمة الظل"));
 });

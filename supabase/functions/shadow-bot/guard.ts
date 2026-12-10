@@ -3,7 +3,8 @@
 import { TOGGLES } from "./config.ts";
 import * as contest from "./contest.ts";
 import { Ctx } from "./ctx.ts";
-import { ADMIN_ST, esc, fmtDt, isIn, now, who } from "./util.ts";
+import { offensiveTerm } from "./names.ts";
+import { ADMIN_ST, esc, fmtDt, fullName, isIn, now, who } from "./util.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -236,6 +237,7 @@ async function captchaOnJoin(ctx: Ctx, ev: Any) {
   const o = ev.old_chat_member.status, n = ev.new_chat_member.status, user = ev.new_chat_member.user;
   if (n !== "member" || !["left", "kicked"].includes(o) || user.is_bot || !ctx.on("captcha")) return;
   if (await isChatAdmin(ctx, ev.chat.id, user.id)) return;
+  if (await kickIfBadName(ctx, ev.chat.id, user)) return;
   if (!await ctx.try("restrictChatMember", { chat_id: ev.chat.id, user_id: user.id, permissions: MUTED })) return;
   const msg = await ctx.try("sendMessage", {
     chat_id: ev.chat.id, parse_mode: "HTML",
@@ -314,12 +316,25 @@ export async function adminWatch(ctx: Ctx, ev: Any) {
   }
 }
 
+/** يطرد (دون حظر دائم) من يدخل باسم أو يوزر مسيء؛ يستطيع العودة بعد تعديل اسمه. يرجع true إن طُرد. */
+async function kickIfBadName(ctx: Ctx, chatId: number, user: Any): Promise<boolean> {
+  if (!ctx.on("kick_bad_names") || ctx.trusted(user.id)) return false;
+  const term = offensiveTerm(`${fullName(user)} ${user.username ?? ""}`, await ctx.st.listItems("words"));
+  if (!term) return false;
+  if (!await ctx.try("banChatMember", { chat_id: chatId, user_id: user.id })) return false;
+  await ctx.try("unbanChatMember", { chat_id: chatId, user_id: user.id, only_if_banned: true });
+  await ctx.st.logSecurity("bad_name_kicked", null, user.id, fullName(user).slice(0, 40));
+  return true;
+}
+
 async function memberWatch(ctx: Ctx, ev: Any) {
-  if (ev.new_chat_member.user.is_bot) return;
+  const user = ev.new_chat_member.user;
+  if (user.is_bot) return;
   const wasIn = isIn(ev.old_chat_member), nowIn = isIn(ev.new_chat_member);
   if (wasIn === nowIn) return;
-  await ctx.st.memberEvent(ev.new_chat_member.user.id, nowIn ? "join" : "leave", !!ev.invite_link);
+  await ctx.st.memberEvent(user.id, nowIn ? "join" : "leave", !!ev.invite_link, fullName(user), user.username ?? null);
   if (!nowIn) return;
+  await kickIfBadName(ctx, ev.chat.id, user);
   const t = now(), joins = await ctx.st.countEvents("join", t - 600);
   if (joins > ctx.num("spike_joins") && t - Number(ctx.get("spike_alert_ts", "0")) > 3600) {
     await ctx.set("spike_alert_ts", t);
@@ -424,6 +439,7 @@ const KIND_NAMES: Record<string, string> = {
   admin_added: "➕ مشرفون أضيفوا", admin_removed: "➖ مشرفون أزيلوا", nuke_detected: "🚨 تخريب",
   join_spike: "⚠️ انضمام غير طبيعي", channel_ad_deleted: "🧹 منشورات إعلانية حُذفت",
   bot_removed: "🚨 إزالة الظل", ownership_change: "🚨 تغيير ملكية",
+  bad_name_kicked: "🚫 مطرودون بأسماء مسيئة", bad_name_attempt: "🪪 أسماء مسيئة رُفضت في البوت", name_locked: "⛔ أُوقفوا لتكرار الأسماء المرفوضة",
 };
 
 function emojiLine(reactions: Record<string, number>, n = 3) {

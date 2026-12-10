@@ -68,3 +68,11 @@ alter table shadow.users add column if not exists lang text;
 alter table shadow.users add column if not exists source text;
 alter table shadow.users add column if not exists last_seen bigint;
 create index if not exists ix_users_reg on shadow.users(registered_at);
+
+-- ===== v3: الاسم الحقيقي الإلزامي + أسماء المنضمين للقناة =====
+alter table shadow.users add column if not exists real_name text;
+alter table shadow.users add column if not exists name_state text not null default 'pending';
+alter table shadow.users add column if not exists name_attempts int not null default 0;
+alter table shadow.users add column if not exists name_lock_until bigint;
+alter table shadow.member_events add column if not exists name text;
+alter table shadow.member_events add column if not exists username text;

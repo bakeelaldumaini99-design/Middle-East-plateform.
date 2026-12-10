@@ -22,6 +22,8 @@ export const TOGGLES: Record<string, [string, boolean]> = {
   protect_info: ["استرجاع اسم/وصف/صورة القناة", true],
   maintenance: ["وضع الصيانة (البوت يرد على الإدارة فقط)", false],
   notify_users: ["إشعاري بكل مستخدم جديد يدخل البوت", true],
+  require_name: ["إلزام كل مستخدم بكتابة اسم حقيقي محترم", true],
+  kick_bad_names: ["طرد المنضمين بأسماء مسيئة من القناة والمجموعة", true],
 };
 
 export const ALLOWED_UPDATES = [

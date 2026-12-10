@@ -2,6 +2,7 @@
 import * as XLSX from "xlsx";
 import { Ctx } from "./ctx.ts";
 import { pickWinners, Row } from "./db.ts";
+import { validateRealName } from "./names.ts";
 import { esc, fmtDt, fullName, isIn, nameOf, now, today } from "./util.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -30,7 +31,8 @@ export async function getBoard(ctx: Ctx, includeZero = false) {
 }
 
 const medal = (r: number) => ["🥇", "🥈", "🥉"][r - 1] ?? `${r}.`;
-const handle = (r: Row) => (r.username ? "@" + esc(r.username) : esc(r.full_name));
+// في اللوحة العامة: الاسم الأول من الاسم الحقيقي (خصوصية)، وإلا اليوزر، وإلا اسم تيليجرام
+const handle = (r: Row) => (r.real_name ? esc(String(r.real_name).split(" ")[0]) : r.username ? "@" + esc(r.username) : esc(r.full_name));
 
 export function boardText(ctx: Ctx, board: Row[], c: Any, limit = 10) {
   const lines = ["💀 <b>قائمة الظل: من يحكم الشرق؟</b>", ""];
@@ -54,21 +56,65 @@ async function channelUrl(ctx: Ctx) {
   return chat?.invite_link ?? "";
 }
 
-async function ensureUser(ctx: Ctx, u: Any, source: string | null = null) {
+export async function ensureUser(ctx: Ctx, u: Any, source: string | null = null) {
   const row = await ctx.st.upsertUser(u.id, u.username ?? null, fullName(u), u.language_code ?? null, source);
-  if (row.inserted && !ctx.isAdmin(u.id) && ctx.on("notify_users")) await notifyNewUser(ctx, u, source);
+  // مع إلزام الاسم يصل الإشعار بعد قبول الاسم الحقيقي (فيه معلومات أكمل)
+  if (row.inserted && !ctx.isAdmin(u.id) && ctx.on("notify_users") && !ctx.on("require_name")) await notifyNewUser(ctx, u, source);
   return row;
+}
+
+// ============================ الاسم الحقيقي الإلزامي ============================
+const NAME_MAX_TRIES = 5, NAME_LOCK_SEC = 30 * 60;
+
+export const NAME_PROMPT = "🪪 <b>قبل أن يفتح لك الظل أبوابه...</b>\n" +
+  "اكتب <b>اسمك الحقيقي</b>: الاسم الأول واسم العائلة.\nمثال: <code>محمد أحمد العلي</code> أو <code>Mohammed Ali</code>\n\n" +
+  "⚠️ <b>قواعد صارمة:</b>\n• حروف عربية أو إنجليزية فقط، بلا أرقام أو رموز أو إيموجي\n" +
+  "• يُمنع منعاً باتاً أي اسم مسيء أو إباحي أو ساخر أو وهمي\n• يُمنع انتحال صفة الإدارة أو المؤسسة\n\n" +
+  "المخالفة المتكررة تؤدي إلى إيقافك ثم حظرك.";
+
+/** يعرض طلب الاسم ويضع المستخدم في وضع الانتظار. */
+export async function askName(ctx: Ctx, chatId: number, uid: number, changing = false) {
+  await ctx.st.setNameState(uid, changing ? "changing" : "awaiting");
+  await ctx.send(chatId, changing ? "✍️ اكتب اسمك الحقيقي الجديد (الاسم الأول واسم العائلة):" : NAME_PROMPT);
+}
+
+/** يعالج نصاً كتبه المستخدم وهو في وضع انتظار الاسم. */
+export async function handleNameAttempt(ctx: Ctx, m: Any, row: Row) {
+  if (row.name_lock_until && row.name_lock_until > now()) {
+    const mins = Math.ceil((row.name_lock_until - now()) / 60);
+    return ctx.send(m.chat.id, `⛔ أوقفك الظل بسبب المحاولات المتكررة. حاول بعد ${mins} دقيقة.`);
+  }
+  const text: string = m.text ?? "";
+  const r = validateRealName(text, await ctx.st.listItems("words"));
+  if (!r.ok) {
+    const n = await ctx.st.failNameAttempt(m.from.id, NAME_MAX_TRIES, NAME_LOCK_SEC);
+    if (r.reason.includes("مسيئة")) await ctx.st.logSecurity("bad_name_attempt", m.from.id, null, text.slice(0, 40));
+    if (n >= NAME_MAX_TRIES) {
+      await ctx.st.logSecurity("name_locked", m.from.id, null, text.slice(0, 40));
+      return ctx.send(m.chat.id, `❌ ${r.reason}\n\n⛔ تجاوزت ${NAME_MAX_TRIES} محاولات. أوقفك الظل 30 دقيقة.`);
+    }
+    return ctx.send(m.chat.id, `❌ <b>اسم مرفوض:</b> ${r.reason}\n\nأعد المحاولة (${NAME_MAX_TRIES - n} محاولات متبقية).`);
+  }
+  const first = row.name_state !== "changing";
+  await ctx.st.acceptName(m.from.id, r.name);
+  if (first) {
+    await ctx.send(m.chat.id, `✅ سجّل الظل اسمك: <b>${esc(r.name)}</b>`);
+    if (ctx.on("notify_users") && !ctx.isAdmin(m.from.id)) await notifyNewUser(ctx, m.from, row.source ?? null, r.name);
+    return cmdStart(ctx, m);
+  }
+  await ctx.st.logSecurity("name_changed", m.from.id, null, `${row.real_name ?? ""} → ${r.name}`);
+  return ctx.send(m.chat.id, `✅ تم تحديث اسمك إلى: <b>${esc(r.name)}</b>`);
 }
 
 const SOURCES: Record<string, string> = { contest: "📢 إعلان المسابقة", board: "💀 لوحة المتصدرين" };
 
 /** إشعار للمشرفين بكل مستخدم جديد يدخل البوت. */
-async function notifyNewUser(ctx: Ctx, u: Any, source: string | null) {
+async function notifyNewUser(ctx: Ctx, u: Any, source: string | null, realName?: string) {
   const c = await ctx.st.userCounts(now() - 86400);
   const src = source ? (SOURCES[source] ?? esc(source)) : "دخول مباشر";
   await ctx.alert(
     `👤 <b>دخل البوت مستخدم جديد</b>\n` +
-      `الاسم: ${nameOf(u)}\n` +
+      (realName ? `الاسم الحقيقي: <b>${esc(realName)}</b>\nاسم تيليجرام: ${nameOf(u)}\n` : `الاسم: ${nameOf(u)}\n`) +
       `اليوزر: ${u.username ? "@" + esc(u.username) : "لا يوجد"}\n` +
       `الرقم: <code>${u.id}</code>\n` +
       `اللغة: ${esc(u.language_code ?? "؟")}${u.is_premium ? " | ⭐ بريميوم" : ""}\n` +
@@ -86,10 +132,10 @@ export async function cmdUsers(ctx: Ctx, m: Any, args: string) {
   const lines = [`👥 <b>مستخدمو البوت</b>`, `الإجمالي: <b>${c.total}</b> | جدد آخر 24 ساعة: ${c.new_today} | نشطون آخر 24 ساعة: ${c.active_today}`,
     "", `<b>آخر ${rows.length} دخلوا:</b>`];
   for (const r of rows) {
-    const h = r.username ? "@" + esc(r.username) : `<a href="tg://user?id=${r.user_id}">${esc(r.full_name)}</a>`;
-    lines.push(`• ${h} — <code>${r.user_id}</code> — ${fmtDt(r.registered_at, ctx.tz).slice(5)}${r.banned ? " ⛔" : ""}`);
+    const nm = r.real_name ? `<b>${esc(r.real_name)}</b>` : `<a href="tg://user?id=${r.user_id}">${esc(r.full_name)}</a> ⏳`;
+    lines.push(`• ${nm}${r.username ? " @" + esc(r.username) : ""} — <code>${r.user_id}</code> — ${fmtDt(r.registered_at, ctx.tz).slice(5)}${r.banned ? " ⛔" : ""}`);
   }
-  lines.push("", "/users 50 لعرض أكثر · /users_export لتنزيل الجميع Excel · /whois رقم للتفاصيل");
+  lines.push("", "⏳ = لم يكتب اسمه الحقيقي بعد", "/users 50 لعرض أكثر · /users_export لتنزيل الجميع Excel · /whois رقم للتفاصيل");
   await ctx.send(m.chat.id, lines.join("\n"));
 }
 
@@ -98,8 +144,9 @@ export async function cmdUsersExport(ctx: Ctx, m: Any) {
   const d = (ts: number | null) => (ts ? fmtDt(ts, ctx.tz) : "");
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet([
-    ["الرقم", "اليوزر", "الاسم", "اللغة", "المصدر", "أول دخول", "آخر نشاط", "مستبعد"],
-    ...rows.map((r) => [r.user_id, r.username ?? "", r.full_name, r.lang ?? "", r.source ?? "", d(r.registered_at), d(r.last_seen), r.banned ? "نعم" : ""]),
+    ["الرقم", "الاسم الحقيقي", "اسم تيليجرام", "اليوزر", "اللغة", "المصدر", "أول دخول", "آخر نشاط", "مستبعد"],
+    ...rows.map((r) => [r.user_id, r.real_name ?? "لم يكتبه بعد", r.full_name, r.username ?? "", r.lang ?? "", r.source ?? "",
+      d(r.registered_at), d(r.last_seen), r.banned ? "نعم" : ""]),
   ]), "مستخدمو البوت");
   const stamp = fmtDt(now(), ctx.tz).replace(/[- :]/g, "").slice(0, 12);
   await ctx.tg.sendDocument(m.chat.id, `users_${stamp}.xlsx`, new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" })),
@@ -115,7 +162,8 @@ export async function cmdWhois(ctx: Ctx, m: Any, args: string) {
   const s = board.find((x) => x.user_id === r.user_id);
   const sub = ctx.channelId ? await ctx.try("getChatMember", { chat_id: ctx.channelId, user_id: r.user_id }) : null;
   await ctx.send(m.chat.id,
-    `👁️ <b>${esc(r.full_name)}</b>\nاليوزر: ${r.username ? "@" + esc(r.username) : "لا يوجد"}\nالرقم: <code>${r.user_id}</code>\n` +
+    `👁️ <b>${esc(r.real_name ?? r.full_name)}</b>\nالاسم الحقيقي: ${r.real_name ? esc(r.real_name) : "⏳ لم يكتبه بعد"}\n` +
+      `اسم تيليجرام: ${esc(r.full_name)}\nاليوزر: ${r.username ? "@" + esc(r.username) : "لا يوجد"}\nالرقم: <code>${r.user_id}</code>\n` +
       `اللغة: ${esc(r.lang ?? "؟")} | المصدر: ${esc(r.source ?? "مباشر")}\n` +
       `أول دخول: ${fmtDt(r.registered_at, ctx.tz)}\nآخر نشاط: ${r.last_seen ? fmtDt(r.last_seen, ctx.tz) : "؟"}\n` +
       `في القناة: ${sub ? (isIn(sub) ? "✅ مشترك" : "❌ غير مشترك") : "؟"}\n` +
@@ -146,13 +194,14 @@ export async function cmdStart(ctx: Ctx, m: Any, payload = "") {
 }
 
 export async function cmdHelp(ctx: Ctx, m: Any) {
-  let t = "/start القائمة\n/me إحصائياتي\n/top المتصدرون\n/link رابطي\n/id رقمي\n/bind @قناة ربط الظل بقناتك (للمالك)";
+  let t = "/start القائمة\n/me إحصائياتي\n/top المتصدرون\n/link رابطي\n/myname تغيير اسمي\n/id رقمي\n/bind @قناة ربط الظل بقناتك (للمالك)";
   if (ctx.isAdmin(m.from.id)) {
     t += "\n\n<b>🛡️ الحماية</b>\n/guard الحالة والمفاتيح\n/toggle اسم\n/set مفتاح قيمة\n/protect تثبيت الاسم والوصف والصورة\n" +
       "/admins المشرفون\n/promote id [post|full|group]\n/demote id\n/lockdown\n/unlock\n/security السجل\n" +
       "/addword كلمة\n/delword كلمة\n/words\n/allow نطاق_أو_@يوزر\n/disallow عنصر\n/whitelist\n" +
       "/topposts [أيام]\n/post رقم\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
-      "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر" +
+      "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر\n" +
+      "/joins [عدد] آخر المنضمين للقناة بأسمائهم\n/setname id الاسم\n/resetname id إلزامه بإعادة كتابة اسمه" +
       "\n\n<b>🏆 المسابقة</b>\n/startcontest ساعات [الجائزة]\n/endcontest\n/stats\n/export\n" +
       "/draw [عدد] [top|raffle]\n/announce\n/postboard\n/setprize نص\n/broadcast نص\n/ban id\n/unban id\n/winners";
   }
@@ -331,14 +380,16 @@ export function buildXlsx(ctx: Ctx, board: Row[], refs: Row[], wins: Row[]): Uin
   const wb = XLSX.utils.book_new();
   const d = (ts: number | null) => (ts ? fmtDt(ts, ctx.tz) : "");
   XLSX.utils.book_append_sheet(wb, sheet([
-    ["الترتيب", "المعرّف", "اليوزر", "الاسم", "النقاط", "منضمون صالحون", "قيد الانتظار", "غادروا", "إجمالي الدعوات",
+    ["الترتيب", "المعرّف", "اليوزر", "الاسم الحقيقي", "اسم تيليجرام", "النقاط", "منضمون صالحون", "قيد الانتظار", "غادروا", "إجمالي الدعوات",
       "حضور يومي", "تعليقات", "تفاعلات", "رابط الدعوة"],
-    ...board.map((r) => [r.rank, r.user_id, r.username ?? "", r.full_name, r.points, r.valid_inv, r.pending_inv, r.left_inv,
+    ...board.map((r) => [r.rank, r.user_id, r.username ?? "", r.real_name ?? "", r.full_name, r.points, r.valid_inv, r.pending_inv, r.left_inv,
       r.total_inv, r.checkins, r.comments, r.reactions, r.invite_link ?? ""]),
   ]), "المتصدرون");
   XLSX.utils.book_append_sheet(wb, sheet([
-    ["معرّف المنضم", "اسم المنضم", "يوزر المنضم", "معرّف المُحيل", "اسم المُحيل", "يوزر المُحيل", "وقت الانضمام", "الحالة", "وقت المغادرة"],
-    ...refs.map((r) => [r.invited_id, r.invited_name, r.invited_username ?? "", r.referrer_id, r.referrer_name ?? "",
+    ["معرّف المنضم", "اسم المنضم الحقيقي", "اسم المنضم في تيليجرام", "يوزر المنضم", "معرّف المُحيل", "اسم المُحيل", "يوزر المُحيل",
+      "وقت الانضمام", "الحالة", "وقت المغادرة"],
+    ...refs.map((r) => [r.invited_id, r.invited_real ?? "", r.invited_name, r.invited_username ?? "", r.referrer_id,
+      r.referrer_real ?? r.referrer_name ?? "",
       r.referrer_username ?? "", d(r.joined_at), r.active ? "داخل القناة" : "غادر", d(r.left_at)]),
   ]), "المنضمون");
   XLSX.utils.book_append_sheet(wb, sheet([
@@ -443,4 +494,38 @@ export async function contestTick(ctx: Ctx) {
     await publishBoard(ctx);
     await ctx.set("last_board_ts", t);
   }
+}
+
+// ============================ أوامر الأسماء والمنضمين ============================
+export async function cmdJoins(ctx: Ctx, m: Any, args: string) {
+  const n = Math.min(Number(/^\d+$/.test(args) ? args : 20), 50);
+  const rows = await ctx.st.recentJoins(n);
+  if (!rows.length) return ctx.send(m.chat.id, "لم يُسجَّل منضمون بعد (التسجيل يبدأ من لحظة إضافة الظل مشرفاً).");
+  const lines = [`📥 <b>آخر ${rows.length} منضمين للقناة</b>`, ""];
+  for (const r of rows) {
+    const nm = `<a href="tg://user?id=${r.user_id}">${esc(r.name ?? r.user_id)}</a>`;
+    const real = r.real_name ? ` (${esc(r.real_name)})` : "";
+    const via = r.referrer_id ? ` ← دعاه ${esc(r.referrer_real ?? r.referrer_name ?? r.referrer_id)}` : r.via_link ? " ← رابط دعوة" : "";
+    lines.push(`• ${nm}${real}${r.username ? " @" + esc(r.username) : ""} — ${fmtDt(r.ts, ctx.tz).slice(5)}${via}`);
+  }
+  await ctx.send(m.chat.id, lines.join("\n"));
+}
+
+export async function cmdSetName(ctx: Ctx, m: Any, args: string) {
+  const [id, ...rest] = args.split(/\s+/);
+  if (!/^\d+$/.test(id ?? "") || !rest.length) return ctx.send(m.chat.id, "الاستخدام: /setname id الاسم الحقيقي");
+  if (!await ctx.st.getUser(Number(id))) return ctx.send(m.chat.id, "المستخدم غير موجود في سجل البوت.");
+  const r = validateRealName(rest.join(" "), await ctx.st.listItems("words"));
+  if (!r.ok) return ctx.send(m.chat.id, `❌ ${r.reason}`);
+  await ctx.st.acceptName(Number(id), r.name);
+  await ctx.st.logSecurity("name_set_by_admin", m.from.id, Number(id), r.name);
+  await ctx.send(m.chat.id, `✅ اسم <code>${id}</code> أصبح: <b>${esc(r.name)}</b>`);
+}
+
+export async function cmdResetName(ctx: Ctx, m: Any, args: string) {
+  if (!/^\d+$/.test(args)) return ctx.send(m.chat.id, "الاستخدام: /resetname id");
+  if (!await ctx.st.resetName(Number(args))) return ctx.send(m.chat.id, "المستخدم غير موجود.");
+  await ctx.st.logSecurity("name_reset_by_admin", m.from.id, Number(args), "");
+  await ctx.try("sendMessage", { chat_id: Number(args), parse_mode: "HTML", text: "⚠️ طلبت الإدارة منك إعادة كتابة اسمك الحقيقي.\n\n" + NAME_PROMPT });
+  await ctx.send(m.chat.id, "✅ سيُطلب منه كتابة اسمه الحقيقي قبل استخدام البوت.");
 }

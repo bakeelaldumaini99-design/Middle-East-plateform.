@@ -18,7 +18,10 @@ const USER: Record<string, Handler> = {
   top: (c, m) => C.sendTop(c, m.chat.id),
   id: (c, m) => c.send(m.chat.id, `🆔 رقمك: <code>${m.from.id}</code>`),
   bind: (c, m, a) => G.cmdBind(c, m, a),
+  myname: (c, m) => C.askName(c, m.chat.id, m.from.id, true),
 };
+// أوامر متاحة قبل كتابة الاسم
+const BEFORE_NAME = new Set(["id", "help", "bind"]);
 
 const ADMIN: Record<string, Handler> = {
   // الحماية
@@ -41,6 +44,9 @@ const ADMIN: Record<string, Handler> = {
   users: (c, m, a) => C.cmdUsers(c, m, a),
   users_export: (c, m) => C.cmdUsersExport(c, m),
   whois: (c, m, a) => C.cmdWhois(c, m, a),
+  joins: (c, m, a) => C.cmdJoins(c, m, a),
+  setname: (c, m, a) => C.cmdSetName(c, m, a),
+  resetname: (c, m, a) => C.cmdResetName(c, m, a),
   rebind: async (c, m) => c.send(m.chat.id, await c.refreshChannel() + "\n\n" + await G.rightsReport(c)),
   // المسابقة
   startcontest: (c, m, a) => C.cmdStartContest(c, m, a),
@@ -103,7 +109,18 @@ async function onPrivate(ctx: Ctx, m: Any) {
     if (await ctx.st.windowHit(`u:${m.from.id}`, 60) > 20) return;
     if (ctx.on("maintenance")) return ctx.send(m.chat.id, "🛠️ الظل في صيانة قصيرة... عد بعد قليل.");
   }
-  if (!pc) return pc === null && m.text ? C.cmdStart(ctx, m) : undefined;
+  // 🪪 الاسم الحقيقي الإلزامي (الإدارة مستثناة)
+  if (!admin && ctx.on("require_name")) {
+    const row = await C.ensureUser(ctx, m.from, pc?.cmd === "start" ? pc.args.slice(0, 32) || null : null);
+    const waiting = row.name_state === "awaiting" || row.name_state === "changing";
+    if (!pc && waiting && typeof m.text === "string") return C.handleNameAttempt(ctx, m, row);
+    if (row.name_state !== "ok" && row.name_state !== "changing" && !(pc && BEFORE_NAME.has(pc.cmd))) {
+      if (row.name_lock_until && row.name_lock_until > now()) return C.handleNameAttempt(ctx, m, row);
+      return C.askName(ctx, m.chat.id, m.from.id);
+    }
+    if (!pc && waiting) return ctx.send(m.chat.id, "✍️ أرسل اسمك نصاً (الاسم الأول واسم العائلة).");
+  }
+  if (!pc) return m.text ? C.cmdStart(ctx, m) : undefined;
   if (USER[pc.cmd]) return USER[pc.cmd](ctx, m, pc.args, pc.cmd);
   if (admin && ADMIN[pc.cmd]) {
     if (NEEDS_CHANNEL.has(pc.cmd) && !ctx.channelId) return ctx.send(m.chat.id, "الظل لم يُربط بقناة بعد. أضفه مشرفاً في قناتك.");
@@ -123,6 +140,12 @@ async function onGroup(ctx: Ctx, m: Any) {
 async function onCallback(ctx: Ctx, q: Any) {
   const d: string = q.data ?? "";
   if (d.startsWith("cap:")) return G.cbCaptcha(ctx, q);
+  if (!ctx.isAdmin(q.from.id) && ctx.on("require_name")) {
+    const row = await ctx.st.getUser(q.from.id);
+    if (!row || (row.name_state !== "ok" && row.name_state !== "changing")) {
+      return ctx.try("answerCallbackQuery", { callback_query_id: q.id, show_alert: true, text: "🪪 اكتب اسمك الحقيقي أولاً. أرسل /start" });
+    }
+  }
   if (d === "checkin") return C.cbCheckin(ctx, q);
   await ctx.try("answerCallbackQuery", { callback_query_id: q.id });
   if (!ctx.isAdmin(q.from.id) && ctx.on("maintenance")) return;
