@@ -136,6 +136,16 @@ export class Store {
       "insert into shadow.activity(user_id,kind,points,day,ts) values($1,$2,$3,$4,$5)", [uid, kind, points, day, now()]);
     return true;
   }
+  /** نشاط يُحتسب مرة واحدة لكل عنصر (منشور/رسالة)، مع حد يومي. */
+  async addRefActivity(uid: number, kind: string, points: number, day: string, cap: number, ref: number): Promise<"ok" | "dup" | "cap"> {
+    if (await this.one("select 1 from shadow.activity where user_id=$1 and kind=$2 and ref=$3", [uid, kind, ref])) return "dup";
+    const r = await this.one(
+      "select count(*)::int c from shadow.activity where user_id=$1 and kind=$2 and day=$3", [uid, kind, day]);
+    if (r!.c >= cap) return "cap";
+    await this.exec(
+      "insert into shadow.activity(user_id,kind,points,day,ts,ref) values($1,$2,$3,$4,$5,$6)", [uid, kind, points, day, now(), ref]);
+    return "ok";
+  }
   async doCheckin(uid: number, day: string, points: number) {
     const r = await this.exec(
       "update shadow.users set last_checkin=$1 where user_id=$2 and last_checkin is distinct from $1 returning user_id",
@@ -155,7 +165,9 @@ export class Store {
         coalesce((select sum(points) from shadow.activity a where a.user_id=u.user_id and a.ts>=$1),0)::int act_pts,
         (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='checkin' and a.ts>=$1)::int checkins,
         (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='comment' and a.ts>=$1)::int comments,
-        (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='reaction' and a.ts>=$1)::int reactions
+        (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='reaction' and a.ts>=$1)::int reactions,
+        (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='star' and a.ts>=$1)::int stars,
+        (select count(*) from shadow.activity a where a.user_id=u.user_id and a.kind='view' and a.ts>=$1)::int views
        from shadow.users u where not u.banned`,
       [start, cut]);
     for (const r of rows) r.points = r.valid_inv * pInvite + r.act_pts;

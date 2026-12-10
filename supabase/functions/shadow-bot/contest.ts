@@ -189,6 +189,7 @@ export async function cmdStart(ctx: Ctx, m: Any, payload = "") {
   const state = c.active ? "🟢 المسابقة جارية... والظل يراقب" : "⚪ الظل نائم الآن، لا مسابقة نشطة";
   const txt = `🌑 استيقظ الظل...\n👁️ أراك يا <b>${nameOf(m.from)}</b>.\n${state}\n\n` +
     `كل صديق ينضم للقناة عبر رابطك = <b>${ctx.num("p_invite")}</b> نقطة (بشرط بقائه ${ctx.num("min_stay_hours")} ساعة).\n` +
+    `👁 مشاهدة منشور (زر «شاهدت») = ${ctx.num("p_view")} نقطة، ❤️ تفاعل = ${ctx.num("p_reaction")}، ⭐ نجمة = ${ctx.num("p_star")} نقاط.\n` +
     `حضور يومي = ${ctx.num("p_checkin")} نقطة، وتعليق في المجموعة = ${ctx.num("p_comment")} نقطة (حتى ${ctx.num("comment_cap")} يومياً).\n` +
     (c.prize ? `\n🎁 الجائزة: ${esc(c.prize)}\n` : "") + "\nاضغط «رابطي الخاص» لتبدأ.";
   await ctx.send(m.chat.id, txt, { reply_markup: mainKb() });
@@ -241,7 +242,7 @@ export async function sendMe(ctx: Ctx, chatId: number, u: Any) {
   await ctx.send(chatId,
     `👁️ <b>هذا ما يعرفه الظل عنك</b>\n🏅 الترتيب: <b>${me.rank}</b> من ${board.length}\n⭐ النقاط: <b>${me.points}</b>\n` +
     `👥 منضمون محتسبون: ${me.valid_inv}\n⏳ قيد الانتظار (${ctx.num("min_stay_hours")}س): ${me.pending_inv}\n🚪 غادروا: ${me.left_inv}\n` +
-    `✅ حضور: ${me.checkins} | 💬 تعليقات: ${me.comments} | ❤️ تفاعلات: ${me.reactions}${ahead}`);
+    `✅ حضور: ${me.checkins} | 💬 تعليقات: ${me.comments} | ❤️ تفاعلات: ${me.reactions}\n👁 مشاهدات: ${me.views} | ⭐ نجوم: ${me.stars}${ahead}`);
 }
 
 export async function sendTop(ctx: Ctx, chatId: number) {
@@ -298,12 +299,63 @@ export async function awardComment(ctx: Ctx, m: Any) {
   await ctx.st.addActivity(u.user_id, "comment", ctx.num("p_comment"), today(ctx.tz), ctx.num("comment_cap"));
 }
 
+// مفتاح التفاعل: النجمة (تفاعل مدفوع) أو الإيموجي.
+const rKey = (r: Any) => r.type === "paid" ? "⭐paid" : r.emoji ?? r.custom_emoji_id ?? r.type;
+
+/** تفاعل عضو معروف الهوية: التفاعل العادي = p_reaction، والنجمة = p_star (3). مرة واحدة لكل رسالة. */
 export async function onReaction(ctx: Ctx, ev: Any) {
-  if (!ctx.isDiscussion(ev.chat) || !ev.user) return;
-  if ((ev.new_reaction?.length ?? 0) <= (ev.old_reaction?.length ?? 0)) return;
+  if (!ev.user || ev.user.is_bot) return;
+  const inChannel = ctx.isChannel(ev.chat);
+  if (!inChannel && !ctx.isDiscussion(ev.chat)) return;
+  const old = new Set((ev.old_reaction ?? []).map(rKey));
+  const added = (ev.new_reaction ?? []).filter((r: Any) => !old.has(rKey(r)));
+  if (!added.length) return;
   const u = await ctx.st.getUser(ev.user.id);
   if (!u || u.banned) return;
-  await ctx.st.addActivity(u.user_id, "reaction", ctx.num("p_reaction"), today(ctx.tz), ctx.num("reaction_cap"));
+  const day = today(ctx.tz);
+  const ref = (inChannel ? 0 : 1e10) + Number(ev.message_id); // لا تتداخل رسائل القناة مع رسائل المجموعة
+  if (added.some((r: Any) => r.type === "paid")) {
+    await ctx.st.addRefActivity(u.user_id, "star", ctx.num("p_star"), day, ctx.num("star_cap"), ref);
+  }
+  if (added.some((r: Any) => r.type !== "paid")) {
+    await ctx.st.addRefActivity(u.user_id, "reaction", ctx.num("p_reaction"), day, ctx.num("reaction_cap"), ref);
+  }
+}
+
+// ============================ المشاهدات ============================
+export const viewKb = (postId: number, pts: number) =>
+  ({ inline_keyboard: [[{ text: `👁 شاهدت (+${pts})`, callback_data: `v:${postId}` }]] });
+
+/** يضيف زر «شاهدت» تحت كل منشور جديد في القناة أثناء المسابقة. */
+export async function addViewButton(ctx: Ctx, m: Any) {
+  if (!ctx.on("view_button") || !contestState(ctx).active) return;
+  if (m.reply_markup || m.media_group_id) return; // لا نمسّ أزراراً موجودة، والألبومات لا تقبل أزراراً
+  const ok = await ctx.try("editMessageReplyMarkup",
+    { chat_id: m.chat.id, message_id: m.message_id, reply_markup: viewKb(m.message_id, ctx.num("p_view")) });
+  if (!ok && ctx.get("view_btn_warned") !== "1") {
+    await ctx.set("view_btn_warned", 1);
+    await ctx.alert("⚠️ لم أستطع إضافة زر «👁 شاهدت» تحت المنشور. فعّل للظل صلاحية «تعديل رسائل الآخرين» في القناة.");
+  }
+}
+
+/** ضغط زر «شاهدت»: نقطة مشاهدة واحدة لكل منشور، للمشترك المسجّل فقط. */
+export async function cbView(ctx: Ctx, q: Any, postId: number) {
+  const ans = (text: string) => ctx.try("answerCallbackQuery", { callback_query_id: q.id, text, show_alert: true });
+  const u = await ctx.st.getUser(q.from.id);
+  const named = u && (!ctx.on("require_name") || u.name_state === "ok" || u.name_state === "changing");
+  if (!u || !named) {
+    // يفتح البوت مباشرة ليسجّل الطالب ويكتب اسمه
+    return ctx.try("answerCallbackQuery", { callback_query_id: q.id, url: `https://t.me/${await botUsername(ctx)}?start=view` });
+  }
+  if (u.banned) return ans("⛔ مستبعد من المسابقة");
+  if (!contestState(ctx).active) return ans("لا توجد مسابقة نشطة الآن.");
+  const p = await ctx.st.getPost(postId);
+  if (p && now() - Number(p.date) > ctx.num("view_days") * 86400) return ans("انتهت مدة احتساب مشاهدات هذا المنشور.");
+  if (!await isSubscribed(ctx, q.from.id)) return ans("اشترك في القناة أولاً");
+  const r = await ctx.st.addRefActivity(u.user_id, "view", ctx.num("p_view"), today(ctx.tz), ctx.num("view_cap"), postId);
+  if (r === "dup") return ans("👁 سجّل الظل مشاهدتك لهذا المنشور من قبل.");
+  if (r === "cap") return ans(`وصلت للحد اليومي للمشاهدات (${ctx.num("view_cap")}). عد غداً!`);
+  return ans(`👁 رآك الظل. +${ctx.num("p_view")} نقطة`);
 }
 
 // ============================ أوامر المشرف ============================
@@ -383,9 +435,9 @@ export function buildXlsx(ctx: Ctx, board: Row[], refs: Row[], wins: Row[]): Uin
   const d = (ts: number | null) => (ts ? fmtDt(ts, ctx.tz) : "");
   XLSX.utils.book_append_sheet(wb, sheet([
     ["الترتيب", "المعرّف", "اليوزر", "الاسم الحقيقي", "اسم تيليجرام", "النقاط", "منضمون صالحون", "قيد الانتظار", "غادروا", "إجمالي الدعوات",
-      "حضور يومي", "تعليقات", "تفاعلات", "رابط الدعوة"],
+      "حضور يومي", "تعليقات", "تفاعلات", "نجوم", "مشاهدات", "رابط الدعوة"],
     ...board.map((r) => [r.rank, r.user_id, r.username ?? "", r.real_name ?? "", r.full_name, r.points, r.valid_inv, r.pending_inv, r.left_inv,
-      r.total_inv, r.checkins, r.comments, r.reactions, r.invite_link ?? ""]),
+      r.total_inv, r.checkins, r.comments, r.reactions, r.stars, r.views, r.invite_link ?? ""]),
   ]), "المتصدرون");
   XLSX.utils.book_append_sheet(wb, sheet([
     ["معرّف المنضم", "اسم المنضم الحقيقي", "اسم المنضم في تيليجرام", "يوزر المنضم", "معرّف المُحيل", "اسم المُحيل", "يوزر المُحيل",

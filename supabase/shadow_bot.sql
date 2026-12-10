@@ -87,3 +87,7 @@ create table if not exists shadow.reaction_log(
 );
 alter table shadow.posts add column if not exists boost_score int not null default 0;
 alter table shadow.posts add column if not exists boost_alerted int not null default 0;
+
+-- ===== v6: نقاط المشاهدات والنجوم (مرة واحدة لكل منشور) =====
+alter table shadow.activity add column if not exists ref bigint;
+create index if not exists ix_act_ref on shadow.activity(user_id, kind, ref);

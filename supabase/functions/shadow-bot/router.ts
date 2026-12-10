@@ -146,6 +146,7 @@ async function onGroup(ctx: Ctx, m: Any) {
 async function onCallback(ctx: Ctx, q: Any) {
   const d: string = q.data ?? "";
   if (d.startsWith("cap:")) return G.cbCaptcha(ctx, q);
+  if (d.startsWith("v:")) return C.cbView(ctx, q, Number(d.slice(2)));
   if (!ctx.isAdmin(q.from.id) && ctx.on("require_name")) {
     const row = await ctx.st.getUser(q.from.id);
     if (!row || (row.name_state !== "ok" && row.name_state !== "changing")) {

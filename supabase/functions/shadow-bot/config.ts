@@ -1,6 +1,7 @@
 // الإعدادات الافتراضية. أي قيمة يمكن تغييرها لاحقاً بالأمر /set دون إعادة نشر.
 export const DEF = {
-  p_invite: 10, p_checkin: 1, p_comment: 1, comment_cap: 5, p_reaction: 1, reaction_cap: 5,
+  p_invite: 2, p_checkin: 1, p_comment: 1, comment_cap: 5, p_reaction: 1, reaction_cap: 10,
+  p_star: 3, star_cap: 20, p_view: 1, view_cap: 20, view_days: 3,
   min_stay_hours: 24, winners_count: 3, board_interval_min: 180,
   captcha_seconds: 120, flood_msgs: 6, flood_seconds: 10, strikes_mute: 3, strikes_ban: 5,
   mute_minutes: 1440, nuke_limit: 5, nuke_window: 60, spike_joins: 150, report_hour: 21,
@@ -25,6 +26,7 @@ export const TOGGLES: Record<string, [string, boolean]> = {
   require_name: ["إلزام كل مستخدم بكتابة اسم حقيقي محترم", true],
   notify_names: ["إرسال اسم كل مسجّل جديد برقمه التسلسلي (جاهز للنشر)", true],
   kick_bad_names: ["طرد المنضمين بأسماء مسيئة من القناة والمجموعة", true],
+  view_button: ["زر «👁 شاهدت» تحت منشورات القناة أثناء المسابقة (يحتسب المشاهدات)", true],
   boost_detect: ["كشف رشق التفاعلات وتنبيه الإدارة", true],
 };
 

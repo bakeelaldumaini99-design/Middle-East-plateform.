@@ -138,7 +138,7 @@ export async function cmdBind(ctx: Ctx, m: Any, args: string) {
 const NEED_RIGHTS: Record<string, string> = {
   can_invite_users: "دعوة المستخدمين عبر رابط (المسابقة)",
   can_post_messages: "نشر الرسائل",
-  can_edit_messages: "تعديل رسائل الآخرين (لوحة المتصدرين)",
+  can_edit_messages: "تعديل رسائل الآخرين (لوحة المتصدرين وزر «👁 شاهدت»)",
   can_delete_messages: "حذف الرسائل (حذف الإعلانات)",
   can_change_info: "تغيير معلومات القناة (استرجاع الاسم والصورة)",
   can_promote_members: "إضافة مشرفين (عزل المنقلبين و/promote)",
@@ -417,6 +417,7 @@ export async function onChannelPost(ctx: Ctx, m: Any) {
   if (m.new_chat_title || m.new_chat_photo || m.delete_chat_photo) return restoreInfo(ctx, "تغيير مباشر");
   if (await channelAdCheck(ctx, m)) return;
   await ctx.st.addPost(m.message_id, m.date, (m.text ?? m.caption ?? "📎 وسائط").slice(0, 80));
+  await contest.addViewButton(ctx, m);
 }
 
 export async function onChannelEdit(ctx: Ctx, m: Any) {

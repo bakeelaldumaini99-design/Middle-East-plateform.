@@ -364,3 +364,55 @@ Deno.test("زر «ابدأ العدّ من هنا» تحت إشعار الطال
   await register(t, 503, "خالد سعيد");
   assert(t.tg.sent().some((s) => s.chat_id === OWNER && s.text === "2. خالد سعيد"));
 });
+
+// ---------------- النقاط: منضم = 2، تفاعل = 1، نجمة = 3، مشاهدة = 1 ----------------
+Deno.test("القيم الافتراضية: كل منضم بنقطتين", async () => {
+  const t = await mk();
+  assertEquals(t.ctx.num("p_invite"), 2);
+  assertEquals(t.ctx.num("p_star"), 3);
+  assertEquals(t.ctx.num("p_view"), 1);
+});
+
+Deno.test("التفاعلات: العادي نقطة، والنجمة 3، مرة واحدة لكل رسالة (لا تلاعب بالإزالة والإعادة)", async () => {
+  const t = await mk({ settings: { active: 1, start_ts: 1 } });
+  await register(t, 501, "محمد أحمد");
+  const GRP = { id: -100777, type: "supergroup" };
+  const react = (mid: number, oldR: unknown[], newR: unknown[], chat: unknown = GRP) =>
+    upd({ message_reaction: { chat, message_id: mid, user: { id: 501, is_bot: false, first_name: "م" }, date: now(),
+      old_reaction: oldR, new_reaction: newR } });
+  const like = { type: "emoji", emoji: "👍" }, star = { type: "paid" };
+  await handleUpdate(await t.reload(), react(1, [], [like]));
+  await handleUpdate(await t.reload(), react(1, [like], []));
+  await handleUpdate(await t.reload(), react(1, [], [like])); // إعادة: لا تُحتسب
+  await handleUpdate(await t.reload(), react(2, [], [like, star]));
+  await handleUpdate(await t.reload(), react(3, [], [star], CH)); // نجمة على منشور القناة بهوية معروفة
+  const me = (await t.st.scoreboard(2, 24, 0, true)).find((r) => r.user_id === 501)!;
+  assertEquals([me.reactions, me.stars, me.points], [2, 2, 2 * 1 + 2 * 3]);
+});
+
+Deno.test("زر «👁 شاهدت»: يُضاف للمنشورات أثناء المسابقة، ونقطة واحدة لكل منشور", async () => {
+  const t = await mk({ settings: { active: 1, start_ts: 1 } });
+  t.tg.responses.getChatMember = { status: "member", user: { id: 501 } };
+  await register(t, 501, "محمد أحمد");
+  const nowTs = now();
+  await handleUpdate(await t.reload(), upd({ channel_post: { chat: CH, message_id: 40, date: nowTs, text: "درس" } }));
+  const kb = t.tg.named("editMessageReplyMarkup").at(-1)!;
+  assertEquals([kb.message_id, kb.reply_markup.inline_keyboard[0][0].callback_data], [40, "v:40"]);
+  const answers = () => t.tg.named("answerCallbackQuery");
+  const press = (uid: number) => upd({ callback_query: { id: "q" + uid, from: { id: uid, is_bot: false, first_name: "x" }, data: "v:40",
+    message: { message_id: 40, chat: CH } } });
+  await handleUpdate(await t.reload(), press(501));
+  assert(answers().at(-1)!.text.includes("+1"));
+  await handleUpdate(await t.reload(), press(501));
+  assert(answers().at(-1)!.text.includes("من قبل"));
+  // غير مسجّل: يُفتح له البوت ليسجّل
+  await handleUpdate(await t.reload(), press(777));
+  assert(String(answers().at(-1)!.url).includes("?start=view"));
+  const me = (await t.st.scoreboard(2, 24, 0, true)).find((r) => r.user_id === 501)!;
+  assertEquals([me.views, me.points], [1, 1]);
+  // خارج المسابقة لا يُضاف الزر
+  await t.st.set("active", 0);
+  const before = t.tg.named("editMessageReplyMarkup").length;
+  await handleUpdate(await t.reload(), upd({ channel_post: { chat: CH, message_id: 41, date: nowTs, text: "x" } }));
+  assertEquals(t.tg.named("editMessageReplyMarkup").length, before);
+});
