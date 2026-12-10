@@ -86,8 +86,16 @@ async def on(name: str) -> bool:
     return S.cfg.toggles.get(name, False) if v is None else v == "1"
 
 
+def alert_targets():
+    """المشرفون في ADMIN_IDS، ومالك القناة دائماً (حتى لو نُسي ضبط ADMIN_IDS)."""
+    t = set(S.cfg.admins)
+    if S.owner_id:
+        t.add(S.owner_id)
+    return t
+
+
 async def alert(bot: Bot, text: str):
-    for a in S.cfg.admins:
+    for a in alert_targets():
         try:
             await bot.send_message(a, text, disable_web_page_preview=True)
         except TelegramAPIError:
@@ -95,7 +103,7 @@ async def alert(bot: Bot, text: str):
 
 
 async def is_chat_admin(bot: Bot, chat_id: int, uid: int) -> bool:
-    if uid in S.cfg.admins:
+    if trusted(uid):
         return True
     ts, ids = _admin_cache.get(chat_id, (0, set()))
     if time.time() - ts > 600:
@@ -186,6 +194,18 @@ def nuke_hit(actor_id, now=None) -> bool:
     while q and now - q[0] > S.cfg.nuke_window:
         q.popleft()
     return len(q) > S.cfg.nuke_limit
+
+
+# ============================ /id: معرفة الأرقام اللازمة للإعداد ============================
+@router.message(Command("id"))
+async def cmd_id(m: Message, bot: Bot):
+    """في الخاص: يعطي رقمك. في المجموعة (للمشرفين): يعطي رقم المجموعة لوضعه في DISCUSSION_CHAT_ID."""
+    if m.chat.type == "private":
+        return await m.answer(f"🆔 رقمك: <code>{m.from_user.id}</code>\nضعه في <code>ADMIN_IDS</code>.")
+    if not m.from_user or not await is_chat_admin(bot, m.chat.id, m.from_user.id):
+        return
+    r = await m.answer(f"🆔 رقم هذه المجموعة: <code>{m.chat.id}</code>\nضعه في <code>DISCUSSION_CHAT_ID</code>.")
+    asyncio.create_task(delete_later(bot, m.chat.id, r.message_id, 60))
 
 
 # ============================ مجموعة النقاش ============================
@@ -332,7 +352,7 @@ async def expire_captchas(bot: Bot):
 
 # ============================ مراقبة المشرفين (ضد الانقلاب والتخريب) ============================
 def trusted(uid) -> bool:
-    return uid in S.cfg.admins or uid == S.bot_id
+    return uid in S.cfg.admins or uid == S.bot_id or (S.owner_id is not None and uid == S.owner_id)
 
 
 async def admin_watch(ev: ChatMemberUpdated, bot: Bot):
@@ -342,6 +362,7 @@ async def admin_watch(ev: ChatMemberUpdated, bot: Bot):
     defend = await on("autodefense")
 
     if new == "creator" and old != "creator" and target.id not in S.cfg.admins:
+        S.owner_id = None  # المالك تغيّر: لا نثق بالمالك الجديد تلقائياً
         await S.db.log_security("ownership_change", actor.id, target.id, where)
         await alert(bot, f"🚨🚨 <b>تغيّرت ملكية {where}!</b>\nالمالك الجديد: {who(target)}\n"
                          "إن لم تكن أنت من فعلها فحسابك مخترق: غيّر كلمة السر وفعّل التحقق بخطوتين فوراً.")
@@ -601,7 +622,7 @@ async def periodic(bot: Bot):
 def admin_only(handler):
     @functools.wraps(handler)
     async def wrapper(m: Message, *a, **kw):
-        if m.chat.type != "private" or m.from_user.id not in S.cfg.admins:
+        if m.chat.type != "private" or m.from_user.id not in alert_targets():
             return
         return await handler(m, *a, **kw)
     return wrapper
@@ -710,7 +731,7 @@ async def cmd_lockdown(m: Message, bot: Bot):
     for cid in chats:
         try:
             for a in await bot.get_chat_administrators(cid):
-                if a.status == "creator" or a.user.id == S.bot_id or a.user.id in S.cfg.admins:
+                if a.status == "creator" or trusted(a.user.id):
                     continue
                 if a.can_be_edited and await demote(bot, cid, a.user.id):
                     done.append(a.user)

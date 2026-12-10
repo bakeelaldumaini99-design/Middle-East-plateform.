@@ -40,7 +40,7 @@ def fmt_dt(ts):
 
 
 def is_admin(uid):
-    return uid in S.cfg.admins
+    return uid in S.cfg.admins or (S.owner_id is not None and uid == S.owner_id)
 
 
 def chat_matches(chat, target):

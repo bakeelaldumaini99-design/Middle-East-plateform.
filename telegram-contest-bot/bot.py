@@ -93,12 +93,17 @@ async def main():
     try:
         ch = await bot.get_chat(S.cfg.channel)
         S.channel_id, S.channel_username = ch.id, ch.username
+        for a in await bot.get_chat_administrators(ch.id):
+            if a.status == "creator":
+                S.owner_id = a.user.id
     except TelegramAPIError as e:
         log.error("cannot access channel %s: %s", S.cfg.channel, e)
     dp = Dispatcher()
     dp.include_router(guard.router)
     dp.include_router(contest.router)
-    log.info("started as @%s, channel=%s", me.username, S.channel_id)
+    log.info("started as @%s, channel=%s, owner=%s", me.username, S.channel_id, S.owner_id)
+    if not S.cfg.admins:
+        log.warning("ADMIN_IDS is empty: only the channel owner (%s) will get alerts and admin commands", S.owner_id)
     await setup_profile(bot)
     await check_rights(bot)
     task = asyncio.create_task(scheduler(bot))

@@ -209,3 +209,40 @@ async def test_group_ad_deleted_end_to_end(d, monkeypatch):
         assert (await d.get_post(55))["comments"] == 1
     finally:
         await bot.session.close()
+
+
+async def test_id_command(d, monkeypatch):
+    from aiogram import Bot
+    from aiogram.methods import SendMessage
+    from aiogram.types import Update
+    sent = []
+
+    async def fake_call(self, method, request_timeout=None):
+        if isinstance(method, SendMessage):
+            sent.append(method.text)
+        return True
+
+    monkeypatch.setattr(Bot, "__call__", fake_call)
+    dp = make_dp()
+    bot = Bot("123456:ABCdefGHIjklMNOpqrsTUVwxyz012345678")
+    try:
+        await dp.feed_update(bot, Update.model_validate({"update_id": 1, "message": {
+            "message_id": 1, "date": 0, "chat": {"id": 4242, "type": "private"},
+            "from": {"id": 4242, "is_bot": False, "first_name": "A"}, "text": "/id",
+            "entities": [{"type": "bot_command", "offset": 0, "length": 3}]}}))
+        assert "4242" in sent[0]
+    finally:
+        await bot.session.close()
+
+
+async def test_owner_trusted_without_admin_ids(d):
+    """إن نُسي ADMIN_IDS، لا يُعامل مالك القناة كمنقلب ويصله التنبيه."""
+    S.cfg = S.cfg.__class__(**{**S.cfg.__dict__, "admins": frozenset()})
+    S.owner_id = 7
+    try:
+        fb = FB()
+        await guard.on_chat_member(upd(7, ChatMemberMember(user=u(60)), adm(60)), fb)
+        assert not [c for c in fb.calls if c[0] == "promote_chat_member"]
+        assert fb.sent and fb.sent[0][0] == 7
+    finally:
+        S.owner_id = None
