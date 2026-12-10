@@ -54,8 +54,73 @@ async function channelUrl(ctx: Ctx) {
   return chat?.invite_link ?? "";
 }
 
-async function ensureUser(ctx: Ctx, u: Any) {
-  return await ctx.st.upsertUser(u.id, u.username ?? null, fullName(u));
+async function ensureUser(ctx: Ctx, u: Any, source: string | null = null) {
+  const row = await ctx.st.upsertUser(u.id, u.username ?? null, fullName(u), u.language_code ?? null, source);
+  if (row.inserted && !ctx.isAdmin(u.id) && ctx.on("notify_users")) await notifyNewUser(ctx, u, source);
+  return row;
+}
+
+const SOURCES: Record<string, string> = { contest: "📢 إعلان المسابقة", board: "💀 لوحة المتصدرين" };
+
+/** إشعار للمشرفين بكل مستخدم جديد يدخل البوت. */
+async function notifyNewUser(ctx: Ctx, u: Any, source: string | null) {
+  const c = await ctx.st.userCounts(now() - 86400);
+  const src = source ? (SOURCES[source] ?? esc(source)) : "دخول مباشر";
+  await ctx.alert(
+    `👤 <b>دخل البوت مستخدم جديد</b>\n` +
+      `الاسم: ${nameOf(u)}\n` +
+      `اليوزر: ${u.username ? "@" + esc(u.username) : "لا يوجد"}\n` +
+      `الرقم: <code>${u.id}</code>\n` +
+      `اللغة: ${esc(u.language_code ?? "؟")}${u.is_premium ? " | ⭐ بريميوم" : ""}\n` +
+      `المصدر: ${src}\n` +
+      `الوقت: ${fmtDt(now(), ctx.tz)}\n\n` +
+      `👥 الإجمالي: <b>${c.total}</b> | جدد آخر 24 ساعة: ${c.new_today}\n` +
+      `<a href="tg://user?id=${u.id}">فتح الحساب</a> · لإيقاف هذه الإشعارات: /toggle notify_users`,
+  );
+}
+
+export async function cmdUsers(ctx: Ctx, m: Any, args: string) {
+  const n = Math.min(Number(/^\d+$/.test(args) ? args : 20), 50);
+  const c = await ctx.st.userCounts(now() - 86400);
+  const rows = await ctx.st.recentUsers(n);
+  const lines = [`👥 <b>مستخدمو البوت</b>`, `الإجمالي: <b>${c.total}</b> | جدد آخر 24 ساعة: ${c.new_today} | نشطون آخر 24 ساعة: ${c.active_today}`,
+    "", `<b>آخر ${rows.length} دخلوا:</b>`];
+  for (const r of rows) {
+    const h = r.username ? "@" + esc(r.username) : `<a href="tg://user?id=${r.user_id}">${esc(r.full_name)}</a>`;
+    lines.push(`• ${h} — <code>${r.user_id}</code> — ${fmtDt(r.registered_at, ctx.tz).slice(5)}${r.banned ? " ⛔" : ""}`);
+  }
+  lines.push("", "/users 50 لعرض أكثر · /users_export لتنزيل الجميع Excel · /whois رقم للتفاصيل");
+  await ctx.send(m.chat.id, lines.join("\n"));
+}
+
+export async function cmdUsersExport(ctx: Ctx, m: Any) {
+  const rows = await ctx.st.allUsers();
+  const d = (ts: number | null) => (ts ? fmtDt(ts, ctx.tz) : "");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet([
+    ["الرقم", "اليوزر", "الاسم", "اللغة", "المصدر", "أول دخول", "آخر نشاط", "مستبعد"],
+    ...rows.map((r) => [r.user_id, r.username ?? "", r.full_name, r.lang ?? "", r.source ?? "", d(r.registered_at), d(r.last_seen), r.banned ? "نعم" : ""]),
+  ]), "مستخدمو البوت");
+  const stamp = fmtDt(now(), ctx.tz).replace(/[- :]/g, "").slice(0, 12);
+  await ctx.tg.sendDocument(m.chat.id, `users_${stamp}.xlsx`, new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" })),
+    `👥 ${rows.length} مستخدم`);
+}
+
+export async function cmdWhois(ctx: Ctx, m: Any, args: string) {
+  const id = args.replace(/^@/, "");
+  const r = /^\d+$/.test(id) ? await ctx.st.getUser(Number(id))
+    : await ctx.st.one("select * from shadow.users where lower(username)=lower($1)", [id]);
+  if (!r) return ctx.send(m.chat.id, "الاستخدام: /whois رقم أو @يوزر — ولم يُعثر على المستخدم في سجل البوت.");
+  const { board } = await getBoard(ctx, true);
+  const s = board.find((x) => x.user_id === r.user_id);
+  const sub = ctx.channelId ? await ctx.try("getChatMember", { chat_id: ctx.channelId, user_id: r.user_id }) : null;
+  await ctx.send(m.chat.id,
+    `👁️ <b>${esc(r.full_name)}</b>\nاليوزر: ${r.username ? "@" + esc(r.username) : "لا يوجد"}\nالرقم: <code>${r.user_id}</code>\n` +
+      `اللغة: ${esc(r.lang ?? "؟")} | المصدر: ${esc(r.source ?? "مباشر")}\n` +
+      `أول دخول: ${fmtDt(r.registered_at, ctx.tz)}\nآخر نشاط: ${r.last_seen ? fmtDt(r.last_seen, ctx.tz) : "؟"}\n` +
+      `في القناة: ${sub ? (isIn(sub) ? "✅ مشترك" : "❌ غير مشترك") : "؟"}\n` +
+      (s ? `النقاط: ${s.points} | منضمون عبره: ${s.valid_inv} (غادر ${s.left_inv})\n` : "") +
+      `الحالة: ${r.banned ? "⛔ مستبعد" : "نشط"}\n<a href="tg://user?id=${r.user_id}">فتح الحساب</a>`);
 }
 
 export async function botUsername(ctx: Ctx) {
@@ -68,8 +133,8 @@ export async function botUsername(ctx: Ctx) {
 }
 
 // ============================ المستخدمون ============================
-export async function cmdStart(ctx: Ctx, m: Any) {
-  const row = await ensureUser(ctx, m.from);
+export async function cmdStart(ctx: Ctx, m: Any, payload = "") {
+  const row = await ensureUser(ctx, m.from, payload.slice(0, 32) || null);
   if (row.banned) return ctx.send(m.chat.id, "⛔ تم استبعادك من المسابقة.");
   const c = await contestState(ctx);
   const state = c.active ? "🟢 المسابقة جارية... والظل يراقب" : "⚪ الظل نائم الآن، لا مسابقة نشطة";
@@ -87,6 +152,7 @@ export async function cmdHelp(ctx: Ctx, m: Any) {
       "/admins المشرفون\n/promote id [post|full|group]\n/demote id\n/lockdown\n/unlock\n/security السجل\n" +
       "/addword كلمة\n/delword كلمة\n/words\n/allow نطاق_أو_@يوزر\n/disallow عنصر\n/whitelist\n" +
       "/topposts [أيام]\n/post رقم\n/report التقرير الآن\n/status حالة النظام\n/rebind تحديث بيانات القناة" +
+      "\n\n<b>👥 مستخدمو البوت</b>\n/users [عدد] آخر من دخلوا\n/users_export تنزيل الجميع Excel\n/whois رقم_أو_@يوزر" +
       "\n\n<b>🏆 المسابقة</b>\n/startcontest ساعات [الجائزة]\n/endcontest\n/stats\n/export\n" +
       "/draw [عدد] [top|raffle]\n/announce\n/postboard\n/setprize نص\n/broadcast نص\n/ban id\n/unban id\n/winners";
   }

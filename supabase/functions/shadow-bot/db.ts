@@ -57,12 +57,28 @@ export class Store {
   }
 
   // ---------- users ----------
-  async upsertUser(uid: number, username: string | null, fullName: string) {
-    await this.exec(
-      `insert into shadow.users(user_id,username,full_name,registered_at) values($1,$2,$3,$4)
-       on conflict(user_id) do update set username=excluded.username, full_name=excluded.full_name`,
-      [uid, username, fullName, now()]);
-    return (await this.getUser(uid))!;
+  /** يسجّل المستخدم أو يحدّثه؛ الحقل inserted = true إن كانت هذه أول مرة يدخل البوت. */
+  async upsertUser(uid: number, username: string | null, fullName: string, lang: string | null = null, source: string | null = null) {
+    const t = now();
+    const r = await this.one(
+      `insert into shadow.users(user_id,username,full_name,registered_at,lang,source,last_seen) values($1,$2,$3,$4,$5,$6,$4)
+       on conflict(user_id) do update set username=excluded.username, full_name=excluded.full_name, last_seen=excluded.last_seen,
+         lang=coalesce(excluded.lang, shadow.users.lang)
+       returning *, (xmax = 0) as inserted`,
+      [uid, username, fullName, t, lang, source]);
+    return r!;
+  }
+  recentUsers(limit = 20) {
+    return this.all("select * from shadow.users order by registered_at desc limit $1", [limit]);
+  }
+  allUsers() {
+    return this.all("select * from shadow.users order by registered_at");
+  }
+  async userCounts(since: number) {
+    return (await this.one(
+      `select (select count(*) from shadow.users)::int total,
+              (select count(*) from shadow.users where registered_at>=$1)::int new_today,
+              (select count(*) from shadow.users where last_seen>=$1)::int active_today`, [since]))!;
   }
   getUser(uid: number) {
     return this.one("select * from shadow.users where user_id=$1", [uid]);

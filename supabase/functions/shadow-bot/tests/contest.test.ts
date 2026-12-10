@@ -117,3 +117,54 @@ Deno.test("المسابقة تنتهي تلقائياً وتُسحب الجوا�
   assertEquals((await st.winners())[0].user_id, 10);
   assert(tg.sent().some((s) => s.chat_id === CH.id && s.text.includes("الفائزون")));
 });
+
+Deno.test("إشعار المشرف بكل مستخدم جديد، مرة واحدة فقط، مع المصدر", async () => {
+  const { st, tg, reload } = await mk();
+  const P = { id: 555, type: "private" };
+  const m = (text: string) => ({ ...msg(P, 555, text), from: { id: 555, is_bot: false, first_name: "سالم", username: "salem", language_code: "ar" } });
+  await handleUpdate(await reload(), upd({ message: m("/start contest") }));
+  const notes = tg.sent().filter((s) => s.chat_id === OWNER);
+  assertEquals(notes.length, 1);
+  assert(notes[0].text.includes("@salem") && notes[0].text.includes("555") && notes[0].text.includes("إعلان المسابقة"));
+  await handleUpdate(await reload(), upd({ message: m("/start") }));
+  assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 1);
+  const u = (await st.getUser(555))!;
+  assertEquals([u.lang, u.source], ["ar", "contest"]);
+});
+
+Deno.test("إيقاف إشعارات المستخدمين الجدد", async () => {
+  const { tg, reload } = await mk({ settings: { tg_notify_users: 0 } });
+  await handleUpdate(await reload(), upd({ message: msg({ id: 556, type: "private" }, 556, "/start") }));
+  assertEquals(tg.sent().filter((s) => s.chat_id === OWNER).length, 0);
+});
+
+Deno.test("المشرف باليوزر: يُثبَّت رقمه عند أول رسالة، ولا يمكن لغيره أخذ اليوزر لاحقاً", async () => {
+  const { st, tg, reload } = await mk({ settings: { admin_usernames: "C33ff" } });
+  const as = (id: number, username: string, text: string) =>
+    ({ ...msg({ id, type: "private" }, id, text), from: { id, is_bot: false, first_name: "X", username } });
+  await handleUpdate(await reload(), upd({ message: as(777, "c33ff", "/start") }));
+  assert(tg.sent().some((s) => s.chat_id === 777 && s.text.includes("تم تفعيلك مشرفاً")));
+  let s = await st.loadSettings();
+  assertEquals([s.get("extra_admins"), s.get("admin_usernames")], ["777", ""]);
+  assert((await reload()).isAdmin(777));
+  // شخص آخر أخذ اليوزر لاحقاً: لا يصبح مشرفاً
+  await handleUpdate(await reload(), upd({ message: as(888, "c33ff", "/users") }));
+  s = await st.loadSettings();
+  assertEquals(s.get("extra_admins"), "777");
+  assert(!(await reload()).isAdmin(888));
+  // المشرف المثبّت يرى قائمة المستخدمين ويصله إشعار الجدد
+  await handleUpdate(await reload(), upd({ message: msg({ id: 999, type: "private" }, 999, "/start") }));
+  assert(tg.sent().some((x) => x.chat_id === 777 && x.text.includes("مستخدم جديد")));
+  await handleUpdate(await reload(), upd({ message: as(777, "c33ff", "/users") }));
+  assert(tg.sent().some((x) => x.chat_id === 777 && x.text.includes("مستخدمو البوت") && x.text.includes("999")));
+});
+
+Deno.test("/whois و /users_export", async () => {
+  const { tg, reload } = await mk();
+  await handleUpdate(await reload(), upd({ message: msg({ id: 321, type: "private" }, 321, "/start") }));
+  const O = { id: OWNER, type: "private" };
+  await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/whois 321") }));
+  assert(tg.sent().some((x) => x.chat_id === OWNER && x.text.includes("أول دخول")));
+  await handleUpdate(await reload(), upd({ message: msg(O, OWNER, "/users_export") }));
+  assert(tg.named("sendDocument")[0].filename.startsWith("users_"));
+});

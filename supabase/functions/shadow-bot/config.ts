@@ -21,6 +21,7 @@ export const TOGGLES: Record<string, [string, boolean]> = {
   autodefense: ["الدفاع التلقائي ضد الانقلاب", true],
   protect_info: ["استرجاع اسم/وصف/صورة القناة", true],
   maintenance: ["وضع الصيانة (البوت يرد على الإدارة فقط)", false],
+  notify_users: ["إشعاري بكل مستخدم جديد يدخل البوت", true],
 };
 
 export const ALLOWED_UPDATES = [

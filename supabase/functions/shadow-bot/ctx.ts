@@ -55,9 +55,25 @@ export class Ctx {
     return this.n("bot_id");
   }
   get admins(): Set<number> {
-    const a = new Set((this.env.ADMIN_IDS ?? "").split(",").map((x) => Number(x.trim())).filter((x) => x));
+    const ids = [this.env.ADMIN_IDS ?? "", this.s.get("extra_admins") ?? ""].join(",");
+    const a = new Set(ids.split(",").map((x) => Number(x.trim())).filter((x) => x));
     if (this.ownerId) a.add(this.ownerId);
     return a;
+  }
+
+  /**
+   * مشرفون محددون باليوزر (admin_usernames). عند أول رسالة من صاحب اليوزر يُثبَّت رقمه الدائم
+   * ويُحذف اليوزر من القائمة، فلا يستطيع أحد أخذ اليوزر لاحقاً والتحول إلى مشرف.
+   */
+  async claimAdmin(u: { id: number; username?: string }): Promise<boolean> {
+    const pending = (this.s.get("admin_usernames") ?? "").split(",").map((x) => x.trim().toLowerCase().replace(/^@/, "")).filter(Boolean);
+    const un = (u.username ?? "").toLowerCase();
+    if (!un || !pending.includes(un) || this.admins.has(u.id)) return false;
+    const extra = (this.s.get("extra_admins") ?? "").split(",").filter(Boolean);
+    await this.set("extra_admins", [...extra, String(u.id)].join(","));
+    await this.set("admin_usernames", pending.filter((x) => x !== un).join(","));
+    await this.st.logSecurity("admin_claimed", u.id, u.id, "@" + un);
+    return true;
   }
   isAdmin(uid: number) {
     return this.admins.has(uid);

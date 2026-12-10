@@ -11,7 +11,7 @@ type Any = any;
 type Handler = (ctx: Ctx, m: Any, args: string, cmd: string) => Promise<unknown>;
 
 const USER: Record<string, Handler> = {
-  start: (c, m) => C.cmdStart(c, m),
+  start: (c, m, a) => C.cmdStart(c, m, a),
   help: (c, m) => C.cmdHelp(c, m),
   link: (c, m) => C.sendLink(c, m.chat.id, m.from),
   me: (c, m) => C.sendMe(c, m.chat.id, m.from),
@@ -38,6 +38,9 @@ const ADMIN: Record<string, Handler> = {
   post: (c, m, a) => G.cmdPost(c, m, a),
   report: async (c, m) => c.send(m.chat.id, await buildReport(c)),
   status: (c, m) => cmdStatus(c, m),
+  users: (c, m, a) => C.cmdUsers(c, m, a),
+  users_export: (c, m) => C.cmdUsersExport(c, m),
+  whois: (c, m, a) => C.cmdWhois(c, m, a),
   rebind: async (c, m) => c.send(m.chat.id, await c.refreshChannel() + "\n\n" + await G.rightsReport(c)),
   // المسابقة
   startcontest: (c, m, a) => C.cmdStartContest(c, m, a),
@@ -91,6 +94,9 @@ async function cmdStatus(ctx: Ctx, m: Any) {
 
 async function onPrivate(ctx: Ctx, m: Any) {
   const pc = parseCommand(m.text);
+  if (await ctx.claimAdmin(m.from)) {
+    await ctx.send(m.chat.id, `👑 <b>تم تفعيلك مشرفاً في ظل الشرق.</b>\nرقمك الدائم <code>${m.from.id}</code> سُجّل، وستصلك التنبيهات والتقارير وإشعارات المستخدمين الجدد.\n/help لعرض أوامرك.`);
+  }
   const admin = ctx.isAdmin(m.from.id);
   if (!admin) {
     // حد للطلبات: 20 رسالة في الدقيقة لكل مستخدم

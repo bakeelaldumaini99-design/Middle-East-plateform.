@@ -62,3 +62,9 @@ create index if not exists ix_win on shadow.window_events(k, ts);
 create table if not exists shadow.pending_deletes(
   chat_id bigint, msg_id bigint, due bigint not null, primary key(chat_id, msg_id)
 );
+
+-- ===== v2: تتبع مستخدمي البوت =====
+alter table shadow.users add column if not exists lang text;
+alter table shadow.users add column if not exists source text;
+alter table shadow.users add column if not exists last_seen bigint;
+create index if not exists ix_users_reg on shadow.users(registered_at);
